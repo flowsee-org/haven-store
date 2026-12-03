@@ -1,0 +1,9 @@
+IranSansX Pro/
+Peyda/
+Rokh_Pro/
+.next/
+node_modules/
+.env*
+.git/
+docs/
+.mcp.json

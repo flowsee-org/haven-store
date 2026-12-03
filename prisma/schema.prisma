@@ -1,0 +1,515 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ----------------------------------------------------
+// ENUMS
+// ----------------------------------------------------
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  SUPER_ADMIN
+  VENDOR
+  SUPPORT
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  OUT_OF_STOCK
+  ARCHIVED
+}
+
+enum CartStatus {
+  ACTIVE
+  CONVERTED_TO_ORDER
+  ABANDONED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_FAILED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum ShippingStatus {
+  PENDING
+  PREPARING
+  DISPATCHED_TO_COURIER
+  IN_TRANSIT
+  DELIVERED
+  RETURNED
+}
+
+enum PaymentGateway {
+  ZARINPAL
+  SADAD
+  MELLAT_BEHPARDAKHT
+  SAMAN_SEP
+  PARSIAN
+  WALLET
+}
+
+enum TransactionStatus {
+  INITIATED
+  REDIRECTED_TO_GATEWAY
+  VERIFIED_SUCCESS
+  FAILED
+  CANCELLED_BY_USER
+  REVERSED
+  EXPIRED
+}
+
+enum ReservationStatus {
+  HELD
+  COMMITTED
+  RELEASED
+  EXPIRED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
+}
+
+// ----------------------------------------------------
+// USER & AUTHENTICATION
+// ----------------------------------------------------
+
+model User {
+  id                 String               @id @default(uuid()) @db.Uuid
+  phoneNumber        String               @unique @db.VarChar(15) // Canonical format: 09XXXXXXXXX
+  phoneVerifiedAt    DateTime?
+  email              String?              @unique @db.VarChar(255)
+  emailVerifiedAt    DateTime?
+  passwordHash       String?              @db.VarChar(255) // Optional for OTP-only customers
+  firstName          String?              @db.VarChar(100)
+  lastName           String?              @db.VarChar(100)
+  nationalCode       String?              @unique @db.Char(10) // 10-digit Iranian National Code
+  role               UserRole             @default(CUSTOMER)
+  status             UserStatus           @default(ACTIVE)
+  avatarUrl          String?              @db.VarChar(500)
+  birthDate          DateTime?            @db.Date
+  bankCardPan        String?              @db.VarChar(19) // Masked: 6037-99**-****-1234
+  bankIban           String?              @db.VarChar(30) // Sheba: IRXXXXXXXXXXXXXXXXXXXXXXXX
+
+  addresses          Address[]
+  carts              Cart[]
+  orders             Order[]
+  transactions       PaymentTransaction[]
+  refreshTokens      RefreshToken[]
+  couponUsages       CouponUsage[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  deletedAt          DateTime?
+
+  @@index([phoneNumber])
+  @@index([nationalCode])
+}
+
+model OtpSession {
+  id                 String               @id @default(uuid()) @db.Uuid
+  phoneNumber        String               @db.VarChar(15)
+  codeHash           String               @db.VarChar(255) // Hash of 5-digit OTP
+  token              String               @unique @db.VarChar(64) // Ephemeral session verification token
+  attempts           Int                  @default(0)
+  isConsumed         Boolean              @default(false)
+  expiresAt          DateTime             // 120-second TTL
+  ipAddress          String?              @db.VarChar(45)
+  userAgent          String?              @db.VarChar(500)
+  createdAt          DateTime             @default(now())
+
+  @@index([phoneNumber, isConsumed, expiresAt])
+}
+
+model RefreshToken {
+  id                 String               @id @default(uuid()) @db.Uuid
+  userId             String               @db.Uuid
+  tokenHash          String               @unique @db.VarChar(255)
+  deviceInfo         String?              @db.VarChar(255)
+  ipAddress          String?              @db.VarChar(45)
+  expiresAt          DateTime
+  revokedAt          DateTime?
+  createdAt          DateTime             @default(now())
+
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+// ----------------------------------------------------
+// ADDRESSES & LOGISTICS
+// ----------------------------------------------------
+
+model Address {
+  id                 String               @id @default(uuid()) @db.Uuid
+  userId             String               @db.Uuid
+  title              String               @default("خانه") @db.VarChar(50) // "خانه", "محل کار"
+  recipientName      String               @db.VarChar(150)
+  recipientPhone     String               @db.VarChar(15)
+  province           String               @db.VarChar(100) // e.g. "تهران", "اصفهان"
+  city               String               @db.VarChar(100) // e.g. "تهران", "کاشان"
+  district           String?              @db.VarChar(100) // e.g. "منطقه ۲", "سعادت‌آباد"
+  postalCode         String               @db.Char(10) // 10-digit continuous
+  addressLine        String               @db.Text // Full street, plaque, unit
+  buildingNumber     String?              @db.VarChar(20) // پلاک
+  unitNumber         String?              @db.VarChar(20) // واحد
+  latitude           Decimal?             @db.Decimal(10, 8)
+  longitude          Decimal?             @db.Decimal(11, 8)
+  isDefault          Boolean              @default(false)
+
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders             Order[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  deletedAt          DateTime?
+
+  @@index([userId, isDefault])
+}
+
+// ----------------------------------------------------
+// CATEGORIES & CATALOG
+// ----------------------------------------------------
+
+model Category {
+  id                 String               @id @default(uuid()) @db.Uuid
+  parentId           String?              @db.Uuid
+  nameFa             String               @db.VarChar(150)
+  nameEn             String?              @db.VarChar(150)
+  slug               String               @unique @db.VarChar(150)
+  descriptionFa      String?              @db.Text
+  iconUrl            String?              @db.VarChar(500)
+  bannerUrl          String?              @db.VarChar(500)
+  displayOrder       Int                  @default(0)
+  isActive           Boolean              @default(true)
+  path               String               @db.VarChar(500) // Materialized path: "/digital/laptops"
+  depth              Int                  @default(0)
+  seoTitle           String?              @db.VarChar(255)
+  seoDescription     String?              @db.Text
+
+  parent             Category?            @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children           Category[]           @relation("CategoryHierarchy")
+  products           Product[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([parentId, displayOrder])
+  @@index([slug])
+}
+
+model Brand {
+  id                 String               @id @default(uuid()) @db.Uuid
+  nameFa             String               @db.VarChar(150)
+  nameEn             String               @db.VarChar(150)
+  slug               String               @unique @db.VarChar(150)
+  logoUrl            String?              @db.VarChar(500)
+  websiteUrl         String?              @db.VarChar(500)
+  products           Product[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([slug])
+}
+
+model Product {
+  id                 String               @id @default(uuid()) @db.Uuid
+  categoryId         String               @db.Uuid
+  brandId            String?              @db.Uuid
+  vendorId           String?              @db.Uuid // For multi-vendor marketplace in Phase 3
+  titleFa            String               @db.VarChar(255) // Persian title
+  titleEn            String?              @db.VarChar(255) // Latin title
+  slug               String               @unique @db.VarChar(255)
+  baseSku            String               @unique @db.VarChar(100)
+  descriptionFa      String               @db.Text
+  shortDescriptionFa String?              @db.VarChar(500)
+  status             ProductStatus        @default(DRAFT)
+  ratingAvg          Decimal              @default(0.00) @db.Decimal(3, 2)
+  ratingCount        Int                  @default(0)
+  viewCount          Int                  @default(0)
+  salesCount         Int                  @default(0)
+  specifications     Json                 @default("{}") // EAV JSONB e.g. {"پردازنده": "Core i7"}
+  warrantyFa         String?              @db.VarChar(200)
+
+  category           Category             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand              Brand?               @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  images             ProductImage[]
+  variants           ProductVariant[]
+  orderItems         OrderItem[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  deletedAt          DateTime?
+
+  @@index([categoryId, status])
+  @@index([brandId])
+  @@index([slug])
+}
+
+model ProductImage {
+  id                 String               @id @default(uuid()) @db.Uuid
+  productId          String               @db.Uuid
+  url                String               @db.VarChar(500)
+  altText            String?              @db.VarChar(255)
+  displayOrder       Int                  @default(0)
+  isCover            Boolean              @default(false)
+
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt          DateTime             @default(now())
+
+  @@index([productId, displayOrder])
+}
+
+model ProductVariant {
+  id                 String               @id @default(uuid()) @db.Uuid
+  productId          String               @db.Uuid
+  sku                String               @unique @db.VarChar(100)
+  titleFa            String?              @db.VarChar(255)
+  priceToman         BigInt               // Stored in Toman without decimal places
+  compareAtPriceToman BigInt?             // Strikethrough price for discounts
+  stockQuantity      Int                  @default(0)
+  reservedStock      Int                  @default(0) // Locked during active checkouts
+  attributes         Json                 @default("{}") // e.g. {"color": "مشکی", "size": "XL"}
+  barcode            String?              @db.VarChar(100)
+  weightGram         Int?                 // In grams for shipping rate calculations
+  isActive           Boolean              @default(true)
+
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems          CartItem[]
+  orderItems         OrderItem[]
+  reservations       StockReservation[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([productId, isActive])
+  @@index([sku])
+}
+
+// ----------------------------------------------------
+// SHOPPING CART & STOCK RESERVATIONS
+// ----------------------------------------------------
+
+model Cart {
+  id                 String               @id @default(uuid()) @db.Uuid
+  userId             String?              @db.Uuid // Nullable for guest sessions
+  sessionId          String?              @unique @db.VarChar(100) // Guest cookie/session UUID
+  status             CartStatus           @default(ACTIVE)
+
+  user               User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items              CartItem[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  expiresAt          DateTime?
+
+  @@index([userId, status])
+  @@index([sessionId, status])
+}
+
+model CartItem {
+  id                 String               @id @default(uuid()) @db.Uuid
+  cartId             String               @db.Uuid
+  productVariantId   String               @db.Uuid
+  quantity           Int                  @default(1)
+  addedAtPriceToman  BigInt               // Price snapshot when added to cart
+
+  cart               Cart                 @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant            ProductVariant       @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@unique([cartId, productVariantId])
+  @@index([cartId])
+}
+
+model StockReservation {
+  id                 String               @id @default(uuid()) @db.Uuid
+  orderId            String               @db.Uuid
+  productVariantId   String               @db.Uuid
+  quantity           Int
+  status             ReservationStatus    @default(HELD)
+  expiresAt          DateTime             // Exactly 15 minutes after order initiation
+  createdAt          DateTime             @default(now())
+  releasedAt         DateTime?
+
+  order              Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant            ProductVariant       @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, status])
+  @@index([expiresAt, status])
+}
+
+// ----------------------------------------------------
+// ORDERS & CHECKOUT
+// ----------------------------------------------------
+
+model Order {
+  id                       String             @id @default(uuid()) @db.Uuid
+  orderNumber              String             @unique @db.VarChar(30) // HVN-YYYYMMDD-XXXX
+  userId                   String             @db.Uuid
+  shippingAddressId        String?            @db.Uuid
+  shippingAddressSnapshot  Json               // Immutable JSON copy of recipient details
+  status                   OrderStatus        @default(PENDING_PAYMENT)
+  paymentStatus            PaymentStatus      @default(UNPAID)
+  shippingStatus           ShippingStatus     @default(PENDING)
+
+  totalItemsPriceToman     BigInt
+  discountAmountToman      BigInt             @default(0)
+  couponId                 String?            @db.Uuid
+  shippingFeeToman         BigInt             @default(0)
+  vatAmountToman           BigInt             @default(0) // 10% Iranian VAT
+  finalPayableToman        BigInt             // totalItems - discount + shipping + vat
+
+  customerNotes            String?            @db.Text
+  adminNotes               String?            @db.Text
+  trackingCode             String?            @db.VarChar(100) // Post / Tipax tracking code
+  reservationExpiresAt     DateTime?          // 15-minute checkout deadline
+
+  paidAt                   DateTime?
+  shippedAt                DateTime?
+  deliveredAt              DateTime?
+  cancelledAt              DateTime?
+
+  user                     User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  shippingAddress          Address?           @relation(fields: [shippingAddressId], references: [id], onDelete: SetNull)
+  coupon                   Coupon?            @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items                    OrderItem[]
+  transactions             PaymentTransaction[]
+  reservations             StockReservation[]
+
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+
+  @@index([userId, status])
+  @@index([orderNumber])
+  @@index([createdAt, status])
+}
+
+model OrderItem {
+  id                 String               @id @default(uuid()) @db.Uuid
+  orderId            String               @db.Uuid
+  productId          String               @db.Uuid
+  productVariantId   String               @db.Uuid
+  titleSnapshotFa    String               @db.VarChar(255)
+  skuSnapshot        String               @db.VarChar(100)
+  attributesSnapshot Json                 @default("{}")
+  unitPriceToman     BigInt
+  quantity           Int
+  totalPriceToman    BigInt               // unitPriceToman * quantity
+  vatAmountToman     BigInt               @default(0)
+
+  order              Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product            Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant            ProductVariant       @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
+
+  createdAt          DateTime             @default(now())
+
+  @@index([orderId])
+}
+
+// ----------------------------------------------------
+// PAYMENTS & TRANSACTIONS
+// ----------------------------------------------------
+
+model PaymentTransaction {
+  id                      String              @id @default(uuid()) @db.Uuid
+  orderId                 String              @db.Uuid
+  userId                  String              @db.Uuid
+  amountToman             BigInt
+  amountRial              BigInt              // amountToman * 10 (Sent to Shaparak)
+  gateway                 PaymentGateway
+  authority               String              @unique @db.VarChar(100) // Gateway token
+  trackingNumber          String?             @db.VarChar(100) // RefID / RRN upon verify
+  cardPanMasked           String?             @db.VarChar(19) // 6037-99**-****-1234
+  cardHash                String?             @db.VarChar(64) // SHA-256 hash for fraud detection
+  status                  TransactionStatus   @default(INITIATED)
+  idempotencyKey          String              @unique @db.VarChar(100)
+  ipAddress               String?             @db.VarChar(45)
+
+  gatewayRequestPayload   Json?
+  gatewayCallbackPayload  Json?
+  gatewayVerifyPayload    Json?
+  errorCode               String?             @db.VarChar(50)
+  errorMessage            String?             @db.Text
+  verifiedAt              DateTime?
+
+  order                   Order               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  user                    User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+
+  @@index([orderId, status])
+  @@index([authority])
+  @@index([idempotencyKey])
+}
+
+// ----------------------------------------------------
+// COUPONS & DISCOUNTS
+// ----------------------------------------------------
+
+model Coupon {
+  id                 String               @id @default(uuid()) @db.Uuid
+  code               String               @unique @db.VarChar(50)
+  discountType       DiscountType
+  discountValue      BigInt               // Percentage (e.g. 15) or Toman amount (e.g. 50000)
+  maxDiscountToman   BigInt?              // Cap for percentage discounts
+  minOrderAmountToman BigInt?             // Minimum order threshold
+  usageLimit         Int?                 // Global total usage limit
+  usageCount         Int                  @default(0)
+  perUserLimit       Int                  @default(1)
+  startsAt           DateTime
+  expiresAt          DateTime
+  isActive           Boolean              @default(true)
+
+  orders             Order[]
+  usages             CouponUsage[]
+
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([code, isActive])
+}
+
+model CouponUsage {
+  id                 String               @id @default(uuid()) @db.Uuid
+  couponId           String               @db.Uuid
+  userId             String               @db.Uuid
+  orderId            String               @db.Uuid
+  usedAt             DateTime             @default(now())
+
+  coupon             Coupon               @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([couponId, userId, orderId])
+  @@index([userId, couponId])
+}

@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function About(){return <main id="main" className="section-shell about-page"><img src="/images/products/pink-edited.webp" alt="لباس‌های روزمره هاون"/><div><span className="mini-label">HELLO, HAVEN</span><h1 className="font-rokh">به سبک خودت،<br/>به راحتی هر روز.</h1><p>اینجا می‌توانی میان شلوارهای طرح‌دار، تیشرت‌های ساده و بلوزهای روزمره گشت بزنی؛ عکس‌های نزدیک را ببینی و ترکیب دلخواهت را پیدا کنی.</p><Link href="/products" className="primary-button">دیدن مجموعه هاون</Link></div></main>}
