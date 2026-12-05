@@ -7,3 +7,8 @@ node_modules/
 .git/
 docs/
 .mcp.json
+
+prisma/*.db*
+*.db
+*.db-journal
+tsconfig.tsbuildinfo

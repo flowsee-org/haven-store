@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpLeft, Bell, Box, CalendarDays, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Menu, MoreHorizontal, Package, Search, Settings2, ShoppingBag, ShoppingCart, Sparkles, Users, Wallet, Check, LockKeyhole, RefreshCw } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpLeft, Bell, Box, CalendarDays, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Menu, MoreHorizontal, Package, Search, Settings2, ShoppingBag, ShoppingCart, Sparkles, Users, Wallet, Check, LockKeyhole, RefreshCw, Plus, Pencil, Trash2 } from 'lucide-react';
 import { themes, useStoreTheme } from '@/components/ui/theme-provider';
-import { products } from '@/lib/mock-products';
+import { products as mockProducts } from '@/lib/mock-products';
+import ProductFormModal, { ProductFormData } from '@/components/admin/ProductFormModal';
 
 const menu = [
   { title: 'داشبورد', icon: LayoutDashboard, active: true },
@@ -13,6 +14,7 @@ const menu = [
   { title: 'مشتریان', icon: Users },
   { title: 'پرداخت‌ها', icon: CreditCard },
 ];
+
 type DashboardData = {
   source?: 'database' | 'preview';
   stats: { revenue:number; revenueChange:number|null; orders:number; ordersChange:number|null; averageOrder:number; newCustomers:number };
@@ -21,6 +23,31 @@ type DashboardData = {
   recentOrders: { id:string; customer:string; item:string; amount:number; status:string; paymentStatus:string; date:string }[];
   inventory: { variants:number; availableUnits:number };
 };
+
+type AdminProductVariant = {
+  id?: string;
+  productId?: string;
+  colorName: string;
+  colorHex: string;
+  size: string;
+  stock: number;
+  priceDiff?: number;
+};
+
+type AdminProduct = {
+  id: string;
+  slug: string;
+  title: string;
+  description?: string | null;
+  category: string;
+  pattern?: string | null;
+  basePrice: number;
+  images: string[];
+  isActive: boolean;
+  isMock?: boolean;
+  variants: AdminProductVariant[];
+};
+
 const money = (amount:number) => new Intl.NumberFormat('fa-IR').format(Math.round(amount));
 const toneForStatus = (status:string) => status.includes('ارسال') || status.includes('تحویل') ? 'green' : status.includes('آماده') ? 'amber' : status.includes('ناموفق') || status.includes('لغو') ? 'pink' : 'amber';
 
@@ -36,24 +63,91 @@ export default function AdminPage() {
   const [error, setError] = useState('');
   const [productQuery, setProductQuery] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('همه');
+
+  // استیت‌های مربوط به مدیریت محصولات واقعی در دیتابیس
+  const [dbProducts, setDbProducts] = useState<AdminProduct[]>([]);
+  const [editingProduct, setEditingProduct] = useState<ProductFormData | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const fetchProducts = async (key: string) => {
+    try {
+      const res = await fetch('/api/admin/products', {
+        headers: { 'x-admin-token': key },
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const result = await res.json();
+        setDbProducts(result.products || []);
+      }
+    } catch (err) {
+      console.error('خطا در دریافت لیست محصولات:', err);
+    }
+  };
+
+  const handleDeleteProduct = async (id: string, title: string) => {
+    if (!confirm(`آیا از حذف محصول «${title}» مطمئن هستید؟`)) return;
+    try {
+      const res = await fetch(`/api/admin/products/${id}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-token': accessToken },
+      });
+      if (res.ok) {
+        setNotice(`محصول «${title}» با موفقیت حذف شد.`);
+        void fetchProducts(accessToken);
+      } else {
+        const errBody = await res.json().catch(() => ({}));
+        setNotice(errBody.error || 'خطا در حذف محصول.');
+      }
+    } catch {
+      setNotice('خطا در حذف محصول.');
+    }
+  };
+
   const fetchDashboard = async (key:string) => {
     setLoading(true); setError('');
     try {
       const response = await fetch('/api/admin/dashboard', { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store' });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? 'دریافت اطلاعات فروشگاه ناموفق بود.');
-      setData(body); setAccessToken(key); sessionStorage.setItem('haven-admin-key', key);
+      setData(body);
+      setAccessToken(key);
+      sessionStorage.setItem('haven-admin-key', key);
+      void fetchProducts(key);
     } catch (e) { setData(null); setError(e instanceof Error ? e.message : 'ارتباط با پایگاه داده برقرار نشد.'); }
     finally { setLoading(false); }
   };
-  useEffect(() => { const saved = sessionStorage.getItem('haven-admin-key'); if (saved) void fetchDashboard(saved); }, []);
+
+  useEffect(() => {
+    const saved = sessionStorage.getItem('haven-admin-key');
+    if (saved) void fetchDashboard(saved);
+  }, []);
+
   const chartPoints = data?.days.map((day,index) => `${index*100},${180 - Math.round(day.revenue / Math.max(1,...data.days.map((item)=>item.revenue)) * 155)}`).join(' ') ?? '';
   const chartArea = data?.days.length ? `0,190 ${chartPoints} 640,190` : '';
   const paymentColors = ['var(--admin-accent)','#9bc8bb','#e8c77f','#b5a2dd','#dc8e9e'];
   let paymentOffset = 0;
   const paymentGradient = data?.paymentMethods.map((item,index)=>{const from=paymentOffset;paymentOffset+=item.percent;return `${paymentColors[index%paymentColors.length]} ${from}% ${paymentOffset}%`;}).join(', ') ?? '';
   const changeLabel = (value:number|null) => value===null ? 'داده‌ای برای مقایسه نیست' : `${value>0?'+':''}${money(value)}٪`;
+
+  // اگر دیتابیس محصول داشت همان‌ها نمایش داده شوند، در غیر این صورت محصولات نمونه قبلی
+  const usingDbProducts = dbProducts.length > 0;
+  const displayedProducts: AdminProduct[] = usingDbProducts
+    ? dbProducts
+    : mockProducts.map((p) => ({
+        id: p.slug,
+        slug: p.slug,
+        title: p.name,
+        category: p.category,
+        pattern: p.badge,
+        basePrice: p.price || 0,
+        images: [p.image],
+        isActive: true,
+        isMock: true,
+        variants: p.color.map((hex) => ({ colorHex: hex, colorName: '', size: 'M', stock: 0, priceDiff: 0 })),
+      }));
+
   if (!data) return <main className="admin-gate"><form className="admin-gate-card" onSubmit={(event)=>{event.preventDefault();void fetchDashboard(token);}}><span className="admin-brand-icon"><LockKeyhole size={23}/></span><span className="mini-label">HAVEN STORE</span><h1>ورود امن به داشبورد</h1><p>برای دیدن آمار واقعی فروشگاه، کلید مدیریتی سرور را وارد کن.</p><label htmlFor="admin-token">کلید دسترسی مدیریت</label><input id="admin-token" type="password" autoComplete="current-password" required value={token} onChange={(event)=>setToken(event.target.value)} placeholder="کلید تعریف‌شده در تنظیمات سرور"/><button className="primary-button" disabled={loading}>{loading?'در حال اتصال…':'اتصال به فروشگاه'} <ArrowDownLeft size={16}/></button>{error&&<div className="admin-gate-error">{error}</div>}<small>اگر هنوز کلیدی تنظیم نشده، مقدار ADMIN_DASHBOARD_TOKEN را در فایل محیطی سرور تعریف کن.</small><Link href="/">بازگشت به فروشگاه</Link></form></main>;
+
   return <main id="main" className="admin-shell">
     <aside className="admin-sidebar">
       <Link href="/" className="admin-brand"><span className="admin-brand-icon">h</span><span>هاون<small>پنل فروشگاه</small></span></Link>
@@ -69,15 +163,16 @@ export default function AdminPage() {
       <div className="admin-content">
         <div className="admin-page-heading"><div><span className="admin-eyebrow">{new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'full'}).format(new Date())}</span><h1>سلام، مدیر هاون <span>☀️</span></h1><p>نمای کلی فروشگاهت را اینجا ببین.</p></div><span className="admin-date-button"><CalendarDays size={17}/>{range}<ChevronDown size={15}/></span></div>
         {notice&&<div className="admin-notice"><span>{notice}</span><button onClick={()=>setNotice('')}>متوجه شدم</button></div>}
-        <div className="admin-demo-note">{data.source === 'preview' ? 'حالت پیش‌نمایش فعال است (پایگاه داده PostgreSQL در دسترس نیست؛ داده‌های نمونه و لیست محصولات واقعی فروشگاه نمایش داده می‌شوند).' : 'داده‌ها مستقیم از سفارش‌ها، پرداخت‌ها، مشتریان و موجودی پایگاه داده خوانده می‌شوند.'}</div>
+        <div className="admin-demo-note">{usingDbProducts ? `متصل به پایگاه داده محصولات (${money(dbProducts.length)} محصول فعال در دیتابیس ثبت شده است).` : (data.source === 'preview' ? 'حالت پیش‌نمایش فعال است؛ برای شروع ثبت محصولات واقعی در دیتابیس، از تب محصولات روی «افزودن محصول جدید» کلیک کنید.' : 'داده‌ها مستقیم از سفارش‌ها، پرداخت‌ها، مشتریان و موجودی پایگاه داده خوانده می‌شوند.')}</div>
+
         {tab === 'محصولات' && (
           <section className="admin-panel admin-orders-panel">
             <div className="admin-panel-head">
               <div>
-                <h2>لیست محصولات فروشگاه ({money(products.length)})</h2>
-                <p>متصل به کاتالوگ محصولات هاون</p>
+                <h2>لیست محصولات فروشگاه ({money(displayedProducts.length)})</h2>
+                <p>{usingDbProducts ? 'مدیریت مستقیم محصولات، رنگ‌بندی، سایز و موجودی انبار' : 'کاتالوگ پیش‌فرض (با افزودن اولین محصول، دیتابیس فعال می‌شود)'}</p>
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <input
                   type="search"
                   value={productQuery}
@@ -85,6 +180,17 @@ export default function AdminPage() {
                   placeholder="جستجوی محصول..."
                   style={{ padding: '0.45rem 0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-subtle, #e5e7eb)', fontSize: '0.875rem' }}
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingProduct(null);
+                    setIsModalOpen(true);
+                  }}
+                  className="primary-button"
+                  style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                >
+                  <Plus size={16} /> افزودن محصول جدید
+                </button>
                 <Link href="/products" className="admin-view-all">مشاهده فروشگاه</Link>
               </div>
             </div>
@@ -96,40 +202,101 @@ export default function AdminPage() {
                     <th>نام محصول</th>
                     <th>دسته‌بندی</th>
                     <th>طرح</th>
-                    <th>رنگ‌ها</th>
+                    <th>رنگ‌ها و سایز</th>
                     <th>قیمت</th>
-                    <th>مشاهده</th>
+                    <th>عملیات</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {products
-                    .filter((p) => !productQuery.trim() || `${p.name} ${p.category} ${p.badge}`.includes(productQuery.trim()))
-                    .map((p) => (
-                      <tr key={p.slug}>
-                        <td>
-                          <img src={p.image} alt={p.name} style={{ width: 42, height: 52, objectFit: 'cover', borderRadius: 6 }} />
-                        </td>
-                        <td><strong>{p.name}</strong></td>
-                        <td>{p.category}</td>
-                        <td><span className="order-status green"><i />{p.badge}</span></td>
-                        <td>
-                          <div style={{ display: 'flex', gap: 4 }}>
-                            {p.color.map((c) => (
-                              <span key={c} style={{ width: 14, height: 14, borderRadius: '50%', background: c, border: '1px solid rgba(0,0,0,0.15)', display: 'inline-block' }} />
-                            ))}
-                          </div>
-                        </td>
-                        <td>{p.price ? `${money(p.price)} تومان` : 'به‌زودی'}</td>
-                        <td>
-                          <Link href={`/products/${p.slug}`} className="admin-view-all">صفحه محصول</Link>
-                        </td>
-                      </tr>
-                    ))}
+                  {displayedProducts
+                    .filter((p) => !productQuery.trim() || `${p.title} ${p.category} ${p.pattern}`.includes(productQuery.trim()))
+                    .map((p) => {
+                      const uniqueColors = Array.from(new Set(p.variants?.map((v) => v.colorHex) || []));
+                      const totalStock = p.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) || 0;
+                      return (
+                        <tr key={p.id}>
+                          <td>
+                            <img
+                              src={p.images?.[0] || '/placeholder.png'}
+                              alt={p.title}
+                              style={{ width: 42, height: 52, objectFit: 'cover', borderRadius: 6 }}
+                            />
+                          </td>
+                          <td>
+                            <strong>{p.title}</strong>
+                            {!p.isMock && (
+                              <div style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: 2 }}>
+                                موجودی کل: {money(totalStock)} عدد ({p.variants?.length || 0} تنوع)
+                              </div>
+                            )}
+                          </td>
+                          <td>{p.category}</td>
+                          <td><span className="order-status green"><i />{p.pattern || 'ساده'}</span></td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                              {uniqueColors.map((c) => (
+                                <span
+                                  key={c}
+                                  style={{ width: 14, height: 14, borderRadius: '50%', background: c, border: '1px solid rgba(0,0,0,0.15)', display: 'inline-block' }}
+                                />
+                              ))}
+                            </div>
+                          </td>
+                          <td>{p.basePrice ? `${money(p.basePrice)} تومان` : 'به‌زودی'}</td>
+                          <td>
+                            <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingProduct({
+                                    id: p.isMock ? undefined : p.id,
+                                    title: p.title,
+                                    description: p.description || '',
+                                    category: p.category,
+                                    pattern: p.pattern || 'ساده',
+                                    basePrice: p.basePrice || 0,
+                                    images: p.images || [],
+                                    isActive: p.isActive ?? true,
+                                    variants: p.variants?.length
+                                      ? p.variants.map((v) => ({
+                                          ...v,
+                                          priceDiff: v.priceDiff ?? 0,
+                                        }))
+                                      : [{ colorName: 'مشکی', colorHex: '#1f2937', size: 'M', stock: 10, priceDiff: 0 }],
+                                  });
+                                  setIsModalOpen(true);
+                                }}
+                                className="admin-view-all"
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}
+                                title={p.isMock ? 'انتقال به دیتابیس و ویرایش' : 'ویرایش محصول'}
+                              >
+                                <Pencil size={13} /> {p.isMock ? 'ثبت و ویرایش' : 'ویرایش'}
+                              </button>
+
+                              {!p.isMock && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteProduct(p.id, p.title)}
+                                  className="admin-view-all"
+                                  style={{ color: '#e11d48', display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}
+                                  title="حذف محصول"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+
+                              <Link href={`/products/${p.slug}`} className="admin-view-all">مشاهده</Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
           </section>
         )}
+
         {tab === 'سفارش‌ها' && (
           <section className="admin-panel admin-orders-panel">
             <div className="admin-panel-head">
@@ -173,6 +340,7 @@ export default function AdminPage() {
             </div>
           </section>
         )}
+
         {tab === 'مشتریان' && (
           <section className="admin-panel admin-orders-panel">
             <div className="admin-panel-head"><div><h2>مشتریان اخیر</h2><p>مشتریان ثبت‌شده در سفارش‌های اخیر</p></div></div>
@@ -193,6 +361,7 @@ export default function AdminPage() {
             </div>
           </section>
         )}
+
         {tab === 'پرداخت‌ها' && (
           <section className="admin-panel admin-orders-panel">
             <div className="admin-panel-head"><div><h2>تراکنش‌ها و درگاه‌های پرداخت</h2><p>گزارش روش‌های پرداخت موفق</p></div></div>
@@ -213,6 +382,7 @@ export default function AdminPage() {
             </div>
           </section>
         )}
+
         {tab === 'داشبورد' && <>
         <div className="admin-stats-grid">{[
           {label:'فروش پرداخت‌شده',value:data.stats.revenue,delta:data.stats.revenueChange,icon:Wallet,tone:'pink',up:(data.stats.revenueChange??0)>=0,money:true},
@@ -227,5 +397,18 @@ export default function AdminPage() {
         </>}
       </div>
     </section>
+
+    {/* مودال افزودن و ویرایش محصول */}
+    {isModalOpen && (
+      <ProductFormModal
+        initialData={editingProduct}
+        adminToken={accessToken}
+        onClose={() => setIsModalOpen(false)}
+        onSaved={() => {
+          void fetchProducts(accessToken);
+          setNotice(editingProduct?.id ? 'تغییرات محصول با موفقیت ذخیره شد.' : 'محصول جدید با موفقیت به دیتابیس اضافه شد.');
+        }}
+      />
+    )}
   </main>;
 }

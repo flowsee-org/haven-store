@@ -1,0 +1,111 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
+import { requireAdminAuth } from '@/lib/auth/require-admin';
+import { prisma } from '@/lib/prisma';
+import {
+  parseImagesJson,
+  productPayloadSchema,
+  slugifyProductTitle,
+} from '@/lib/validation/product';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(req: NextRequest) {
+  const authError = requireAdminAuth(req);
+  if (authError) return authError;
+
+  try {
+    const products = await prisma.product.findMany({
+      include: { variants: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const formatted = products.map((product) => ({
+      ...product,
+      images: parseImagesJson(product.images),
+    }));
+
+    return NextResponse.json(
+      { products: formatted },
+      { headers: { 'Cache-Control': 'private, no-store, max-age=0' } }
+    );
+  } catch (error) {
+    console.error('Admin products GET failed:', error);
+    return NextResponse.json(
+      { error: 'خطا در دریافت لیست محصولات.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const authError = requireAdminAuth(req);
+  if (authError) return authError;
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'بدنه درخواست JSON معتبر نیست.' }, { status: 400 });
+  }
+
+  const parsed = productPayloadSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'اطلاعات محصول معتبر نیست.' },
+      { status: 400 }
+    );
+  }
+
+  const { title, slug, description, category, pattern, basePrice, images, isActive, variants } =
+    parsed.data;
+
+  try {
+    const finalSlug = slugifyProductTitle(title, slug);
+
+    const created = await prisma.product.create({
+      data: {
+        title,
+        slug: finalSlug,
+        description,
+        category,
+        pattern,
+        basePrice,
+        images: JSON.stringify(images),
+        isActive,
+        variants: {
+          create: variants.map((variant) => ({
+            colorName: variant.colorName,
+            colorHex: variant.colorHex,
+            size: variant.size,
+            stock: variant.stock,
+            priceDiff: variant.priceDiff,
+          })),
+        },
+      },
+      include: { variants: true },
+    });
+
+    return NextResponse.json(
+      {
+        product: {
+          ...created,
+          images: parseImagesJson(created.images),
+        },
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'محصولی با این شناسه یکتا (اسلاگ) یا تنوع تکراری از قبل وجود دارد.' },
+        { status: 409 }
+      );
+    }
+    console.error('Admin products POST failed:', error);
+    return NextResponse.json(
+      { error: 'خطا در ثبت محصول جدید.' },
+      { status: 500 }
+    );
+  }
+}

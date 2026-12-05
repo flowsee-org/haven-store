@@ -36,3 +36,8 @@ IranSansX Pro/
 Peyda/
 Rokh_Pro/
 .mcp.json
+
+# Local SQLite databases
+prisma/*.db*
+*.db
+*.db-journal
