@@ -1,0 +1,38 @@
+import { z } from 'zod';
+import { isValidIranianNationalCode } from '../iranian/national-code.ts';
+import { isValidIranianMobile, normalizeIranianMobile } from '../iranian/phone-number.ts';
+
+const phoneSchema = z
+  .string()
+  .min(1, 'شماره موبایل الزامی است.')
+  .transform((value) => normalizeIranianMobile(value)?.national ?? value)
+  .refine(isValidIranianMobile, 'شماره موبایل وارد شده معتبر نیست.');
+
+/** Step 1 of passwordless login — request an OTP. */
+export const otpRequestSchema = z.object({ phone: phoneSchema });
+
+/** Step 2 of passwordless login — submit the 6-digit code. */
+export const otpVerifySchema = otpRequestSchema.extend({
+  code: z.string().regex(/^\d{6}$/, 'کد تأیید باید ۶ رقم باشد.'),
+});
+
+/** Admin username/password login. */
+export const adminLoginSchema = z.object({
+  username: z.string().trim().min(1, 'نام کاربری الزامی است.'),
+  password: z.string().min(1, 'رمز عبور الزامی است.'),
+});
+
+/** Customer profile — all fields optional except the display name. */
+export const profileSchema = z.object({
+  name: z.string().trim().min(2, 'نام باید حداقل ۲ کاراکتر باشد.').max(60, 'نام خیلی طولانی است.'),
+  email: z
+    .union([z.literal(''), z.string().email('نشانی ایمیل معتبر نیست.')])
+    .optional()
+    .default(''),
+  nationalCode: z
+    .union([z.literal(''), z.string().refine(isValidIranianNationalCode, 'کد ملی معتبر نیست.')])
+    .optional()
+    .default(''),
+});
+
+export type ProfileInput = z.infer<typeof profileSchema>;

@@ -1,0 +1,587 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
+  Copy,
+  CreditCard,
+  Eye,
+  MapPin,
+  PackageOpen,
+  Phone,
+  RefreshCw,
+  Search,
+  ShoppingCart,
+  UserRound,
+  X,
+} from 'lucide-react';
+import type {
+  AdminOrderDetail,
+  AdminOrderSummary,
+  OrderListResponse,
+} from '@/components/admin/types';
+import {
+  AdminErrorState,
+  EmptyState,
+  Pagination,
+  PaymentStatusBadge,
+  Spinner,
+  StatusBadge,
+  TableSkeleton,
+} from '@/components/admin/admin-primitives';
+import {
+  CANONICAL_ORDER_STATUSES,
+  ORDER_STATUS_LABELS,
+  getStatusOptions,
+  orderStatusLabel,
+} from '@/lib/admin/order-status';
+import { formatDateTime, formatMoney, formatNumber, formatToman } from '@/lib/admin/format';
+
+export function OrdersTab({
+  query,
+  onQueryChange,
+  statusFilter,
+  onStatusFilterChange,
+  onUnauthorized,
+  notify,
+  onOrderUpdated,
+}: {
+  query: string;
+  onQueryChange: (value: string) => void;
+  statusFilter: string;
+  onStatusFilterChange: (value: string) => void;
+  onUnauthorized: () => void;
+  notify: (message: string, type?: 'success' | 'error' | 'info') => void;
+  onOrderUpdated: () => void;
+}) {
+  const [data, setData] = useState<OrderListResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [detailOrder, setDetailOrder] = useState<AdminOrderDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const [detailOpen, setDetailOpen] = useState(false);
+
+  const loadOrders = useCallback(
+    async (signal?: AbortSignal) => {
+      setLoading(true);
+      setError('');
+      try {
+        const params = new URLSearchParams({
+          page: String(page),
+          pageSize: String(pageSize),
+        });
+        if (query.trim()) params.set('q', query.trim());
+        if (statusFilter !== 'ALL') params.set('status', statusFilter);
+
+        const response = await fetch(`/api/admin/orders?${params.toString()}`, {
+          cache: 'no-store',
+          signal,
+        });
+        if (response.status === 401) {
+          onUnauthorized();
+          return;
+        }
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error ?? 'دریافت سفارش‌ها ناموفق بود.');
+        setData(body);
+        if (body.page && body.page !== page) setPage(body.page);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setError(err instanceof Error ? err.message : 'دریافت سفارش‌ها ناموفق بود.');
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [page, pageSize, query, statusFilter, onUnauthorized]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void loadOrders(controller.signal);
+    }, query.trim() ? 350 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [loadOrders, query]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, statusFilter, pageSize]);
+
+  useEffect(() => {
+    if (!detailOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDetailOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [detailOpen]);
+
+  const openDetail = async (orderId: string) => {
+    setDetailOpen(true);
+    setDetailOrder(null);
+    setDetailError('');
+    setDetailLoading(true);
+    try {
+      const response = await fetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+        cache: 'no-store',
+      });
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? 'دریافت جزئیات سفارش ناموفق بود.');
+      const order = body.order;
+      setDetailOrder({
+        id: order.id,
+        orderNumber: order.orderNumber,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        address: order.address,
+        postalCode: order.postalCode,
+        totalAmount: order.totalAmount,
+        status: order.status,
+        statusLabel: order.statusLabel,
+        paymentMethod: order.paymentMethod,
+        paymentMethodLabel: order.paymentMethodLabel,
+        paid: order.paid,
+        paidAt: order.paidAt,
+        createdAt: order.createdAt,
+        items: order.items ?? [],
+      });
+    } catch (err) {
+      setDetailError(err instanceof Error ? err.message : 'دریافت جزئیات سفارش ناموفق بود.');
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const updateStatus = async (order: AdminOrderSummary, nextStatus: string) => {
+    if (nextStatus === order.statusCode || updatingId) return;
+    setUpdatingId(order.id);
+    try {
+      const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? 'تغییر وضعیت سفارش ناموفق بود.');
+
+      setData((current) => {
+        if (!current) return current;
+        return {
+          ...current,
+          orders: current.orders.map((item) =>
+            item.id === order.id
+              ? {
+                  ...item,
+                  statusCode: body.order.status,
+                  status: body.order.statusLabel,
+                  paymentStatus: body.order.paid ? 'PAID' : 'PENDING',
+                  paymentMethod: body.order.paymentMethodLabel,
+                }
+              : item
+          ),
+        };
+      });
+
+      notify(
+        body.unchanged
+          ? 'وضعیت سفارش تغییری نکرد.'
+          : body.restocked
+            ? 'وضعیت سفارش به‌روزرسانی و موجودی انبار بازگردانده شد.'
+            : 'وضعیت سفارش با موفقیت به‌روزرسانی شد.'
+      );
+      onOrderUpdated();
+      void loadOrders();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'تغییر وضعیت سفارش ناموفق بود.', 'error');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const copyOrderNumber = async (orderNumber: string) => {
+    try {
+      await navigator.clipboard.writeText(orderNumber);
+      notify('شماره سفارش کپی شد.');
+    } catch {
+      notify('کپی شماره سفارش در مرورگر مجاز نیست.', 'error');
+    }
+  };
+
+  const statusOptions = useMemo(
+    () => [
+      { value: 'ALL', label: 'همه وضعیت‌ها' },
+      ...CANONICAL_ORDER_STATUSES.map((status) => ({
+        value: status,
+        label: ORDER_STATUS_LABELS[status],
+      })),
+    ],
+    []
+  );
+
+  return (
+    <div className="admin-orders-tab">
+      <div className="admin-page-heading">
+        <div>
+          <span className="admin-eyebrow">مدیریت سفارش‌ها</span>
+          <h1>سفارش‌ها</h1>
+          <p>سفارش‌های فروشگاه را جستجو، بررسی و وضعیتشان را به‌روزرسانی کن.</p>
+        </div>
+        <button type="button" className="admin-button admin-button-ghost" onClick={() => void loadOrders()} disabled={loading}>
+          {loading ? <Spinner size={15} /> : <RefreshCw size={15} />}
+          به‌روزرسانی
+        </button>
+      </div>
+
+      {data && (
+        <div className="admin-mini-stats">
+          <div>
+            <span>سفارش‌های فیلترشده</span>
+            <strong>{formatNumber(data.summary.count)}</strong>
+          </div>
+          <div>
+            <span>مبلغ کل سفارش‌ها</span>
+            <strong>{formatToman(data.summary.totalAmount)}</strong>
+          </div>
+          <div className="paid">
+            <span>مبلغ پرداخت‌شده</span>
+            <strong>{formatToman(data.summary.paidAmount)}</strong>
+          </div>
+        </div>
+      )}
+
+      <section className="admin-panel admin-orders-panel">
+        <div className="admin-panel-head admin-panel-head-wrap">
+          <div>
+            <h2>لیست سفارش‌ها {data ? `(${formatNumber(data.total)})` : ''}</h2>
+            <p>وضعیت پرداخت و مراحل آماده‌سازی را از همین‌جا مدیریت کن.</p>
+          </div>
+          <div className="admin-toolbar">
+            <label className="admin-search-field">
+              <Search size={15} aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+                placeholder="شماره سفارش، نام یا موبایل…"
+                aria-label="جستجوی سفارش"
+              />
+              {query && (
+                <button type="button" onClick={() => onQueryChange('')} aria-label="پاک کردن جستجو">
+                  <X size={14} />
+                </button>
+              )}
+            </label>
+            <label className="admin-filter-select">
+              <select
+                value={statusFilter}
+                onChange={(event) => onStatusFilterChange(event.target.value)}
+                aria-label="فیلتر وضعیت سفارش"
+              >
+                {statusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown size={14} aria-hidden="true" />
+            </label>
+            <label className="admin-filter-select">
+              <select
+                value={pageSize}
+                onChange={(event) => setPageSize(Number(event.target.value))}
+                aria-label="تعداد در هر صفحه"
+              >
+                <option value={10}>۱۰ در صفحه</option>
+                <option value={20}>۲۰ در صفحه</option>
+                <option value={50}>۵۰ در صفحه</option>
+              </select>
+              <ChevronDown size={14} aria-hidden="true" />
+            </label>
+          </div>
+        </div>
+
+        {error ? (
+          <AdminErrorState message={error} onRetry={() => void loadOrders()} compact />
+        ) : (
+          <>
+            <div className="admin-table-wrap" aria-busy={loading}>
+              <table className="admin-orders-table admin-orders-table-full">
+                <thead>
+                  <tr>
+                    <th>شماره سفارش</th>
+                    <th>مشتری</th>
+                    <th>محصول</th>
+                    <th>مبلغ</th>
+                    <th>پرداخت</th>
+                    <th>وضعیت سفارش</th>
+                    <th>ثبت</th>
+                    <th>جزئیات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading && !data ? (
+                    <TableSkeleton rows={6} cols={8} />
+                  ) : data?.orders.length ? (
+                    data.orders.map((order) => {
+                      const options = getStatusOptions(order.statusCode);
+                      const isUpdating = updatingId === order.id;
+                      return (
+                        <tr key={order.id}>
+                          <td className="order-id">
+                            <button type="button" className="admin-order-link" onClick={() => void openDetail(order.id)}>
+                              {order.id}
+                            </button>
+                          </td>
+                          <td>
+                            <span className="order-customer-avatar">{order.customer[0]}</span>
+                            <span className="admin-customer-cell">
+                              <strong>{order.customer}</strong>
+                              <small>{order.phone}</small>
+                            </span>
+                          </td>
+                          <td>
+                            <span className="admin-item-cell">
+                              {order.item}
+                              {order.itemCount > 1 && <small>{formatNumber(order.itemCount)} قلم</small>}
+                            </span>
+                          </td>
+                          <td>
+                            {formatMoney(order.amount)} <small>تومان</small>
+                          </td>
+                          <td>
+                            <PaymentStatusBadge paid={order.paymentStatus === 'PAID'} />
+                            <small className="admin-payment-method">{order.paymentMethod}</small>
+                          </td>
+                          <td>
+                            {options.length > 1 ? (
+                              <span className="admin-status-control">
+                                {isUpdating && <Spinner size={13} />}
+                                <select
+                                  className="admin-status-select"
+                                  value={order.statusCode}
+                                  onChange={(event) => void updateStatus(order, event.target.value)}
+                                  disabled={isUpdating}
+                                  aria-label={`تغییر وضعیت سفارش ${order.id}`}
+                                >
+                                  {options.map((option) => (
+                                    <option key={option.value} value={option.value}>
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </span>
+                            ) : (
+                              <StatusBadge status={order.statusCode} label={order.status} />
+                            )}
+                          </td>
+                          <td>
+                            <span className="admin-date-cell">
+                              <CalendarDays size={12} aria-hidden="true" />
+                              {order.date}
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="admin-icon-button"
+                              onClick={() => void openDetail(order.id)}
+                              aria-label={`مشاهده جزئیات سفارش ${order.id}`}
+                              title="جزئیات سفارش"
+                            >
+                              <Eye size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td colSpan={8}>
+                        <EmptyState
+                          icon={PackageOpen}
+                          title="سفارشی پیدا نشد"
+                          description="فیلترها را تغییر بده یا عبارت جستجو را پاک کن."
+                          action={
+                            query || statusFilter !== 'ALL' ? (
+                              <button
+                                type="button"
+                                className="admin-button admin-button-ghost"
+                                onClick={() => {
+                                  onQueryChange('');
+                                  onStatusFilterChange('ALL');
+                                }}
+                              >
+                                پاک کردن فیلترها
+                              </button>
+                            ) : undefined
+                          }
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {data && (
+              <Pagination
+                page={data.page}
+                pageCount={data.pageCount}
+                total={data.total}
+                pageSize={data.pageSize}
+                onPageChange={setPage}
+                disabled={loading}
+              />
+            )}
+          </>
+        )}
+      </section>
+
+      {detailOpen && (
+        <div
+          className="admin-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setDetailOpen(false);
+          }}
+        >
+          <div className="admin-modal admin-modal-lg" role="dialog" aria-modal="true" aria-labelledby="admin-order-detail-title">
+            <header className="admin-modal-head">
+              <div>
+                <span className="admin-eyebrow">جزئیات سفارش</span>
+                <h2 id="admin-order-detail-title">{detailOrder?.orderNumber ?? 'در حال دریافت…'}</h2>
+              </div>
+              <button type="button" className="admin-icon-button" onClick={() => setDetailOpen(false)} aria-label="بستن">
+                <X size={18} />
+              </button>
+            </header>
+
+            <div className="admin-modal-body">
+              {detailLoading ? (
+                <div className="admin-detail-loading">
+                  <Spinner size={22} />
+                  <span>در حال دریافت جزئیات سفارش…</span>
+                </div>
+              ) : detailError ? (
+                <AdminErrorState message={detailError} onRetry={() => detailOrder && void openDetail(detailOrder.orderNumber)} compact />
+              ) : detailOrder ? (
+                <>
+                  <div className="admin-detail-top">
+                    <StatusBadge status={detailOrder.status} label={detailOrder.statusLabel} />
+                    <PaymentStatusBadge paid={detailOrder.paid} />
+                    <button
+                      type="button"
+                      className="admin-button admin-button-ghost admin-copy-button"
+                      onClick={() => void copyOrderNumber(detailOrder.orderNumber)}
+                    >
+                      <Copy size={14} /> کپی شماره سفارش
+                    </button>
+                  </div>
+
+                  <div className="admin-detail-grid">
+                    <div className="admin-detail-item">
+                      <span>
+                        <UserRound size={14} /> مشتری
+                      </span>
+                      <strong>{detailOrder.customerName}</strong>
+                    </div>
+                    <div className="admin-detail-item">
+                      <span>
+                        <Phone size={14} /> موبایل
+                      </span>
+                      <a href={`tel:${detailOrder.customerPhone}`} dir="ltr">
+                        {detailOrder.customerPhone}
+                      </a>
+                    </div>
+                    <div className="admin-detail-item">
+                      <span>
+                        <CalendarDays size={14} /> تاریخ ثبت
+                      </span>
+                      <strong>{formatDateTime(detailOrder.createdAt)}</strong>
+                    </div>
+                    <div className="admin-detail-item">
+                      <span>
+                        <CreditCard size={14} /> روش پرداخت
+                      </span>
+                      <strong>{detailOrder.paymentMethodLabel}</strong>
+                    </div>
+                    <div className="admin-detail-item admin-detail-wide">
+                      <span>
+                        <MapPin size={14} /> نشانی
+                      </span>
+                      <strong>{detailOrder.address}</strong>
+                      {detailOrder.postalCode && <small>کد پستی: {detailOrder.postalCode}</small>}
+                    </div>
+                  </div>
+
+                  <div className="admin-table-wrap admin-detail-items">
+                    <table className="admin-orders-table">
+                      <thead>
+                        <tr>
+                          <th>محصول</th>
+                          <th>رنگ</th>
+                          <th>سایز</th>
+                          <th>تعداد</th>
+                          <th>قیمت واحد</th>
+                          <th>جمع</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {detailOrder.items.map((item, index) => (
+                          <tr key={`${item.title}-${index}`}>
+                            <td>
+                              <strong>{item.title}</strong>
+                            </td>
+                            <td>{item.colorName}</td>
+                            <td>{item.size}</td>
+                            <td>{formatNumber(item.quantity)}</td>
+                            <td>{formatToman(item.unitPrice)}</td>
+                            <td>{formatToman(item.unitPrice * item.quantity)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="admin-detail-total">
+                    <span>
+                      <CheckCircle2 size={16} /> مبلغ نهایی سفارش
+                    </span>
+                    <strong>{formatToman(detailOrder.totalAmount)}</strong>
+                  </div>
+                </>
+              ) : null}
+            </div>
+
+            <footer className="admin-modal-foot">
+              <button type="button" className="admin-button admin-button-ghost" onClick={() => setDetailOpen(false)}>
+                بستن
+              </button>
+              <button type="button" className="admin-button admin-button-primary" onClick={() => setDetailOpen(false)}>
+                <ShoppingCart size={15} /> بازگشت به سفارش‌ها
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

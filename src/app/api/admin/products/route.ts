@@ -16,13 +16,15 @@ export async function GET(req: NextRequest) {
 
   try {
     const products = await prisma.product.findMany({
-      include: { variants: true },
+      include: { variants: true, category: true },
       orderBy: { createdAt: 'desc' },
     });
 
     const formatted = products.map((product) => ({
       ...product,
       images: parseImagesJson(product.images),
+      category: product.category?.title ?? product.category?.slug ?? '',
+      categorySlug: product.category?.slug ?? product.category?.title ?? null,
     }));
 
     return NextResponse.json(
@@ -63,12 +65,18 @@ export async function POST(req: NextRequest) {
   try {
     const finalSlug = slugifyProductTitle(title, slug);
 
+    const categoryRecord = await prisma.category.upsert({
+      where: { slug: category },
+      update: { isActive: true },
+      create: { slug: category, title: category, isActive: true },
+    });
+
     const created = await prisma.product.create({
       data: {
         title,
         slug: finalSlug,
         description,
-        category,
+        category: { connect: { slug: categoryRecord.slug } },
         pattern,
         basePrice,
         images: JSON.stringify(images),
@@ -83,7 +91,7 @@ export async function POST(req: NextRequest) {
           })),
         },
       },
-      include: { variants: true },
+      include: { variants: true, category: true },
     });
 
     return NextResponse.json(
@@ -91,6 +99,8 @@ export async function POST(req: NextRequest) {
         product: {
           ...created,
           images: parseImagesJson(created.images),
+          category: created.category?.title ?? created.category?.slug ?? '',
+          categorySlug: created.category?.slug ?? created.category?.title ?? null,
         },
       },
       { status: 201 }

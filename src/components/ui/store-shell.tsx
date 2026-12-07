@@ -1,7 +1,319 @@
+'use client';
+
 import Link from 'next/link';
-import { ArrowLeft, Search, Heart, ShoppingBag, LayoutDashboard } from 'lucide-react';
-import { ProductCard } from './retail-client';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  Heart,
+  Instagram,
+  LayoutDashboard,
+  Menu,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+  UserRound,
+  X,
+} from 'lucide-react';
+import { ProductCard, useCart, useSaved, useStoreCategories } from './retail-client';
+import { LiveSearchBox } from './live-search';
+
 export { ProductCard };
 export { photo, products } from '@/lib/mock-products';
-export function LuxuryButton({children,href='/products'}:{children:React.ReactNode;href?:string;dark?:boolean}){return <Link className="primary-button" href={href}>{children}<ArrowLeft size={16}/></Link>}
-export function StoreShell({children}:{children:React.ReactNode}){return <><a href="#main" className="skip-link">رفتن به محتوای صفحه</a><div className="announcement">هاون؛ یک انتخاب راحت برای هر روز <span>HAVEN EVERYDAY</span></div><header className="retail-header"><div className="section-shell header-main"><Link href="/" aria-label="هاون، صفحه اصلی" className="wordmark">haven<span>هاون، به سبک خودت</span></Link><form action="/products" className="search-box" role="search"><Search size={20}/><input name="q" aria-label="جستجوی محصولات" placeholder="دنبال چه لباسی می‌گردی؟"/><button type="submit">جستجو</button></form><div className="header-links"><Link href="/products?saved=1" aria-label="علاقه‌مندی‌ها"><Heart size={21}/><span>علاقه‌مندی‌ها</span></Link><Link href="/cart" aria-label="سبد خرید"><ShoppingBag size={21}/></Link></div><Link href="/admin" className="admin-shortcut" aria-label="داشبورد مدیریت"><LayoutDashboard size={18}/><span>مدیریت</span></Link></div><nav className="section-shell retail-nav" aria-label="دسته‌بندی محصولات"><Link href="/products">همه محصولات</Link><Link href="/products?category=شلوار">شلوار زنانه</Link><Link href="/products?category=تیشرت">تیشرت</Link><Link href="/products?category=بلوز">بلوز</Link><Link href="/products?pattern=راه‌راه">راه‌راه‌ها</Link><Link href="/products?pattern=چهارخانه">چهارخانه‌ها</Link><Link href="/about" className="nav-about">درباره هاون</Link></nav></header>{children}<footer className="retail-footer"><div className="section-shell footer-grid"><div><Link className="wordmark" href="/">haven</Link><p>رنگ‌های دوست‌داشتنی، طرح‌های ساده<br/>و لباس‌هایی برای حال‌وهوای هر روز.</p></div><div><h2>گشت‌وگذار در هاون</h2><Link href="/products?category=شلوار">شلوارهای راحتی</Link><Link href="/products?category=تیشرت">تیشرت‌های روزمره</Link><Link href="/products?category=بلوز">بلوزها</Link></div><div><h2>انتخاب راحت‌تر</h2><Link href="/products">دیدن همه محصولات</Link><Link href="/products?saved=1">لیست علاقه‌مندی‌ها</Link><Link href="/about">درباره هاون</Link></div><div className="footer-note"><h2>به سبک خودت انتخاب کن</h2><p>عکس‌های نزدیک پارچه و تن‌خور را ببین و مدل‌های دلخواهت را ذخیره کن.</p></div></div><div className="section-shell footer-bottom">نسخه پیش‌نمایش فروشگاه هاون · قیمت، سایز و موجودی محصولات هنوز تکمیل نشده است.</div></footer></>}
+export { LiveSearchBox };
+
+const trustPoints = [
+  { icon: Truck, title: 'ارسال سریع', text: 'ارسال سفارش‌ها در ۲۴ ساعت کاری' },
+  { icon: RotateCcw, title: '۷ روز مهلت تعویض', text: 'اگر سایز نبود، راحت عوض کن' },
+  { icon: ShieldCheck, title: 'خرید امن', text: 'پرداخت امن و ضمانت اصالت کالا' },
+];
+
+const fallbackCategories = [
+  { slug: 'شلوار', title: 'شلوار', description: 'راحت و روزمره', image: '/images/products/pink-edited.webp', isActive: true, sortOrder: 1 },
+  { slug: 'تیشرت', title: 'تیشرت', description: 'ساده و خنک', image: '/images/products/7557.webp', isActive: true, sortOrder: 2 },
+  { slug: 'بلوز', title: 'بلوز', description: 'سبک و آزاد', image: '/images/products/7561.webp', isActive: true, sortOrder: 3 },
+  { slug: 'چهارخانه', title: 'چهارخانه', description: 'طرح همیشگی', image: '/images/products/plaid-edited.webp', isActive: true, sortOrder: 4 },
+  { slug: 'راه‌راه', title: 'راه‌راه', description: 'خط‌های دوست‌داشتنی', image: '/images/products/yellow-edited.webp', isActive: true, sortOrder: 5 },
+];
+const footerLinks = {
+  help: [
+    { label: 'درباره هاون', href: '/about' },
+    { label: 'حساب من', href: '/account' },
+    { label: 'پیگیری سفارش', href: '/account' },
+    { label: 'علاقه‌مندی‌ها', href: '/products?saved=1' },
+    { label: 'سبد خرید', href: '/cart' },
+  ],
+};
+
+function Count({ value }: { value: number }) {
+  if (!value) return null;
+  return <b className="count-badge">{value.toLocaleString('fa-IR')}</b>;
+}
+
+function SiteHeader() {
+  const pathname = usePathname();
+  const { items } = useCart();
+  const { saved } = useSaved();
+  const { categories } = useStoreCategories();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+    setSearchOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  const navSource = categories.length > 0 ? categories : fallbackCategories;
+  const navItems = [
+    { label: 'همه محصولات', href: '/products' },
+    ...navSource
+      .filter((category) => category.isActive)
+      .map((category) => ({
+        label: category.title,
+        href: `/products?category=${encodeURIComponent(category.slug)}`,
+      })),
+    { label: 'درباره هاون', href: '/about' },
+  ];
+
+  const shopSource = categories.length > 0 ? categories : fallbackCategories;
+  const shopLinks = [
+    { label: 'همه محصولات', href: '/products' },
+    ...shopSource
+      .filter((category) => category.isActive)
+      .map((category) => ({
+        label: category.title,
+        href: `/products?category=${encodeURIComponent(category.slug)}`,
+      })),
+  ];
+
+  return (
+    <>
+      <div className="announcement">
+        <span>ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان</span>
+        <span className="announcement-en">HAVEN EVERYDAY</span>
+      </div>
+
+      <header className="site-header">
+        <div className="section-shell header-main">
+          <button
+            type="button"
+            className="icon-button mobile-only"
+            aria-label="باز کردن منو"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(true)}
+          >
+            <Menu size={22} />
+          </button>
+
+          <Link href="/" className="wordmark" aria-label="هاون، صفحه اصلی">
+            haven
+            <span>لباس روزمره، به سبک خودت</span>
+          </Link>
+
+          <div className="header-search desktop-only">
+            <LiveSearchBox placeholder="نام محصول، رنگ یا طرح را جستجو کن…" />
+          </div>
+
+          <div className="header-actions">
+            <button
+              type="button"
+              className="icon-button mobile-only"
+              aria-label="جستجو"
+              onClick={() => setSearchOpen(true)}
+            >
+              <Search size={21} />
+            </button>
+
+            <Link className="header-action desktop-only" href="/products?saved=1" aria-label="علاقه‌مندی‌ها">
+              <span className="action-icon">
+                <Heart size={21} />
+                <Count value={saved.length} />
+              </span>
+              <span>علاقه‌مندی‌ها</span>
+            </Link>
+
+            <Link className="header-action" href="/account" aria-label="حساب من">
+              <span className="action-icon">
+                <UserRound size={21} />
+              </span>
+              <span className="desktop-only">حساب من</span>
+            </Link>
+
+            <Link className="header-action cart-action" href="/cart" aria-label="سبد خرید">
+              <span className="action-icon">
+                <ShoppingBag size={21} />
+                <Count value={items.reduce((sum, item) => sum + item.quantity, 0)} />
+              </span>
+              <span className="desktop-only">سبد خرید</span>
+            </Link>
+          </div>
+        </div>
+
+        <nav className="section-shell retail-nav" aria-label="دسته‌بندی محصولات">
+          {navItems.map((item) => (
+            <Link key={item.href} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+
+      {searchOpen && (
+        <div className="search-modal" role="dialog" aria-modal="true" aria-label="جستجوی محصولات">
+          <div className="search-modal-head">
+            <LiveSearchBox placeholder="نام محصول، رنگ یا طرح را جستجو کن…" autoFocus />
+            <button type="button" className="icon-button" aria-label="بستن جستجو" onClick={() => setSearchOpen(false)}>
+              <X size={21} />
+            </button>
+          </div>
+          <div className="search-suggestions">
+            <span>جستجوهای پرطرفدار</span>
+            <div>
+              {['شلوار راحتی', 'راه‌راه', 'چهارخانه', 'تیشرت'].map((term) => (
+                <Link key={term} href={`/products?q=${encodeURIComponent(term)}`}>
+                  {term}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {menuOpen && (
+        <div className="menu-overlay" role="dialog" aria-modal="true" aria-label="منوی اصلی">
+          <button type="button" className="menu-backdrop" aria-label="بستن منو" onClick={() => setMenuOpen(false)} />
+          <aside className="mobile-menu">
+            <div className="mobile-menu-head">
+              <span className="wordmark">haven</span>
+              <button type="button" className="icon-button" aria-label="بستن منو" onClick={() => setMenuOpen(false)}>
+                <X size={21} />
+              </button>
+            </div>
+            <nav aria-label="منوی موبایل">
+              {navItems.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  {item.label}
+                  <ArrowLeft size={15} />
+                </Link>
+              ))}
+            </nav>
+            <div className="mobile-menu-actions">
+              <Link href="/account"><UserRound size={18} /> حساب من</Link>
+              <Link href="/products?saved=1"><Heart size={18} /> علاقه‌مندی‌ها</Link>
+              <Link href="/cart"><ShoppingBag size={18} /> سبد خرید</Link>
+            </div>
+            <p className="mobile-menu-note">ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان</p>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
+
+function SiteFooter() {
+  const { categories } = useStoreCategories();
+  const navSource = categories.length > 0 ? categories : fallbackCategories;
+  const shopLinks = [
+    { label: 'همه محصولات', href: '/products' },
+    ...navSource
+      .filter((category) => category.isActive)
+      .map((category) => ({
+        label: category.title,
+        href: `/products?category=${encodeURIComponent(category.slug)}`,
+      })),
+  ];
+
+  return (
+    <footer className="site-footer">
+      <div className="section-shell footer-trust">
+        {trustPoints.map(({ icon: Icon, title, text }) => (
+          <div key={title} className="trust-item">
+            <span className="trust-icon"><Icon size={20} /></span>
+            <div>
+              <strong>{title}</strong>
+              <p>{text}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="section-shell footer-grid">
+        <div className="footer-brand">
+          <Link className="wordmark" href="/">haven</Link>
+          <p>لباس‌های روزمره با رنگ‌های آرام و طرح‌های دوست‌داشتنی؛ برای روزهایی که راحتی را انتخاب می‌کنی.</p>
+          <a className="footer-social" href="https://instagram.com" target="_blank" rel="noreferrer">
+            <Instagram size={17} /> اینستاگرام هاون
+          </a>
+        </div>
+
+        <div>
+          <h2>گشت‌وگذار در هاون</h2>
+          {shopLinks.map((item) => (
+            <Link key={item.href} href={item.href}>{item.label}</Link>
+          ))}
+        </div>
+
+        <div>
+          <h2>خدمات مشتریان</h2>
+          {footerLinks.help.map((item) => (
+            <Link key={item.label} href={item.href}>{item.label}</Link>
+          ))}
+        </div>
+
+        <div className="footer-contact">
+          <h2>با ما در تماس باش</h2>
+          <p>هر روز از ۹ تا ۱۸، آماده پاسخگویی هستیم.</p>
+          <a href="tel:02100000000">۰۲۱–۰۰۰۰۰۰۰۰</a>
+          <a href="mailto:hello@haven.example">hello@haven.example</a>
+          <div className="footer-badges">
+            <span><ShieldCheck size={14} /> پرداخت امن</span>
+            <span><Truck size={14} /> ارسال سراسری</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="section-shell footer-bottom">
+        <p>© {new Date().toLocaleDateString('fa-IR', { year: 'numeric' })} هاون · همه حقوق محفوظ است.</p>
+        <Link href="/admin" className="admin-link"><LayoutDashboard size={14} /> ورود مدیریت</Link>
+      </div>
+    </footer>
+  );
+}
+
+export function LuxuryButton({ children, href = '/products' }: { children: React.ReactNode; href?: string; dark?: boolean }) {
+  return (
+    <Link className="primary-button" href={href}>
+      {children}
+      <ArrowLeft size={16} />
+    </Link>
+  );
+}
+
+export function StoreShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || '/';
+  const isAdmin = pathname.startsWith('/admin');
+
+  if (isAdmin) return <>{children}</>;
+
+  return (
+    <>
+      <a href="#main" className="skip-link">رفتن به محتوای صفحه</a>
+      <SiteHeader />
+      {children}
+      <SiteFooter />
+    </>
+  );
+}

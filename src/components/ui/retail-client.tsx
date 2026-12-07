@@ -1,11 +1,628 @@
 'use client';
+
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { Heart, ArrowLeft, Search, X } from 'lucide-react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Search,
+  ShoppingBag,
+  SlidersHorizontal,
+  X,
+  Grid,
+  List,
+  Loader2,
+  Tag,
+} from 'lucide-react';
 import { products, type HavenProduct } from '@/lib/mock-products';
-function readSaved():string[]{try{return JSON.parse(localStorage.getItem('haven-favorites')||'[]')}catch{return []}}
-function useSaved(){const [saved,setSaved]=useState<string[]>([]);useEffect(()=>{const update=()=>setSaved(readSaved());update();window.addEventListener('haven-saved',update);window.addEventListener('storage',update);return()=>{window.removeEventListener('haven-saved',update);window.removeEventListener('storage',update)}},[]);function toggle(slug:string){const current=readSaved();const next=current.includes(slug)?current.filter(x=>x!==slug):[...current,slug];try{localStorage.setItem('haven-favorites',JSON.stringify(next))}catch{}setSaved(next);window.dispatchEvent(new Event('haven-saved'));}return {saved,toggle}}
-export function Favorite({slug}:{slug:string}){const {saved,toggle}=useSaved();const active=saved.includes(slug);return <button type="button" className={`favorite ${active?'is-saved':''}`} aria-label={active?'حذف از علاقه‌مندی‌ها':'ذخیره در علاقه‌مندی‌ها'} aria-pressed={active} onClick={()=>toggle(slug)}><Heart size={18} fill={active?'currentColor':'none'}/></button>}
-export function ProductCard({product:p}:{product:HavenProduct}){return <article className="product-card"><div className="product-image"><Link href={`/products/${p.slug}`} tabIndex={-1} aria-hidden="true"><img src={p.image} alt="" loading="lazy"/></Link><span className="product-badge">{p.badge}</span><Favorite slug={p.slug}/></div><div className="product-info"><span className="product-category">{p.category} زنانه</span><h3><Link href={`/products/${p.slug}`}>{p.name}</Link></h3><div className="product-meta"><div className="swatches" aria-label="رنگ محصول">{p.color.map(c=><i key={c} style={{background:c}}/>)}</div><span>قیمت به‌زودی</span></div></div></article>}
-export function Catalog({query='',category='',pattern='',onlySaved=false}:{query?:string;category?:string;pattern?:string;onlySaved?:boolean}){const [term,setTerm]=useState(query);const [cat,setCat]=useState(category);const [pat,setPat]=useState(pattern);const [sort,setSort]=useState('default');const {saved}=useSaved();useEffect(()=>{setTerm(query);setCat(category);setPat(pattern)},[query,category,pattern]);const normalize=(v:string)=>v.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').trim();let visible=products.filter(p=>(!cat||p.category===cat)&&(!pat||p.badge===pat)&&(!onlySaved||saved.includes(p.slug))&&normalize(p.name+' '+p.category).includes(normalize(term)));if(sort==='name')visible=[...visible].sort((a,b)=>a.name.localeCompare(b.name,'fa'));return <><div className="catalog-layout"><aside className="filters"><h2>انتخاب دقیق‌تر</h2><label className="filter-label" htmlFor="catalog-search">جستجوی محصول</label><div className="filter-search"><Search size={16}/><input id="catalog-search" value={term} onChange={e=>setTerm(e.target.value)} placeholder="نام یا رنگ لباس"/></div><fieldset><legend>دسته‌بندی</legend>{['','شلوار','تیشرت','بلوز'].map(c=><label key={c}><input type="radio" name="category" checked={cat===c} onChange={()=>setCat(c)}/>{c||'همه محصولات'}</label>)}</fieldset><fieldset><legend>طرح لباس</legend>{['','راه‌راه','چهارخانه','ساده'].map(p=><label key={p}><input type="radio" name="pattern" checked={pat===p} onChange={()=>setPat(p)}/>{p||'همه طرح‌ها'}</label>)}</fieldset><button className="text-link" onClick={()=>{setTerm('');setCat('');setPat('')}}><X size={15}/>پاک کردن فیلترها</button></aside><section><div className="catalog-toolbar"><span aria-live="polite">{visible.length.toLocaleString('fa-IR')} محصول</span><label>مرتب‌سازی: <select value={sort} onChange={e=>setSort(e.target.value)}><option value="default">پیشنهاد هاون</option><option value="name">نام محصول</option></select></label></div>{visible.length?<div className="product-grid catalog-grid">{visible.map(p=><ProductCard key={p.slug} product={p}/>)}</div>:<div className="empty-state"><Heart size={32}/><h2>{onlySaved?'هنوز انتخابی اینجا نیست':'محصولی پیدا نشد'}</h2><p>{onlySaved?'با لمس قلب روی محصولات، انتخاب‌های دلخواهت را اینجا نگه دار.':'عبارت دیگری جستجو کن یا فیلترها را تغییر بده.'}</p><Link href="/products" className="primary-button">همه محصولات <ArrowLeft size={16}/></Link></div>}</section></div></>}
-export function ProductGallery({product:p}:{product:HavenProduct}){const images=[...new Set([p.image,...p.gallery])];const [active,setActive]=useState(images[0]);return <div className="gallery"><img className="gallery-main" src={active} alt={p.name}/><div className="gallery-thumbs">{images.map((src,i)=><button key={src} aria-label={`نمای ${(i+1).toLocaleString('fa-IR')} محصول`} aria-pressed={active===src} onClick={()=>setActive(src)}><img src={src} alt=""/></button>)}</div></div>}
+import { getReviewStats } from '@/lib/reviews';
+import { formatToman, toPersianDigits } from '@/lib/iranian/currency';
+import { StarRating } from '@/components/ui/star-rating';
+import { AddToCartButton as LoadingAddToCartButton } from '@/components/ui/loading-button';
+
+function readSaved(): string[] {
+  try {
+    const raw = localStorage.getItem('haven-favorites');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function useSaved() {
+  const [saved, setSaved] = useState<string[]>([]);
+  useEffect(() => {
+    const update = () => setSaved(readSaved());
+    update();
+    window.addEventListener('haven-saved', update);
+    window.addEventListener('storage', update);
+    return () => {
+      window.removeEventListener('haven-saved', update);
+      window.removeEventListener('storage', update);
+    };
+  }, []);
+  function toggle(slug: string) {
+    const current = readSaved();
+    const next = current.includes(slug) ? current.filter((x) => x !== slug) : [...current, slug];
+    try {
+      localStorage.setItem('haven-favorites', JSON.stringify(next));
+    } catch { }
+    setSaved(next);
+    window.dispatchEvent(new Event('haven-saved'));
+  }
+  return { saved, toggle };
+}
+
+export interface StoreCategorySummary {
+  slug: string;
+  title: string;
+  description?: string | null;
+  image?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+  productCount?: number;
+}
+
+/** Fetches the live category taxonomy for header navigation and footer links. */
+export function useStoreCategories() {
+  const [categories, setCategories] = useState<StoreCategorySummary[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const response = await fetch('/api/categories', { cache: 'no-store' });
+        const body = await response.json().catch(() => ({ }));
+        if (cancelled) return;
+        const list: StoreCategorySummary[] = Array.isArray(body.categories) ? body.categories : [];
+        setCategories(list);
+      } catch {
+        /* keep the fallback nav */
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { categories, loading };
+}
+
+export function Favorite({ slug }: { slug: string }) {
+  const { saved, toggle } = useSaved();
+  const active = saved.includes(slug);
+  return (
+    <button
+      type="button"
+      className={`favorite ${active ? 'is-saved' : ''}`}
+      aria-label={active ? 'حذف از علاقه‌مندی‌ها' : 'ذخیره در علاقه‌مندی‌ها'}
+      aria-pressed={active}
+      onClick={() => toggle(slug)}
+    >
+      <Heart size={18} fill={active ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+
+const EMPTY_CARD_RATING = { count: 0, average: 0 };
+
+/** Client-side fallback category chips when no server taxonomy is provided. */
+const storeCategoryFallback: StoreCategorySummary[] = [
+  { slug: 'شلوار', title: 'شلوار', isActive: true, sortOrder: 1 },
+  { slug: 'تیشرت', title: 'تیشرت', isActive: true, sortOrder: 2 },
+  { slug: 'بلوز', title: 'بلوز', isActive: true, sortOrder: 3 },
+  { slug: 'چهارخانه', title: 'چهارخانه', isActive: true, sortOrder: 4 },
+  { slug: 'راه‌راه', title: 'راه‌راه', isActive: true, sortOrder: 5 },
+];
+
+/** Reads review stats from localStorage after mount (zero-init avoids hydration mismatch). */
+function useReviewStats(slug: string) {
+  const [stats, setStats] = useState(EMPTY_CARD_RATING);
+  useEffect(() => {
+    const read = () => {
+      const next = getReviewStats(slug);
+      setStats({ count: next.count, average: next.average });
+    };
+    read();
+    window.addEventListener('haven-reviews', read);
+    window.addEventListener('storage', read);
+    return () => {
+      window.removeEventListener('haven-reviews', read);
+      window.removeEventListener('storage', read);
+    };
+  }, [slug]);
+  return stats;
+}
+
+export function ProductCard({ product: p }: { product: HavenProduct }) {
+  const rating = useReviewStats(p.slug);
+  const { addItem } = useCart();
+  const availableVariants = (p.variants ?? []).filter((variant) => variant.stock > 0);
+  const quickVariant = availableVariants[0];
+  const basePrice = p.price ?? 0;
+  const [selectedColor, setSelectedColor] = useState<string | null>(quickVariant?.colorHex ?? null);
+  const selected = availableVariants.find((variant) => variant.colorHex === selectedColor) ?? quickVariant;
+  const displayPrice = basePrice > 0 && selected ? basePrice + (selected.priceDiff ?? 0) : 0;
+  const hasPrice = displayPrice > 0;
+  const isNew = p.badge === 'جدید' || p.badge === 'New';
+
+  const addQuick = () => {
+    if (!selected) return;
+    addItem({
+      variantId: selected.id,
+      quantity: 1,
+      unitPrice: basePrice + (selected.priceDiff ?? 0),
+      name: p.name,
+      image: p.image,
+      slug: p.slug,
+      colorHex: selected.colorHex,
+      size: selected.size,
+    });
+  };
+
+  return (
+    <article className="product-card">
+      <div className="product-image">
+        <Link href={`/products/${p.slug}`} className="product-image-link" aria-label={p.name}>
+          <img src={p.image} alt={p.name} loading="lazy" />
+        </Link>
+        {isNew && <span className="product-badge product-badge--new"><Tag size={10} /> جدید</span>}
+        {!isNew && <span className="product-badge">{p.badge}</span>}
+        <Favorite slug={p.slug} />
+        {!hasPrice ? null : quickVariant ? (
+          <button
+            type="button"
+            className="quick-add"
+            aria-label={`افزودن ${p.name} به سبد خرید`}
+            onClick={addQuick}
+          >
+            <ShoppingBag size={17} />
+          </button>
+        ) : (
+          <span className="sold-out-badge">ناموجود</span>
+        )}
+      </div>
+
+      <div className="product-info">
+        <span className="product-category">{p.category} زنانه</span>
+        <h3>
+          <Link href={`/products/${p.slug}`}>{p.name}</Link>
+        </h3>
+
+        {rating.count > 0 ? (
+          <div className="product-rating">
+            <StarRating rating={rating.average} size={12} />
+            <span>{rating.average.toFixed(1)}</span>
+            <span>({toPersianDigits(rating.count)})</span>
+          </div>
+        ) : (
+          <p className="product-subtle">راحتی برای هر روز</p>
+        )}
+
+        <div className="product-bottom">
+          <div className={`product-price ${hasPrice ? '' : 'is-soon'}`}>
+            {hasPrice ? <strong>{formatToman(displayPrice)}</strong> : <span>قیمت به‌زودی</span>}
+          </div>
+          <div className="swatches" aria-label="رنگ‌های محصول">
+            {p.color.slice(0, 4).map((color) => (
+              <button
+                key={color}
+                type="button"
+                className="swatch"
+                style={{ background: color }}
+                aria-label={`انتخاب رنگ ${color}`}
+                aria-pressed={selectedColor === color}
+                onClick={() => setSelectedColor(color)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+const normalize = (value: string) =>
+  value.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').trim();
+
+interface CatalogProps {
+  query?: string;
+  category?: string;
+  pattern?: string;
+  onlySaved?: boolean;
+  catalogProducts?: HavenProduct[];
+  categories?: StoreCategorySummary[];
+}
+
+export function Catalog({
+  query = '',
+  category = '',
+  pattern = '',
+  onlySaved = false,
+  catalogProducts,
+  categories,
+}: CatalogProps) {
+  const [term, setTerm] = useState(query);
+  const [cat, setCat] = useState(category);
+  const [pat, setPat] = useState(pattern);
+  const [sort, setSort] = useState('default');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const { saved } = useSaved();
+
+  useEffect(() => {
+    setTerm(query);
+    setCat(category);
+    setPat(pattern);
+  }, [query, category, pattern]);
+
+  const source = useMemo(() => {
+    return catalogProducts && catalogProducts.length > 0 ? catalogProducts : products;
+  }, [catalogProducts]);
+
+  const categoryOptions = useMemo(() => {
+    return categories && categories.length > 0 ? categories : storeCategoryFallback;
+  }, [categories]);
+
+  const patternOptions = useMemo(() => ['راه‌راه', 'چهارخانه', 'ساده'], []);
+
+  const visible = useMemo(() => {
+    let result = source.filter(
+      (product) =>
+        (!cat || product.categorySlug === cat || product.category === cat) &&
+        (!pat || product.badge === pat) &&
+        (!onlySaved || saved.includes(product.slug)) &&
+        normalize(product.name + ' ' + product.category + ' ' + product.badge).includes(normalize(term))
+    );
+
+    if (sort === 'name') result = [...result].sort((a, b) => a.name.localeCompare(b.name, 'fa'));
+    if (sort === 'price-asc') result = [...result].sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
+    if (sort === 'price-desc') result = [...result].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
+    if (sort === 'newest') result = [...result].sort((a, b) => (b as any).createdAt?.localeCompare((a as any).createdAt ?? '') ?? 0);
+
+    return result;
+  }, [source, cat, pat, onlySaved, saved, term, sort]);
+
+  const activeFilters = useMemo(() => [
+    cat ? { label: cat, clear: () => setCat('') } : null,
+    pat ? { label: pat, clear: () => setPat('') } : null,
+    term ? { label: `«${term}»`, clear: () => setTerm('') } : null,
+  ].filter(Boolean) as Array<{ label: string; clear: () => void }>, [cat, pat, term]);
+
+  const reset = useCallback(() => {
+    setTerm('');
+    setCat('');
+    setPat('');
+  }, []);
+
+  const handleSortChange = useCallback((value: string) => {
+    setSort(value);
+  }, []);
+
+  const handleViewModeChange = useCallback((mode: 'grid' | 'list') => {
+    setViewMode(mode);
+  }, []);
+
+  return (
+    <div className="catalog-layout">
+      {filtersOpen && <button type="button" className="filters-backdrop" aria-label="بستن فیلترها" onClick={() => setFiltersOpen(false)} />}
+
+      <aside className={`filters ${filtersOpen ? 'is-open' : ''}`} aria-label="فیلتر محصولات">
+        <div className="filters-head">
+          <h2>فیلترها</h2>
+          <button type="button" className="icon-button filters-close" aria-label="بستن فیلترها" onClick={() => setFiltersOpen(false)}>
+            <X size={20} />
+          </button>
+        </div>
+
+        <label className="filter-label" htmlFor="catalog-search">جستجوی محصول</label>
+        <div className="filter-search">
+          <Search size={16} />
+          <input
+            id="catalog-search"
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+            placeholder="نام، رنگ یا طرح"
+          />
+        </div>
+
+        <fieldset>
+          <legend>دسته‌بندی</legend>
+          <div className="filter-chips">
+            <button type="button" className={!cat ? 'is-active' : ''} onClick={() => setCat('')}>همه</button>
+            {categoryOptions.map((item) => (
+              <button
+                key={item.slug}
+                type="button"
+                className={cat === item.slug ? 'is-active' : ''}
+                onClick={() => setCat(item.slug)}
+              >
+                {item.title}
+                {item.productCount !== undefined && (
+                  <span className="filter-count">{toPersianDigits(item.productCount)}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>طرح لباس</legend>
+          <div className="filter-chips">
+            <button type="button" className={!pat ? 'is-active' : ''} onClick={() => setPat('')}>همه</button>
+            {patternOptions.map((item) => (
+              <button key={item} type="button" className={pat === item ? 'is-active' : ''} onClick={() => setPat(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <button type="button" className="text-link filter-reset" onClick={reset}>
+          <X size={15} /> پاک کردن فیلترها
+        </button>
+
+        <button type="button" className="primary-button filters-apply" onClick={() => setFiltersOpen(false)}>
+          دیدن {toPersianDigits(visible.length)} محصول
+        </button>
+      </aside>
+
+      <section className="catalog-results">
+        <div className="catalog-toolbar">
+          <div className="catalog-toolbar-info">
+            <strong>{toPersianDigits(visible.length)} محصول</strong>
+            {activeFilters.length > 0 && (
+              <div className="active-filters">
+                {activeFilters.map((filter) => (
+                  <button key={filter.label} type="button" onClick={filter.clear}>
+                    {filter.label}
+                    <X size={12} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="catalog-toolbar-actions">
+            <button type="button" className="filter-toggle" onClick={() => setFiltersOpen(true)}>
+              <SlidersHorizontal size={16} />
+              فیلترها
+              {activeFilters.length > 0 && <b>{toPersianDigits(activeFilters.length)}</b>}
+            </button>
+            <div className="view-toggle" role="group" aria-label="حالت نمایش">
+              <button
+                type="button"
+                className={viewMode === 'grid' ? 'is-active' : ''}
+                onClick={() => handleViewModeChange('grid')}
+                aria-label="نمای شبکه"
+                aria-pressed={viewMode === 'grid'}
+              >
+                <Grid size={16} />
+              </button>
+              <button
+                type="button"
+                className={viewMode === 'list' ? 'is-active' : ''}
+                onClick={() => handleViewModeChange('list')}
+                aria-label="نمای لیست"
+                aria-pressed={viewMode === 'list'}
+              >
+                <List size={16} />
+              </button>
+            </div>
+            <label className="sort-select">
+              <span>مرتب‌سازی</span>
+              <select value={sort} onChange={(event) => handleSortChange(event.target.value)}>
+                <option value="default">پیشنهاد هاون</option>
+                <option value="name">نام محصول</option>
+                <option value="price-asc">ارزان‌ترین</option>
+                <option value="price-desc">گران‌ترین</option>
+                <option value="newest">جدیدترین</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        {visible.length ? (
+          <div className={`product-grid catalog-grid ${viewMode === 'list' ? 'catalog-grid--list' : ''}`}>
+            {visible.map((product) => (
+              <ProductCard key={product.slug} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <div className="empty-icon"><Search size={26} /></div>
+            <h2>{onlySaved ? 'هنوز انتخابی اینجا نیست' : 'محصولی پیدا نشد'}</h2>
+            <p>
+              {onlySaved
+                ? 'با لمس قلب روی محصولات، انتخاب‌های دلخواهت را اینجا نگه دار.'
+                : 'عبارت دیگری جستجو کن یا فیلترها را تغییر بده.'}
+            </p>
+            <Link href="/products" className="primary-button">
+              دیدن همه محصولات
+              <ArrowLeft size={16} />
+            </Link>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export function ProductGallery({ product: p }: { product: HavenProduct }) {
+  const images = [...new Set([p.image, ...p.gallery].filter(Boolean))];
+  const [index, setIndex] = useState(0);
+  const active = images[index] ?? p.image;
+
+  const move = (direction: number) => {
+    setIndex((current) => (current + direction + images.length) % images.length);
+  };
+
+  return (
+    <div className="gallery">
+      <div className="gallery-stage">
+        <img className="gallery-main" src={active} alt={p.name} />
+        {images.length > 1 && (
+          <>
+            <button type="button" className="gallery-nav prev" aria-label="تصویر قبلی" onClick={() => move(-1)}>
+              <ChevronRight size={20} />
+            </button>
+            <button type="button" className="gallery-nav next" aria-label="تصویر بعدی" onClick={() => move(1)}>
+              <ChevronLeft size={20} />
+            </button>
+            <span className="gallery-count">
+              {toPersianDigits(index + 1)} / {toPersianDigits(images.length)}
+            </span>
+          </>
+        )}
+      </div>
+
+      {images.length > 1 && (
+        <div className="gallery-thumbs">
+          {images.map((src, imageIndex) => (
+            <button
+              key={src}
+              type="button"
+              aria-label={`نمای ${toPersianDigits(imageIndex + 1)} محصول`}
+              aria-pressed={index === imageIndex}
+              onClick={() => setIndex(imageIndex)}
+            >
+              <img src={src} alt="" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type CartItem = {
+  variantId: string;
+  quantity: number;
+  unitPrice: number;
+  name: string;
+  image: string;
+  slug: string;
+  colorHex: string;
+  size: string;
+};
+
+const CART_STORAGE_KEY = 'haven-cart';
+
+function readCart(): CartItem[] {
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function useCart() {
+  const [items, setItems] = useState<CartItem[]>([]);
+  useEffect(() => {
+    const read = () => setItems(readCart());
+    read();
+    window.addEventListener('haven-cart', read);
+    window.addEventListener('storage', read);
+    return () => {
+      window.removeEventListener('haven-cart', read);
+      window.removeEventListener('storage', read);
+    };
+  }, []);
+  const persist = (next: CartItem[]) => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
+    } catch { }
+    window.dispatchEvent(new Event('haven-cart'));
+  };
+  const addItem = (item: CartItem) => {
+    const next = items.some((x) => x.variantId === item.variantId)
+      ? items.map((x) =>
+        x.variantId === item.variantId ? { ...x, quantity: Math.min(100, x.quantity + item.quantity) } : x
+      )
+      : [...items, item];
+    persist(next);
+    setItems(next);
+  };
+  const setQuantity = (variantId: string, quantity: number) => {
+    const next =
+      quantity <= 0
+        ? items.filter((x) => x.variantId !== variantId)
+        : items.map((x) => (x.variantId === variantId ? { ...x, quantity: Math.min(100, quantity) } : x));
+    persist(next);
+    setItems(next);
+  };
+  const removeItem = (variantId: string) => {
+    const next = items.filter((x) => x.variantId !== variantId);
+    persist(next);
+    setItems(next);
+  };
+  const clearCart = () => {
+    persist([]);
+    setItems([]);
+  };
+  return { items, addItem, setQuantity, removeItem, clearCart };
+}
+
+export function AddToCartButton({
+  product,
+  variantId,
+  colorHex,
+  size,
+  quantity = 1,
+  className = '',
+  ...props
+}: {
+  product: HavenProduct;
+  variantId?: string;
+  colorHex?: string;
+  size?: string;
+  quantity?: number;
+  className?: string;
+} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { addItem } = useCart();
+  const [loading, setLoading] = useState(false);
+  const resolved = variantId
+    ? product.variants?.find((variant) => variant.id === variantId)
+    : product.variants?.find(
+      (variant) => (!colorHex || variant.colorHex === colorHex) && (!size || variant.size === size)
+    );
+  const variant = resolved && resolved.stock > 0 ? resolved : product.variants?.find((item) => item.stock > 0) ?? undefined;
+
+  const handleClick = async () => {
+    if (!variant || loading) return;
+    setLoading(true);
+    addItem({
+      variantId: variant.id,
+      quantity: Math.max(1, Math.min(20, quantity)),
+      unitPrice: (product.price ?? 0) + (variant.priceDiff ?? 0),
+      name: product.name,
+      image: product.image,
+      slug: product.slug,
+      colorHex: variant.colorHex,
+      size: variant.size,
+    });
+    await new Promise(resolve => setTimeout(resolve, 300));
+    setLoading(false);
+  };
+
+  return (
+    <LoadingAddToCartButton
+      loading={loading}
+      onClick={handleClick}
+      disabled={!variant}
+      className={className}
+      {...props}
+    >
+      {variant ? 'افزودن به سبد خرید' : 'به‌زودی قابل سفارش'}
+    </LoadingAddToCartButton>
+  );
+}

@@ -2,11 +2,14 @@ import { randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { mergeOrderItems, orderPayloadSchema } from '@/lib/validation/order';
+import { calculateOrderFinancials } from '@/lib/iranian/currency';
 
 export const dynamic = 'force-dynamic';
 
 class OrderValidationError extends Error {}
 class OrderConflictError extends Error {}
+
+const DEFAULT_SHIPPING_FEE_TOMAN = Number(process.env.DEFAULT_SHIPPING_FEE_TOMAN ?? 50000);
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -82,6 +85,15 @@ export async function POST(req: NextRequest) {
         });
       }
 
+      const financials = calculateOrderFinancials(
+        verifiedItems.map((item) => ({
+          unitPriceToman: item.unitPrice,
+          quantity: item.quantity,
+        })),
+        BigInt(0),
+        BigInt(DEFAULT_SHIPPING_FEE_TOMAN)
+      );
+
       return tx.order.create({
         data: {
           orderNumber,
@@ -89,8 +101,8 @@ export async function POST(req: NextRequest) {
           customerPhone,
           address,
           postalCode,
-          totalAmount,
-          status: 'PENDING',
+          totalAmount: Number(financials.finalPayableToman),
+          status: 'PENDING_PAYMENT',
           items: { create: verifiedItems },
         },
         include: { items: true },

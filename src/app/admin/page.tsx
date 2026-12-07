@@ -1,414 +1,934 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpLeft, Bell, Box, CalendarDays, ChevronDown, CircleHelp, CreditCard, LayoutDashboard, LogOut, Menu, MoreHorizontal, Package, Search, Settings2, ShoppingBag, ShoppingCart, Sparkles, Users, Wallet, Check, LockKeyhole, RefreshCw, Plus, Pencil, Trash2 } from 'lucide-react';
-import { themes, useStoreTheme } from '@/components/ui/theme-provider';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  CreditCard,
+  Info,
+  Keyboard,
+  Loader2,
+  Package,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  ShoppingCart,
+  Sparkles,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { products as mockProducts } from '@/lib/mock-products';
-import ProductFormModal, { ProductFormData } from '@/components/admin/ProductFormModal';
+import type {
+  AdminCustomer,
+  AdminOrderSummary,
+  AdminProduct,
+  DashboardData,
+  ProductFormData,
+  TabId,
+} from '@/components/admin/types';
+import { AdminLogin } from '@/components/admin/AdminLogin';
+import { AdminSidebar } from '@/components/admin/AdminSidebar';
+import { AdminTopbar } from '@/components/admin/AdminTopbar';
+import { OverviewTab } from '@/components/admin/OverviewTab';
+import { OrdersTab } from '@/components/admin/OrdersTab';
+import { ProductsTab } from '@/components/admin/ProductsTab';
+import { CustomersTab } from '@/components/admin/CustomersTab';
+import { PaymentsTab } from '@/components/admin/PaymentsTab';
+import { ProductFormModal } from '@/components/admin/ProductFormModal';
+import {
+  AdminErrorState,
+  ConfirmDialog,
+  EmptyState,
+  ProductThumb,
+  Spinner,
+  StatusBadge,
+} from '@/components/admin/admin-primitives';
+import {
+  RANGE_OPTIONS,
+  parseRangeDays,
+  type RangeDays,
+} from '@/lib/admin/order-status';
+import { formatNumber, formatToman } from '@/lib/admin/format';
 
-const menu = [
-  { title: 'داشبورد', icon: LayoutDashboard, active: true },
-  { title: 'سفارش‌ها', icon: ShoppingCart },
-  { title: 'محصولات', icon: Package },
-  { title: 'مشتریان', icon: Users },
-  { title: 'پرداخت‌ها', icon: CreditCard },
-];
+const TAB_IDS: TabId[] = ['overview', 'orders', 'products', 'customers', 'payments'];
+const isTabId = (value: string): value is TabId => TAB_IDS.includes(value as TabId);
 
-type DashboardData = {
-  source?: 'database' | 'preview';
-  stats: { revenue:number; revenueChange:number|null; orders:number; ordersChange:number|null; averageOrder:number; newCustomers:number };
-  days: { label:string; revenue:number }[];
-  paymentMethods: { name:string; count:number; amount:number; percent:number }[];
-  recentOrders: { id:string; customer:string; item:string; amount:number; status:string; paymentStatus:string; date:string }[];
-  inventory: { variants:number; availableUnits:number };
-};
+const MOCK_ADMIN_PRODUCTS: AdminProduct[] = mockProducts.map((product) => ({
+  id: product.slug,
+  slug: product.slug,
+  title: product.name,
+  description: product.description,
+  category: product.category,
+  categorySlug: product.categorySlug ?? product.category,
+  pattern: product.badge,
+  basePrice: product.price || 0,
+  images: [product.image, ...product.gallery],
+  isActive: true,
+  isMock: true,
+  variants: product.color.flatMap((hex) =>
+    ['S', 'M', 'L', 'XL'].map((size) => ({
+      colorHex: hex,
+      colorName: '',
+      size,
+      stock: 0,
+      priceDiff: 0,
+    }))
+  ),
+}));
 
-type AdminProductVariant = {
-  id?: string;
-  productId?: string;
-  colorName: string;
-  colorHex: string;
-  size: string;
-  stock: number;
-  priceDiff?: number;
-};
-
-type AdminProduct = {
-  id: string;
-  slug: string;
-  title: string;
-  description?: string | null;
-  category: string;
-  pattern?: string | null;
-  basePrice: number;
-  images: string[];
-  isActive: boolean;
-  isMock?: boolean;
-  variants: AdminProductVariant[];
-};
-
-const money = (amount:number) => new Intl.NumberFormat('fa-IR').format(Math.round(amount));
-const toneForStatus = (status:string) => status.includes('ارسال') || status.includes('تحویل') ? 'green' : status.includes('آماده') ? 'amber' : status.includes('ناموفق') || status.includes('لغو') ? 'pink' : 'amber';
+type Toast = { id: number; message: string; type: 'success' | 'error' | 'info' };
+type AuthState = 'checking' | 'authenticated' | 'anonymous' | 'error';
 
 export default function AdminPage() {
-  const { theme, setTheme } = useStoreTheme();
-  const [tab, setTab] = useState('داشبورد');
-  const range = '۷ روز گذشته';
-  const [notice, setNotice] = useState('');
-  const [token, setToken] = useState('');
-  const [accessToken, setAccessToken] = useState('');
-  const [data, setData] = useState<DashboardData|null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [productQuery, setProductQuery] = useState('');
-  const [orderStatusFilter, setOrderStatusFilter] = useState('همه');
+  const [authState, setAuthState] = useState<AuthState>('checking');
+  const [sessionRetryKey, setSessionRetryKey] = useState(0);
+  const [adminUsername, setAdminUsername] = useState('');
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
-  // استیت‌های مربوط به مدیریت محصولات واقعی در دیتابیس
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [dashboardLoading, setDashboardLoading] = useState(false);
+  const [dashboardError, setDashboardError] = useState('');
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [range, setRange] = useState<RangeDays>(7);
+
   const [dbProducts, setDbProducts] = useState<AdminProduct[]>([]);
+  const [productsLoading, setProductsLoading] = useState(false);
+
+  const [tab, setTab] = useState<TabId>('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const [orderQuery, setOrderQuery] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
+  const [productQuery, setProductQuery] = useState('');
+  const [customerQuery, setCustomerQuery] = useState('');
+
+  const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductFormData | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchProducts = async (key: string) => {
-    try {
-      const res = await fetch('/api/admin/products', {
-        headers: { 'x-admin-token': key },
-        cache: 'no-store',
-      });
-      if (res.ok) {
-        const result = await res.json();
-        setDbProducts(result.products || []);
-      }
-    } catch (err) {
-      console.error('خطا در دریافت لیست محصولات:', err);
-    }
-  };
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchOrders, setSearchOrders] = useState<AdminOrderSummary[]>([]);
+  const [searchCustomers, setSearchCustomers] = useState<AdminCustomer[]>([]);
 
-  const handleDeleteProduct = async (id: string, title: string) => {
-    if (!confirm(`آیا از حذف محصول «${title}» مطمئن هستید؟`)) return;
-    try {
-      const res = await fetch(`/api/admin/products/${id}`, {
-        method: 'DELETE',
-        headers: { 'x-admin-token': accessToken },
-      });
-      if (res.ok) {
-        setNotice(`محصول «${title}» با موفقیت حذف شد.`);
-        void fetchProducts(accessToken);
-      } else {
-        const errBody = await res.json().catch(() => ({}));
-        setNotice(errBody.error || 'خطا در حذف محصول.');
-      }
-    } catch {
-      setNotice('خطا در حذف محصول.');
-    }
-  };
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const hashReady = useRef(false);
+  const toastTimer = useRef<number | null>(null);
 
-  const fetchDashboard = async (key:string) => {
-    setLoading(true); setError('');
-    try {
-      const response = await fetch('/api/admin/dashboard', { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store' });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? 'دریافت اطلاعات فروشگاه ناموفق بود.');
-      setData(body);
-      setAccessToken(key);
-      sessionStorage.setItem('haven-admin-key', key);
-      void fetchProducts(key);
-    } catch (e) { setData(null); setError(e instanceof Error ? e.message : 'ارتباط با پایگاه داده برقرار نشد.'); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => {
-    const saved = sessionStorage.getItem('haven-admin-key');
-    if (saved) void fetchDashboard(saved);
+  const notify = useCallback((message: string, type: Toast['type'] = 'success') => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), message, type });
   }, []);
 
-  const chartPoints = data?.days.map((day,index) => `${index*100},${180 - Math.round(day.revenue / Math.max(1,...data.days.map((item)=>item.revenue)) * 155)}`).join(' ') ?? '';
-  const chartArea = data?.days.length ? `0,190 ${chartPoints} 640,190` : '';
-  const paymentColors = ['var(--admin-accent)','#9bc8bb','#e8c77f','#b5a2dd','#dc8e9e'];
-  let paymentOffset = 0;
-  const paymentGradient = data?.paymentMethods.map((item,index)=>{const from=paymentOffset;paymentOffset+=item.percent;return `${paymentColors[index%paymentColors.length]} ${from}% ${paymentOffset}%`;}).join(', ') ?? '';
-  const changeLabel = (value:number|null) => value===null ? 'داده‌ای برای مقایسه نیست' : `${value>0?'+':''}${money(value)}٪`;
+  useEffect(() => {
+    if (!toast) return;
+    toastTimer.current = window.setTimeout(() => setToast(null), 5000);
+    return () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    };
+  }, [toast]);
 
-  // اگر دیتابیس محصول داشت همان‌ها نمایش داده شوند، در غیر این صورت محصولات نمونه قبلی
-  const usingDbProducts = dbProducts.length > 0;
-  const displayedProducts: AdminProduct[] = usingDbProducts
-    ? dbProducts
-    : mockProducts.map((p) => ({
-        id: p.slug,
-        slug: p.slug,
-        title: p.name,
-        category: p.category,
-        pattern: p.badge,
-        basePrice: p.price || 0,
-        images: [p.image],
-        isActive: true,
-        isMock: true,
-        variants: p.color.map((hex) => ({ colorHex: hex, colorName: '', size: 'M', stock: 0, priceDiff: 0 })),
-      }));
+  const handleSessionExpired = useCallback(() => {
+    setAuthState('anonymous');
+    setAdminUsername('');
+    setData(null);
+    setDbProducts([]);
+    setSidebarOpen(false);
+    setSearchOpen(false);
+    notify('نشست مدیریت منقضی شده است. دوباره وارد شوید.', 'error');
+  }, [notify]);
 
-  if (!data) return <main className="admin-gate"><form className="admin-gate-card" onSubmit={(event)=>{event.preventDefault();void fetchDashboard(token);}}><span className="admin-brand-icon"><LockKeyhole size={23}/></span><span className="mini-label">HAVEN STORE</span><h1>ورود امن به داشبورد</h1><p>برای دیدن آمار واقعی فروشگاه، کلید مدیریتی سرور را وارد کن.</p><label htmlFor="admin-token">کلید دسترسی مدیریت</label><input id="admin-token" type="password" autoComplete="current-password" required value={token} onChange={(event)=>setToken(event.target.value)} placeholder="کلید تعریف‌شده در تنظیمات سرور"/><button className="primary-button" disabled={loading}>{loading?'در حال اتصال…':'اتصال به فروشگاه'} <ArrowDownLeft size={16}/></button>{error&&<div className="admin-gate-error">{error}</div>}<small>اگر هنوز کلیدی تنظیم نشده، مقدار ADMIN_DASHBOARD_TOKEN را در فایل محیطی سرور تعریف کن.</small><Link href="/">بازگشت به فروشگاه</Link></form></main>;
+  const loadDashboard = useCallback(
+    async (days: RangeDays) => {
+      setDashboardLoading(true);
+      setDashboardError('');
+      try {
+        const response = await fetch(`/api/admin/dashboard?range=${days}`, { cache: 'no-store' });
+        if (response.status === 401) {
+          handleSessionExpired();
+          return;
+        }
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.error ?? 'دریافت اطلاعات فروشگاه ناموفق بود.');
+        setData(body);
+        setLastUpdated(new Date(body.updatedAt ?? Date.now()));
+      } catch (err) {
+        setDashboardError(err instanceof Error ? err.message : 'ارتباط با پایگاه داده برقرار نشد.');
+      } finally {
+        setDashboardLoading(false);
+      }
+    },
+    [handleSessionExpired]
+  );
 
-  return <main id="main" className="admin-shell">
-    <aside className="admin-sidebar">
-      <Link href="/" className="admin-brand"><span className="admin-brand-icon">h</span><span>هاون<small>پنل فروشگاه</small></span></Link>
-      <div className="admin-store-switch"><span className="store-avatar">H</span><span>فروشگاه هاون<small>havenwear.ir</small></span><ChevronDown size={16}/></div>
-      <p className="admin-overline">مدیریت فروشگاه</p>
-      <nav className="admin-menu">{menu.map(({title,icon:Icon})=><button type="button" key={title} className={tab===title?'active':''} onClick={()=>{setTab(title);setNotice('');}}><Icon size={18}/><span>{title}</span></button>)}</nav>
-      <p className="admin-overline admin-design-title">ظاهر فروشگاه</p>
-      <button className="admin-theme-shortcut" onClick={()=>document.getElementById('theme-picker')?.scrollIntoView({behavior:'smooth'})}><Sparkles size={18}/><span>قالب و رنگ‌ها</span><ArrowDownLeft size={15}/></button>
-      <div className="admin-sidebar-bottom"><button onClick={()=>setNotice('راهنمای پنل فروشگاه هاون')}><CircleHelp size={18}/>راهنما</button><button onClick={()=>setNotice('تنظیمات پنل فروشگاه')}><Settings2 size={18}/>تنظیمات</button><Link href="/"><LogOut size={18}/>بازگشت به فروشگاه</Link><div className="admin-profile"><span className="profile-avatar">ه</span><span>مدیر هاون<small>مدیر فروشگاه</small></span><MoreHorizontal size={18}/></div></div>
-    </aside>
-    <section className="admin-main">
-      <header className="admin-topbar"><button className="admin-mobile-menu" aria-label="باز کردن فهرست"><Menu size={20}/></button><div className="admin-breadcrumb">پنل مدیریت <span>/</span> <strong>{tab}</strong></div><div className="admin-top-actions"><button aria-label="به‌روزرسانی اطلاعات" onClick={()=>void fetchDashboard(accessToken)}><RefreshCw size={17}/></button><button aria-label="جستجو"><Search size={18}/></button><button aria-label="اعلان‌ها" className="admin-bell"><Bell size={18}/><i/></button><button aria-label="خروج امن" className="profile-avatar" onClick={()=>{sessionStorage.removeItem('haven-admin-key');setData(null);setAccessToken('')}}>ه</button></div></header>
-      <div className="admin-content">
-        <div className="admin-page-heading"><div><span className="admin-eyebrow">{new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'full'}).format(new Date())}</span><h1>سلام، مدیر هاون <span>☀️</span></h1><p>نمای کلی فروشگاهت را اینجا ببین.</p></div><span className="admin-date-button"><CalendarDays size={17}/>{range}<ChevronDown size={15}/></span></div>
-        {notice&&<div className="admin-notice"><span>{notice}</span><button onClick={()=>setNotice('')}>متوجه شدم</button></div>}
-        <div className="admin-demo-note">{usingDbProducts ? `متصل به پایگاه داده محصولات (${money(dbProducts.length)} محصول فعال در دیتابیس ثبت شده است).` : (data.source === 'preview' ? 'حالت پیش‌نمایش فعال است؛ برای شروع ثبت محصولات واقعی در دیتابیس، از تب محصولات روی «افزودن محصول جدید» کلیک کنید.' : 'داده‌ها مستقیم از سفارش‌ها، پرداخت‌ها، مشتریان و موجودی پایگاه داده خوانده می‌شوند.')}</div>
+  const loadProducts = useCallback(async () => {
+    setProductsLoading(true);
+    try {
+      const response = await fetch('/api/admin/products', { cache: 'no-store' });
+      if (response.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? 'دریافت محصولات ناموفق بود.');
+      setDbProducts(body.products ?? []);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'دریافت محصولات ناموفق بود.', 'error');
+    } finally {
+      setProductsLoading(false);
+    }
+  }, [handleSessionExpired, notify]);
 
-        {tab === 'محصولات' && (
-          <section className="admin-panel admin-orders-panel">
-            <div className="admin-panel-head">
-              <div>
-                <h2>لیست محصولات فروشگاه ({money(displayedProducts.length)})</h2>
-                <p>{usingDbProducts ? 'مدیریت مستقیم محصولات، رنگ‌بندی، سایز و موجودی انبار' : 'کاتالوگ پیش‌فرض (با افزودن اولین محصول، دیتابیس فعال می‌شود)'}</p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                <input
-                  type="search"
-                  value={productQuery}
-                  onChange={(e) => setProductQuery(e.target.value)}
-                  placeholder="جستجوی محصول..."
-                  style={{ padding: '0.45rem 0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-subtle, #e5e7eb)', fontSize: '0.875rem' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingProduct(null);
-                    setIsModalOpen(true);
-                  }}
-                  className="primary-button"
-                  style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                >
-                  <Plus size={16} /> افزودن محصول جدید
-                </button>
-                <Link href="/products" className="admin-view-all">مشاهده فروشگاه</Link>
-              </div>
-            </div>
-            <div className="admin-table-wrap">
-              <table className="admin-orders-table">
-                <thead>
-                  <tr>
-                    <th>تصویر</th>
-                    <th>نام محصول</th>
-                    <th>دسته‌بندی</th>
-                    <th>طرح</th>
-                    <th>رنگ‌ها و سایز</th>
-                    <th>قیمت</th>
-                    <th>عملیات</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {displayedProducts
-                    .filter((p) => !productQuery.trim() || `${p.title} ${p.category} ${p.pattern}`.includes(productQuery.trim()))
-                    .map((p) => {
-                      const uniqueColors = Array.from(new Set(p.variants?.map((v) => v.colorHex) || []));
-                      const totalStock = p.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) || 0;
-                      return (
-                        <tr key={p.id}>
-                          <td>
-                            <img
-                              src={p.images?.[0] || '/placeholder.png'}
-                              alt={p.title}
-                              style={{ width: 42, height: 52, objectFit: 'cover', borderRadius: 6 }}
-                            />
-                          </td>
-                          <td>
-                            <strong>{p.title}</strong>
-                            {!p.isMock && (
-                              <div style={{ fontSize: '0.75rem', color: '#6b7280', marginTop: 2 }}>
-                                موجودی کل: {money(totalStock)} عدد ({p.variants?.length || 0} تنوع)
-                              </div>
-                            )}
-                          </td>
-                          <td>{p.category}</td>
-                          <td><span className="order-status green"><i />{p.pattern || 'ساده'}</span></td>
-                          <td>
-                            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                              {uniqueColors.map((c) => (
-                                <span
-                                  key={c}
-                                  style={{ width: 14, height: 14, borderRadius: '50%', background: c, border: '1px solid rgba(0,0,0,0.15)', display: 'inline-block' }}
-                                />
-                              ))}
-                            </div>
-                          </td>
-                          <td>{p.basePrice ? `${money(p.basePrice)} تومان` : 'به‌زودی'}</td>
-                          <td>
-                            <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingProduct({
-                                    id: p.isMock ? undefined : p.id,
-                                    title: p.title,
-                                    description: p.description || '',
-                                    category: p.category,
-                                    pattern: p.pattern || 'ساده',
-                                    basePrice: p.basePrice || 0,
-                                    images: p.images || [],
-                                    isActive: p.isActive ?? true,
-                                    variants: p.variants?.length
-                                      ? p.variants.map((v) => ({
-                                          ...v,
-                                          priceDiff: v.priceDiff ?? 0,
-                                        }))
-                                      : [{ colorName: 'مشکی', colorHex: '#1f2937', size: 'M', stock: 10, priceDiff: 0 }],
-                                  });
-                                  setIsModalOpen(true);
-                                }}
-                                className="admin-view-all"
-                                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}
-                                title={p.isMock ? 'انتقال به دیتابیس و ویرایش' : 'ویرایش محصول'}
-                              >
-                                <Pencil size={13} /> {p.isMock ? 'ثبت و ویرایش' : 'ویرایش'}
-                              </button>
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch('/api/admin/session', { cache: 'no-store' });
+        const body = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        if (body.authenticated) {
+          setAdminUsername(body.username ?? '');
+          setAuthState('authenticated');
+          void loadDashboard(7);
+          void loadProducts();
+        } else {
+          setAuthState('anonymous');
+        }
+      } catch {
+        if (!cancelled) setAuthState('error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [loadDashboard, loadProducts, sessionRetryKey]);
 
-                              {!p.isMock && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleDeleteProduct(p.id, p.title)}
-                                  className="admin-view-all"
-                                  style={{ color: '#e11d48', display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}
-                                  title="حذف محصول"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              )}
+  useEffect(() => {
+    const applyHash = () => {
+      const hash = window.location.hash.slice(1);
+      if (isTabId(hash)) setTab(hash);
+    };
+    applyHash();
+    window.addEventListener('hashchange', applyHash);
+    return () => window.removeEventListener('hashchange', applyHash);
+  }, []);
 
-                              <Link href={`/products/${p.slug}`} className="admin-view-all">مشاهده</Link>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
+  useEffect(() => {
+    if (!hashReady.current) {
+      hashReady.current = true;
+      return;
+    }
+    const next = `#${tab}`;
+    if (window.location.hash !== next) {
+      window.history.replaceState(null, '', next);
+    }
+  }, [tab]);
 
-        {tab === 'سفارش‌ها' && (
-          <section className="admin-panel admin-orders-panel">
-            <div className="admin-panel-head">
-              <div>
-                <h2>مدیریت سفارش‌ها ({money(data.recentOrders.length)})</h2>
-                <p>لیست سفارش‌های ثبت‌شده و وضعیت پرداخت</p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <select
-                  value={orderStatusFilter}
-                  onChange={(e) => setOrderStatusFilter(e.target.value)}
-                  style={{ padding: '0.45rem 0.75rem', borderRadius: '0.5rem', border: '1px solid var(--border-subtle, #e5e7eb)', fontSize: '0.875rem' }}
-                >
-                  <option value="همه">همه وضعیت‌ها</option>
-                  <option value="ارسال شده">ارسال شده</option>
-                  <option value="در حال آماده‌سازی">در حال آماده‌سازی</option>
-                  <option value="تحویل شده">تحویل شده</option>
-                  <option value="در انتظار پرداخت">در انتظار پرداخت</option>
-                </select>
-                <button className="admin-view-all" onClick={() => void fetchDashboard(accessToken)}>به‌روزرسانی <RefreshCw size={14} /></button>
-              </div>
-            </div>
-            <div className="admin-table-wrap">
-              <table className="admin-orders-table">
-                <thead><tr><th>شماره سفارش</th><th>مشتری</th><th>محصول</th><th>مبلغ</th><th>وضعیت</th><th>ثبت</th></tr></thead>
-                <tbody>
-                  {data.recentOrders
-                    .filter((o) => orderStatusFilter === 'همه' || o.status === orderStatusFilter)
-                    .map((order) => (
-                      <tr key={order.id}>
-                        <td className="order-id">{order.id}</td>
-                        <td><span className="order-customer-avatar">{order.customer[0]}</span>{order.customer}</td>
-                        <td>{order.item}</td>
-                        <td>{money(order.amount)} <small>تومان</small></td>
-                        <td><span className={`order-status ${toneForStatus(order.status)}`}><i />{order.status}</span></td>
-                        <td>{order.date}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
+  useEffect(() => {
+    const shouldLock = sidebarOpen || searchOpen;
+    if (!shouldLock) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [sidebarOpen, searchOpen]);
 
-        {tab === 'مشتریان' && (
-          <section className="admin-panel admin-orders-panel">
-            <div className="admin-panel-head"><div><h2>مشتریان اخیر</h2><p>مشتریان ثبت‌شده در سفارش‌های اخیر</p></div></div>
-            <div className="admin-table-wrap">
-              <table className="admin-orders-table">
-                <thead><tr><th>نام مشتری</th><th>آخرین سفارش</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
-                <tbody>
-                  {data.recentOrders.map((order) => (
-                    <tr key={order.id}>
-                      <td><span className="order-customer-avatar">{order.customer[0]}</span>{order.customer}</td>
-                      <td>{order.item}</td>
-                      <td>{money(order.amount)} <small>تومان</small></td>
-                      <td><span className={`order-status ${toneForStatus(order.status)}`}><i />{order.status}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+      if (event.key === 'Escape') {
+        setSearchOpen(false);
+        setSidebarOpen(false);
+        setHelpOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
-        {tab === 'پرداخت‌ها' && (
-          <section className="admin-panel admin-orders-panel">
-            <div className="admin-panel-head"><div><h2>تراکنش‌ها و درگاه‌های پرداخت</h2><p>گزارش روش‌های پرداخت موفق</p></div></div>
-            <div className="admin-table-wrap">
-              <table className="admin-orders-table">
-                <thead><tr><th>درگاه پرداخت</th><th>تعداد تراکنش</th><th>مبلغ کل</th><th>سهم</th></tr></thead>
-                <tbody>
-                  {data.paymentMethods.map((m) => (
-                    <tr key={m.name}>
-                      <td><strong>{m.name}</strong></td>
-                      <td>{money(m.count)}</td>
-                      <td>{money(m.amount)} <small>تومان</small></td>
-                      <td>{money(m.percent)}٪</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
+  useEffect(() => {
+    if (!searchOpen) return;
+    const timer = window.setTimeout(() => searchInputRef.current?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [searchOpen]);
 
-        {tab === 'داشبورد' && <>
-        <div className="admin-stats-grid">{[
-          {label:'فروش پرداخت‌شده',value:data.stats.revenue,delta:data.stats.revenueChange,icon:Wallet,tone:'pink',up:(data.stats.revenueChange??0)>=0,money:true},
-          {label:'سفارش‌های ۷ روز',value:data.stats.orders,delta:data.stats.ordersChange,icon:ShoppingBag,tone:'violet',up:(data.stats.ordersChange??0)>=0},
-          {label:'میانگین خرید پرداخت‌شده',value:data.stats.averageOrder,icon:Box,tone:'blue',money:true},
-          {label:'مشتری‌های تازه',value:data.stats.newCustomers,icon:Users,tone:'gold'},
-        ].map(({label,value,delta,icon:Icon,tone,up,money:showMoney})=><article key={label} className="admin-stat-card"><div className="admin-stat-top"><span>{label}</span><span className={`admin-stat-icon ${tone}`}><Icon size={18}/></span></div><div className="admin-stat-value">{money(value)}{showMoney&&<small>تومان</small>}</div><div className="admin-stat-foot">{delta===undefined?<span>براساس سفارش پرداخت‌شده</span>:<><span className={`admin-delta ${up?'positive':'negative'}`}>{up?<ArrowUpLeft size={14}/>:<ArrowDownLeft size={14}/>} {changeLabel(delta)}</span><span>نسبت به هفته قبل</span></>}</div></article>)}</div>
-        <div className="admin-panels"><article className="admin-panel admin-sales-panel"><div className="admin-panel-head"><div><h2>گزارش فروش</h2><p>مبلغ پرداخت‌های موفق در {range}</p></div><button className="admin-dots" aria-label="به‌روزرسانی اطلاعات" onClick={()=>void fetchDashboard(accessToken)}><RefreshCw size={16}/></button></div><div className="admin-chart-summary"><strong>{money(data.stats.revenue)} <small>تومان</small></strong><span className="admin-delta">{changeLabel(data.stats.revenueChange)}</span></div><div className="admin-chart"><div className="chart-y"><span>{money(Math.round(Math.max(0,...data.days.map((day)=>day.revenue))/1000))}k</span><span>{money(Math.round(Math.max(0,...data.days.map((day)=>day.revenue))/2000))}k</span><span>۰</span></div><div className="chart-lines"><i/><i/><i/><svg viewBox="0 0 640 190" preserveAspectRatio="none" aria-label="نمودار واقعی فروش هفتگی"><defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--admin-accent)" stopOpacity=".24"/><stop offset="100%" stopColor="var(--admin-accent)" stopOpacity=".01"/></linearGradient></defs>{data.days.some(day=>day.revenue>0)&&<><polygon className="chart-area" points={chartArea}/><polyline className="chart-stroke" points={chartPoints}/></>}</svg><div className="chart-x">{data.days.map((day,index)=><span key={index}>{day.label}</span>)}</div></div></div></article>
-          <article className="admin-panel admin-channel-panel"><div className="admin-panel-head"><div><h2>روش‌های پرداخت</h2><p>تراکنش‌های موفق ۷ روز گذشته</p></div><button className="admin-dots" aria-label="به‌روزرسانی اطلاعات" onClick={()=>void fetchDashboard(accessToken)}><RefreshCw size={16}/></button></div><div className="channel-donut" style={{background:data.paymentMethods.length?`conic-gradient(${paymentGradient})`:'var(--surface-muted)'}}><div><strong>{money(data.paymentMethods.reduce((sum,item)=>sum+item.count,0))}</strong><small>پرداخت موفق</small></div></div><div className="channel-legend">{data.paymentMethods.length?data.paymentMethods.slice(0,4).map((method,index)=><span key={method.name}><i style={{background:paymentColors[index%paymentColors.length]}}/>{method.name}<b>{money(method.percent)}٪</b></span>):<span>در این بازه پرداخت موفق ثبت نشده است.</span>}</div></article></div>
-        <section className="admin-panel admin-orders-panel"><div className="admin-panel-head"><div><h2>سفارش‌های اخیر</h2><p>آخرین سفارش‌های ثبت‌شده</p></div><button className="admin-view-all" onClick={()=>void fetchDashboard(accessToken)}>به‌روزرسانی <RefreshCw size={14}/></button></div><div className="admin-table-wrap"><table className="admin-orders-table"><thead><tr><th>شماره سفارش</th><th>مشتری</th><th>محصول</th><th>مبلغ</th><th>وضعیت</th><th>ثبت</th></tr></thead><tbody>{data.recentOrders.length?data.recentOrders.map((order)=><tr key={order.id}><td className="order-id">{order.id}</td><td><span className="order-customer-avatar">{order.customer[0]}</span>{order.customer}</td><td>{order.item}</td><td>{money(order.amount)} <small>تومان</small></td><td><span className={`order-status ${toneForStatus(order.status)}`}><i/>{order.status}</span></td><td>{order.date}</td></tr>):<tr><td colSpan={6} className="admin-empty-orders">هنوز سفارشی در پایگاه داده ثبت نشده است.</td></tr>}</tbody></table></div><p className="admin-inventory-note">موجودی متغیرهای فعال: {money(data.inventory.availableUnits)} عدد · {money(data.inventory.variants)} تنوع محصول</p></section>
-        <section id="theme-picker" className="admin-panel theme-panel"><div className="admin-panel-head"><div><h2>قالب و رنگ فروشگاه</h2><p>با انتخاب هر تم، ظاهر فروشگاه در همان لحظه به‌روز می‌شود.</p></div><span className="theme-sync"><Check size={14}/>ذخیره خودکار</span></div><div className="admin-themes">{themes.map((item)=><button key={item.id} onClick={()=>setTheme(item.id)} className={`admin-theme-card ${theme===item.id?'selected':''}`} aria-pressed={theme===item.id}><span className="theme-preview" style={{'--swatch':item.color} as React.CSSProperties}><i/><i/><i/></span><span className="theme-card-copy"><strong>{item.name}</strong><small>{item.note}</small></span><span className="theme-check">{theme===item.id&&<Check size={14}/>}</span></button>)}</div><div className="theme-source-note"><Sparkles size={15}/> تم‌ها بر اساس سیستم طراحی وایب فارسی برای فروشگاه هاون آماده شده‌اند.</div></section>
-        </>}
-      </div>
-    </section>
+  useEffect(() => {
+    if (!searchOpen) return;
+    const query = searchQuery.trim();
+    if (query.length < 2) {
+      setSearchOrders([]);
+      setSearchCustomers([]);
+      setSearchLoading(false);
+      return;
+    }
 
-    {/* مودال افزودن و ویرایش محصول */}
-    {isModalOpen && (
-      <ProductFormModal
-        initialData={editingProduct}
-        adminToken={accessToken}
-        onClose={() => setIsModalOpen(false)}
-        onSaved={() => {
-          void fetchProducts(accessToken);
-          setNotice(editingProduct?.id ? 'تغییرات محصول با موفقیت ذخیره شد.' : 'محصول جدید با موفقیت به دیتابیس اضافه شد.');
-        }}
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setSearchLoading(true);
+      try {
+        const [ordersResponse, customersResponse] = await Promise.all([
+          fetch(`/api/admin/orders?q=${encodeURIComponent(query)}&pageSize=5`, {
+            cache: 'no-store',
+            signal: controller.signal,
+          }),
+          fetch(`/api/admin/customers?q=${encodeURIComponent(query)}&pageSize=5`, {
+            cache: 'no-store',
+            signal: controller.signal,
+          }),
+        ]);
+
+        if (ordersResponse.status === 401 || customersResponse.status === 401) {
+          handleSessionExpired();
+          return;
+        }
+
+        const [ordersBody, customersBody] = await Promise.all([
+          ordersResponse.json().catch(() => ({})),
+          customersResponse.json().catch(() => ({})),
+        ]);
+        setSearchOrders(ordersBody.orders ?? []);
+        setSearchCustomers(customersBody.customers ?? []);
+      } catch (err) {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          setSearchOrders([]);
+          setSearchCustomers([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setSearchLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, searchOpen, handleSessionExpired]);
+
+  const handleLogin = async (username: string, password: string) => {
+    setLoginLoading(true);
+    setLoginError('');
+    try {
+      const response = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? 'ورود به پنل مدیریت ناموفق بود.');
+      setAdminUsername(body.username ?? username);
+      setAuthState('authenticated');
+      await loadDashboard(range);
+      void loadProducts();
+      notify('خوش آمدی؛ به داشبورد مدیریت منتقل شدی.');
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : 'ورود به پنل مدیریت ناموفق بود.');
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch('/api/admin/logout', { method: 'POST' });
+    } catch {
+      /* the local session is cleared even if the request fails */
+    } finally {
+      setLoggingOut(false);
+      setLogoutConfirmOpen(false);
+      setAuthState('anonymous');
+      setAdminUsername('');
+      setData(null);
+      setDbProducts([]);
+      setTab('overview');
+      notify('از حساب مدیریت خارج شدی.', 'info');
+    }
+  };
+
+  const handleTabChange = (nextTab: TabId) => {
+    setTab(nextTab);
+    setSidebarOpen(false);
+  };
+
+  const handleRangeChange = (nextRange: RangeDays) => {
+    setRange(nextRange);
+    void loadDashboard(nextRange);
+  };
+
+  const handleRefresh = () => {
+    void loadDashboard(range);
+    void loadProducts();
+  };
+
+  const openTheme = () => {
+    setTab('overview');
+    setSidebarOpen(false);
+    window.setTimeout(() => {
+      document.getElementById('theme-picker')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  };
+
+  const openOrder = (orderId: string) => {
+    setOrderQuery(orderId);
+    setOrderStatusFilter('ALL');
+    handleTabChange('orders');
+  };
+
+  const openProductModal = (product: AdminProduct | null) => {
+    if (!product) {
+      setEditingProduct(null);
+    } else {
+      setEditingProduct({
+        id: product.isMock ? undefined : product.id,
+        slug: product.isMock ? undefined : product.slug,
+        title: product.title,
+        description: product.description ?? '',
+        category: product.categorySlug ?? product.category,
+        pattern: product.pattern ?? 'ساده',
+        basePrice: product.basePrice || 0,
+        images: product.images?.length ? product.images : [''],
+        isActive: product.isActive ?? true,
+        variants: product.variants?.length
+          ? product.variants.map((variant) => ({
+              colorName: variant.colorName,
+              colorHex: variant.colorHex,
+              size: variant.size,
+              stock: variant.stock ?? 0,
+              priceDiff: variant.priceDiff ?? 0,
+            }))
+          : [
+              {
+                colorName: 'مشکی',
+                colorHex: '#1f2937',
+                size: 'M',
+                stock: 10,
+                priceDiff: 0,
+              },
+            ],
+      });
+    }
+    setProductModalOpen(true);
+  };
+
+  const handleProductSaved = (message: string) => {
+    notify(message);
+    void loadProducts();
+    void loadDashboard(range);
+  };
+
+  const handleDeleteProduct = async (product: AdminProduct) => {
+    try {
+      const response = await fetch(`/api/admin/products/${product.id}`, { method: 'DELETE' });
+      if (response.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? 'حذف محصول ناموفق بود.');
+      notify(`محصول «${product.title}» حذف شد.`);
+      await loadProducts();
+      void loadDashboard(range);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'حذف محصول ناموفق بود.', 'error');
+      throw err;
+    }
+  };
+
+  const handleToggleActive = async (product: AdminProduct, next: boolean) => {
+    try {
+      const response = await fetch(`/api/admin/products/${product.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: next }),
+      });
+      if (response.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? 'تغییر وضعیت محصول ناموفق بود.');
+      setDbProducts((current) =>
+        current.map((item) => (item.id === product.id ? { ...item, isActive: next } : item))
+      );
+      notify(next ? 'محصول در فروشگاه فعال شد.' : 'محصول از فروشگاه غیرفعال شد.');
+      void loadDashboard(range);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'تغییر وضعیت محصول ناموفق بود.', 'error');
+    }
+  };
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setSearchOrders([]);
+    setSearchCustomers([]);
+  };
+
+  const searchProductResults = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (query.length < 2) return [];
+    const source = dbProducts.length ? dbProducts : MOCK_ADMIN_PRODUCTS;
+    return source
+      .filter((product) =>
+        `${product.title} ${product.category} ${product.categorySlug ?? ''} ${product.pattern ?? ''} ${product.slug}`
+          .toLowerCase()
+          .includes(query)
+      )
+      .slice(0, 5);
+  }, [searchQuery, dbProducts]);
+
+  const displayedProducts = dbProducts.length ? dbProducts : MOCK_ADMIN_PRODUCTS;
+  const pendingOrders = data?.stats.pendingOrders ?? 0;
+  const lowStockCount = data?.inventory.lowStockCount ?? 0;
+
+  if (authState === 'checking') {
+    return (
+      <main className="admin-boot">
+        <span className="admin-brand-icon" aria-hidden="true">
+          h
+        </span>
+        <Loader2 size={22} className="admin-spin" aria-hidden="true" />
+        <strong>در حال بررسی نشست مدیریت…</strong>
+        <p>لطفاً چند لحظه صبر کن.</p>
+      </main>
+    );
+  }
+
+  if (authState === 'error') {
+    return (
+      <main className="admin-boot">
+        <span className="admin-error-icon">
+          <AlertCircle size={24} />
+        </span>
+        <strong>ارتباط با پنل مدیریت برقرار نشد</strong>
+        <p>اتصال شبکه یا وضعیت سرور را بررسی کن و دوباره تلاش کن.</p>
+        <button
+          type="button"
+          className="admin-button admin-button-primary"
+          onClick={() => {
+            setAuthState('checking');
+            setSessionRetryKey((key) => key + 1);
+          }}
+        >
+          <RefreshCw size={15} /> تلاش دوباره
+        </button>
+      </main>
+    );
+  }
+
+  if (authState === 'anonymous') {
+    return <AdminLogin onSubmit={handleLogin} loading={loginLoading} error={loginError} />;
+  }
+
+  return (
+    <main id="main" className="admin-shell">
+      <AdminSidebar
+        tab={tab}
+        onTabChange={handleTabChange}
+        username={adminUsername}
+        pendingOrders={pendingOrders}
+        lowStockCount={lowStockCount}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onOpenHelp={() => setHelpOpen(true)}
+        onOpenTheme={openTheme}
+        onLogout={() => setLogoutConfirmOpen(true)}
       />
-    )}
-  </main>;
+
+      <section className="admin-main">
+        <AdminTopbar
+          tab={tab}
+          username={adminUsername}
+          refreshing={dashboardLoading}
+          lastUpdated={lastUpdated}
+          pendingOrders={pendingOrders}
+          lowStockCount={lowStockCount}
+          onMenu={() => setSidebarOpen(true)}
+          onRefresh={handleRefresh}
+          onOpenSearch={() => setSearchOpen(true)}
+          onNavigate={handleTabChange}
+          onOpenHelp={() => setHelpOpen(true)}
+          onOpenTheme={openTheme}
+          onRequestLogout={() => setLogoutConfirmOpen(true)}
+        />
+
+        <div className="admin-content">
+          {dashboardError && data && (
+            <div className="admin-demo-note admin-inline-error" role="alert">
+              <AlertCircle size={15} /> {dashboardError} — نمایش آخرین داده‌های دریافت‌شده.
+            </div>
+          )}
+
+          {tab === 'overview' &&
+            (data ? (
+              <OverviewTab
+                data={data}
+                range={range}
+                onRangeChange={handleRangeChange}
+                onRefresh={handleRefresh}
+                refreshing={dashboardLoading}
+                onNavigate={handleTabChange}
+                onOpenOrder={openOrder}
+                onAddProduct={() => openProductModal(null)}
+              />
+            ) : dashboardLoading ? (
+              <AdminOverviewSkeleton />
+            ) : (
+              <AdminErrorState
+                message={dashboardError || 'داده‌های داشبورد در دسترس نیست.'}
+                onRetry={() => void loadDashboard(range)}
+              />
+            ))}
+
+          {tab === 'orders' && (
+            <OrdersTab
+              query={orderQuery}
+              onQueryChange={setOrderQuery}
+              statusFilter={orderStatusFilter}
+              onStatusFilterChange={setOrderStatusFilter}
+              onUnauthorized={handleSessionExpired}
+              notify={notify}
+              onOrderUpdated={() => void loadDashboard(range)}
+            />
+          )}
+
+          {tab === 'products' && (
+            <ProductsTab
+              products={displayedProducts}
+              loading={productsLoading}
+              query={productQuery}
+              onQueryChange={setProductQuery}
+              onRefresh={() => void loadProducts()}
+              onAdd={() => openProductModal(null)}
+              onEdit={(product) => openProductModal(product)}
+              onDelete={handleDeleteProduct}
+              onToggleActive={handleToggleActive}
+            />
+          )}
+
+          {tab === 'customers' && (
+            <CustomersTab
+              query={customerQuery}
+              onQueryChange={setCustomerQuery}
+              onUnauthorized={handleSessionExpired}
+              onViewOrders={(phone) => {
+                setOrderQuery(phone);
+                setOrderStatusFilter('ALL');
+                handleTabChange('orders');
+              }}
+            />
+          )}
+
+          {tab === 'payments' && (
+            <PaymentsTab
+              paymentMethods={data?.paymentMethods ?? []}
+              rangeLabel={data?.rangeLabel ?? '۷ روز گذشته'}
+              onUnauthorized={handleSessionExpired}
+            />
+          )}
+        </div>
+      </section>
+
+      {productModalOpen && (
+        <ProductFormModal
+          initialData={editingProduct}
+          onClose={() => {
+            setProductModalOpen(false);
+            setEditingProduct(null);
+          }}
+          onSaved={handleProductSaved}
+          onUnauthorized={handleSessionExpired}
+        />
+      )}
+
+      <ConfirmDialog
+        open={logoutConfirmOpen}
+        title="خروج از حساب مدیریت"
+        description="برای ادامه باید دوباره نام کاربری و رمز عبور را وارد کنی."
+        confirmLabel="خروج از حساب"
+        loading={loggingOut}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => void handleLogout()}
+      />
+
+      {searchOpen && (
+        <div
+          className="admin-search-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeSearch();
+          }}
+        >
+          <div className="admin-search-modal" role="dialog" aria-modal="true" aria-label="جستجوی سراسری">
+            <div className="admin-search-input-row">
+              <Search size={19} aria-hidden="true" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="جستجوی سفارش، مشتری یا محصول…"
+                aria-label="جستجوی سراسری"
+              />
+              {searchLoading ? <Spinner size={16} /> : <kbd>Esc</kbd>}
+              <button type="button" className="admin-icon-button" onClick={closeSearch} aria-label="بستن جستجو">
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="admin-search-results">
+              {searchQuery.trim().length < 2 ? (
+                <div className="admin-search-hint">
+                  <Keyboard size={20} />
+                  <strong>جستجوی سریع در پنل</strong>
+                  <p>حداقل دو حرف از شماره سفارش، نام مشتری یا نام محصول را بنویس.</p>
+                  <span>میانبر: Ctrl + K</span>
+                </div>
+              ) : searchLoading && !searchOrders.length && !searchCustomers.length ? (
+                <div className="admin-search-loading">
+                  <Spinner size={18} /> در حال جستجو…
+                </div>
+              ) : searchOrders.length || searchCustomers.length || searchProductResults.length ? (
+                <>
+                  {searchOrders.length > 0 && (
+                    <div className="admin-search-group">
+                      <p>
+                        <ShoppingCart size={14} /> سفارش‌ها
+                      </p>
+                      {searchOrders.map((order) => (
+                        <button
+                          type="button"
+                          key={order.id}
+                          className="admin-search-result"
+                          onClick={() => {
+                            setOrderQuery(order.id);
+                            setOrderStatusFilter('ALL');
+                            handleTabChange('orders');
+                            closeSearch();
+                          }}
+                        >
+                          <span className="admin-search-result-icon">
+                            <ShoppingCart size={16} />
+                          </span>
+                          <span>
+                            <strong dir="ltr">{order.id}</strong>
+                            <small>
+                              {order.customer} · {formatToman(order.amount)}
+                            </small>
+                          </span>
+                          <StatusBadge status={order.statusCode} label={order.status} />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchCustomers.length > 0 && (
+                    <div className="admin-search-group">
+                      <p>
+                        <UserRound size={14} /> مشتری‌ها
+                      </p>
+                      {searchCustomers.map((customer) => (
+                        <button
+                          type="button"
+                          key={customer.phone}
+                          className="admin-search-result"
+                          onClick={() => {
+                            setOrderQuery(customer.phone);
+                            setOrderStatusFilter('ALL');
+                            handleTabChange('orders');
+                            closeSearch();
+                          }}
+                        >
+                          <span className="admin-search-result-icon">
+                            <UserRound size={16} />
+                          </span>
+                          <span>
+                            <strong>{customer.name}</strong>
+                            <small dir="ltr">{customer.phone}</small>
+                          </span>
+                          <small>{formatNumber(customer.orderCount)} سفارش</small>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {searchProductResults.length > 0 && (
+                    <div className="admin-search-group">
+                      <p>
+                        <Package size={14} /> محصول‌ها
+                      </p>
+                      {searchProductResults.map((product) => (
+                        <button
+                          type="button"
+                          key={product.id}
+                          className="admin-search-result"
+                          onClick={() => {
+                            setProductQuery(product.title);
+                            handleTabChange('products');
+                            closeSearch();
+                          }}
+                        >
+                          <ProductThumb src={product.images?.[0]} alt={product.title} />
+                          <span>
+                            <strong>{product.title}</strong>
+                            <small>
+                              {product.category} · {formatToman(product.basePrice)}
+                            </small>
+                          </span>
+                          {product.isMock ? <small>پیش‌فرض</small> : <small>{formatNumber(product.variants.length)} تنوع</small>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <EmptyState
+                  icon={Search}
+                  title="نتیجه‌ای پیدا نشد"
+                  description="عبارت دیگری را امتحان کن؛ می‌توانی شماره سفارش یا موبایل مشتری را هم جستجو کنی."
+                />
+              )}
+            </div>
+
+            <div className="admin-search-foot">
+              <span>
+                <Sparkles size={13} /> جستجو در سفارش‌ها، مشتریان و محصولات
+              </span>
+              <span>
+                <kbd>Ctrl K</kbd> باز کردن · <kbd>Esc</kbd> بستن
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {helpOpen && (
+        <div
+          className="admin-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setHelpOpen(false);
+          }}
+        >
+          <div className="admin-modal admin-help-modal" role="dialog" aria-modal="true" aria-labelledby="admin-help-title">
+            <header className="admin-modal-head">
+              <div>
+                <span className="admin-eyebrow">راهنمای سریع</span>
+                <h2 id="admin-help-title">مدیریت فروشگاه هاون</h2>
+              </div>
+              <button type="button" className="admin-icon-button" onClick={() => setHelpOpen(false)} aria-label="بستن راهنما">
+                <X size={18} />
+              </button>
+            </header>
+            <div className="admin-modal-body">
+              <div className="admin-help-list">
+                <div>
+                  <span className="admin-help-icon">
+                    <ShoppingCart size={17} />
+                  </span>
+                  <div>
+                    <strong>وضعیت سفارش‌ها</strong>
+                    <p>فقط مسیرهای مجاز در فهرست هر سفارش نمایش داده می‌شوند. لغو یا مرجوع کردن سفارش، موجودی اقلام را به انبار برمی‌گرداند.</p>
+                  </div>
+                </div>
+                <div>
+                  <span className="admin-help-icon">
+                    <Package size={17} />
+                  </span>
+                  <div>
+                    <strong>محصولات و موجودی</strong>
+                    <p>هر ترکیب رنگ و سایز یک تنوع مستقل است. محصول غیرفعال در ویترین فروشگاه دیده نمی‌شود.</p>
+                  </div>
+                </div>
+                <div>
+                  <span className="admin-help-icon">
+                    <CreditCard size={17} />
+                  </span>
+                  <div>
+                    <strong>پرداخت‌ها</strong>
+                    <p>مبلغ فروش فقط از سفارش‌های پرداخت‌شده محاسبه می‌شود. روش پرداخت و زمان پرداخت برای هر تراکنش ثبت می‌شود.</p>
+                  </div>
+                </div>
+                <div>
+                  <span className="admin-help-icon">
+                    <ShieldCheck size={17} />
+                  </span>
+                  <div>
+                    <strong>نشست امن</strong>
+                    <p>نشست مدیریت با کوکی HttpOnly محافظت می‌شود و پس از انقضا، به صفحه ورود بازمی‌گردی.</p>
+                  </div>
+                </div>
+              </div>
+              <div className="admin-help-shortcuts">
+                <strong>میانبرهای صفحه</strong>
+                <span>
+                  <kbd>Ctrl K</kbd> جستجوی سراسری
+                </span>
+                <span>
+                  <kbd>Esc</kbd> بستن پنجره‌ها
+                </span>
+              </div>
+            </div>
+            <footer className="admin-modal-foot">
+              <button type="button" className="admin-button admin-button-primary" onClick={() => setHelpOpen(false)}>
+                متوجه شدم
+              </button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className="admin-toast-region" aria-live="polite" aria-atomic="true">
+          <div className={`admin-toast ${toast.type}`} key={toast.id}>
+            <span className="admin-toast-icon">
+              {toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <Info size={18} />}
+            </span>
+            <span>{toast.message}</span>
+            <button type="button" onClick={() => setToast(null)} aria-label="بستن پیام">
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function AdminOverviewSkeleton() {
+  return (
+    <div className="admin-overview admin-overview-skeleton" aria-busy="true" aria-label="در حال دریافت داشبورد">
+      <div className="admin-page-heading">
+        <div>
+          <span className="admin-skeleton-line short" />
+          <span className="admin-skeleton-line title" />
+          <span className="admin-skeleton-line medium" />
+        </div>
+        <span className="admin-skeleton-line button" />
+      </div>
+      <div className="admin-stats-grid">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="admin-stat-card admin-skeleton-card">
+            <span className="admin-skeleton-line medium" />
+            <span className="admin-skeleton-line title" />
+            <span className="admin-skeleton-line short" />
+          </div>
+        ))}
+      </div>
+      <div className="admin-panels">
+        <div className="admin-panel admin-skeleton-panel" />
+        <div className="admin-panel admin-skeleton-panel" />
+      </div>
+      <div className="admin-panel admin-skeleton-panel tall" />
+    </div>
+  );
 }

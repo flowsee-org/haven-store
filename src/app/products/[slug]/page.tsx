@@ -1,6 +1,187 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { products } from '@/lib/mock-products';
-import { Favorite, ProductGallery, ProductCard } from '@/components/ui/retail-client';
-export function generateStaticParams(){return products.map(p=>({slug:p.slug}))}
-export default async function ProductDetail({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const p=products.find(x=>x.slug===slug);if(!p)notFound();return <main id="main" className="section-shell detail-page"><p className="breadcrumb"><Link href="/products">فروشگاه</Link> / {p.category} / {p.name}</p><div className="detail-layout"><ProductGallery key={p.slug} product={p}/><section className="detail-copy"><span className="mini-label">HAVEN · EVERYDAY COLLECTION</span><h1>{p.name}</h1><p className="detail-category">{p.category} زنانه · {p.badge}</p><p className="detail-description">{p.description}</p><div className="detail-colors"><span>رنگ در تصویر</span><div className="swatches">{p.color.map(c=><i key={c} style={{background:c}}/>)}</div></div><div className="availability"><strong>به‌زودی قابل سفارش</strong><p>قیمت، موجودی و اندازه‌های دقیق این محصول در حال تکمیل است.</p></div><div className="purchase-row"><button disabled className="primary-button">فروش این محصول هنوز فعال نیست</button><Favorite slug={p.slug}/></div><details open><summary>پیش از انتخاب سایز</summary><p>اندازه‌های دقیق هر مدل پس از تکمیل اطلاعات محصول نمایش داده می‌شود. برای انتخاب سایز، فقط به ظاهر تن‌خور اکتفا نکنید.</p></details><details><summary>درباره تصاویر</summary><p>گالری شامل عکس‌های واقعی محصول است. برخی تصاویر اصلی با اصلاح نور آماده شده‌اند؛ برای بررسی جزئیات، عکس‌های نزدیک پارچه را هم ببینید. رنگ ممکن است در نمایشگرهای مختلف کمی متفاوت باشد.</p></details></section></div><section className="product-section"><div className="section-heading"><h2>این مدل‌ها را هم ببین</h2><Link href="/products">همه محصولات</Link></div><div className="product-grid">{products.filter(x=>x.slug!==p.slug).slice(0,4).map(x=><ProductCard key={x.slug} product={x}/>)}</div></section></main>}
+import { ArrowLeft, BadgeCheck, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
+import { Favorite, ProductCard, ProductGallery } from '@/components/ui/retail-client';
+import { ProductPurchase } from '@/components/ui/product-purchase';
+import { AverageRatingBadge, ProductReviews } from '@/components/ui/product-reviews';
+import { getProductBySlug, getRelatedProducts } from '@/lib/storefront';
+
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) {
+    return {
+      title: 'محصول یافت نشد',
+      description: 'محصول مورد نظر در هاون یافت نشد.',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const siteOrigin = process.env.APP_URL ?? 'http://localhost:3000';
+  const productUrl = new URL(`/products/${product.slug}`, siteOrigin).toString();
+
+  return {
+    title: product.name,
+    description: product.description,
+    keywords: [product.category, product.badge, product.name],
+    authors: [{ name: 'هاون' }],
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: {
+      type: 'website',
+      locale: 'fa_IR',
+      siteName: 'هاون',
+      title: product.name,
+      description: product.description,
+      url: productUrl,
+      images: [{ url: product.image, width: 940, height: 1674, alt: product.name }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: product.name,
+      description: product.description,
+      images: [product.image],
+    },
+  };
+}
+
+export default async function ProductDetail({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+
+  const related = await getRelatedProducts(product.slug, 4);
+  const stockTotal = product.variants?.reduce((sum, variant) => sum + (variant.stock ?? 0), 0) ?? 0;
+  const hasPrice = (product.price ?? 0) > 0;
+  const siteOrigin = process.env.APP_URL ?? 'http://localhost:3000';
+
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    category: product.category,
+    image: [product.image],
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'IRT',
+      price: String(product.price ?? 0),
+      availability: hasPrice && stockTotal > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut',
+    },
+  };
+  const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'هاون', item: new URL('/', siteOrigin).toString() },
+      { '@type': 'ListItem', position: 2, name: 'فروشگاه', item: new URL('/products', siteOrigin).toString() },
+      { '@type': 'ListItem', position: 3, name: product.name, item: new URL(`/products/${product.slug}`, siteOrigin).toString() },
+    ],
+  };
+
+  return (
+    <main id="main" className="detail-page">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+
+      <div className="section-shell">
+        <nav className="breadcrumb" aria-label="مسیر صفحه">
+          <Link href="/">هاون</Link>
+          <span>/</span>
+          <Link href="/products">فروشگاه</Link>
+          <span>/</span>
+          <Link href={`/products?category=${encodeURIComponent(product.categorySlug ?? product.category)}`}>{product.category}</Link>
+          <span>/</span>
+          <span>{product.name}</span>
+        </nav>
+
+        <div className="detail-layout">
+          <ProductGallery key={product.slug} product={product} />
+
+          <section className="detail-copy">
+            <span className="eyebrow">HAVEN · {product.badge}</span>
+            <h1>{product.name}</h1>
+
+            <div className="detail-meta">
+              <span>{product.category} زنانه</span>
+              <span className="meta-dot" />
+              <AverageRatingBadge productSlug={product.slug} />
+              <span className="detail-favorite"><Favorite slug={product.slug} /></span>
+            </div>
+
+            <p className="detail-description">{product.description}</p>
+
+            <div className={`availability ${hasPrice && stockTotal > 0 ? 'in-stock' : ''}`}>
+              {hasPrice && stockTotal > 0 ? (
+                <>
+                  <strong><BadgeCheck size={16} /> موجود در انبار</strong>
+                  <p>{stockTotal <= 5 ? 'تعداد محدود؛ برای خرید عجله کن.' : 'آماده ارسال در ۲۴ ساعت کاری.'}</p>
+                </>
+              ) : hasPrice ? (
+                <>
+                  <strong>این محصول فعلاً ناموجود است</strong>
+                  <p>برای اطلاع از موجودی، صفحات علاقه‌مندی‌ها را دنبال کن.</p>
+                </>
+              ) : (
+                <>
+                  <strong>به‌زودی قابل سفارش</strong>
+                  <p>قیمت و موجودی این محصول در حال تکمیل است.</p>
+                </>
+              )}
+            </div>
+
+            <div className="purchase-row">
+              <ProductPurchase product={product} />
+            </div>
+
+            <ul className="detail-trust">
+              <li><Truck size={17} /><span><strong>ارسال سریع</strong>۲۴ ساعت کاری</span></li>
+              <li><RotateCcw size={17} /><span><strong>تعویض آسان</strong>تا ۷ روز</span></li>
+              <li><ShieldCheck size={17} /><span><strong>خرید امن</strong>پرداخت مطمئن</span></li>
+            </ul>
+
+            <div className="detail-accordions">
+              <details open>
+                <summary>راهنمای انتخاب سایز</summary>
+                <p>برای انتخاب درست، دور کمر و باسن خود را اندازه بگیر و با جدول سایز مقایسه کن. اگر بین دو سایز هستی، سایز بزرگ‌تر را انتخاب کن.</p>
+              </details>
+              <details>
+                <summary>جنس و نگهداری</summary>
+                <p>پارچه‌های نرم و سبک برای استفاده روزمره. شستشو با آب سرد و خشک کردن در سایه، عمر لباس را بیشتر می‌کند.</p>
+              </details>
+              <details>
+                <summary>ارسال و مرجوعی</summary>
+                <p>سفارش‌ها در ۲۴ ساعت کاری ارسال می‌شوند. تا ۷ روز پس از دریافت، در صورت عدم استفاده، امکان تعویض سایز وجود دارد.</p>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <ProductReviews productSlug={product.slug} />
+
+        {related.length > 0 && (
+          <section className="product-section related-section">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">YOU MAY ALSO LIKE</span>
+                <h2>این مدل‌ها را هم ببین</h2>
+              </div>
+              <Link href="/products">همه محصولات <ArrowLeft size={15} /></Link>
+            </div>
+            <div className="product-grid">
+              {related.map((item) => (
+                <ProductCard key={item.slug} product={item} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

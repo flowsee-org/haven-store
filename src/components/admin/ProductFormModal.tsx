@@ -1,331 +1,595 @@
-"use client";
+'use client';
 
-import React, { useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  AlertCircle,
+  Check,
+  ImagePlus,
+  Package,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type { ProductFormData, VariantInput } from '@/components/admin/types';
+import { ProductThumb, Spinner } from '@/components/admin/admin-primitives';
+import { formatMoney, formatNumber } from '@/lib/admin/format';
 
-export interface VariantInput {
-  colorName: string;
-  colorHex: string;
-  size: string;
-  stock: number;
-  priceDiff: number;
-}
+const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'فری‌سایز'];
+const PATTERNS = ['ساده', 'راه‌راه', 'چهارخانه', 'طرح‌دار'];
 
-export interface ProductFormData {
-  id?: string;
+interface CategoryOption {
+  value: string;
   title: string;
-  description: string;
-  category: string;
-  pattern: string;
-  basePrice: number;
-  images: string[];
-  isActive: boolean;
-  variants: VariantInput[];
 }
 
-interface Props {
-  initialData?: ProductFormData | null;
-  adminToken: string;
-  onClose: () => void;
-  onSaved: () => void;
+const DEFAULT_CATEGORY_OPTIONS: CategoryOption[] = [
+  { value: 'شلوار', title: 'شلوار' },
+  { value: 'تیشرت', title: 'تیشرت' },
+  { value: 'بلوز', title: 'بلوز' },
+];
+
+const DEFAULT_VARIANT: VariantInput = {
+  colorName: 'صورتی',
+  colorHex: '#e9a8b8',
+  size: 'M',
+  stock: 10,
+  priceDiff: 0,
+};
+
+function uniqueValues(values: string[]): string[] {
+  return Array.from(new Set(values.filter(Boolean)));
 }
 
-const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "فری‌سایز"];
-const CATEGORIES = ["شلوار", "تیشرت", "بلوز", "شومیز", "ست راحتی"];
-const PATTERNS = ["ساده", "راه‌راه", "چهارخانه", "طرح‌دار"];
-
-export default function ProductFormModal({
+export function ProductFormModal({
   initialData,
-  adminToken,
   onClose,
   onSaved,
-}: Props) {
+  onUnauthorized,
+}: {
+  initialData?: ProductFormData | null;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+  onUnauthorized: () => void;
+}) {
   const isEdit = Boolean(initialData?.id);
 
-  const [title, setTitle] = useState(initialData?.title || "");
-  const [description, setDescription] = useState(initialData?.description || "");
-  const [category, setCategory] = useState(initialData?.category || "شلوار");
-  const [pattern, setPattern] = useState(initialData?.pattern || "ساده");
-  const [basePrice, setBasePrice] = useState<number>(initialData?.basePrice || 0);
-  const [imageUrl, setImageUrl] = useState(initialData?.images?.[0] || "");
+  const [title, setTitle] = useState(initialData?.title ?? '');
+  const [slug, setSlug] = useState(initialData?.slug ?? '');
+  const [description, setDescription] = useState(initialData?.description ?? '');
+  const [category, setCategory] = useState(initialData?.categorySlug ?? initialData?.category ?? 'شلوار');
+  const [pattern, setPattern] = useState(initialData?.pattern ?? 'ساده');
+  const [categories, setCategories] = useState<CategoryOption[]>(DEFAULT_CATEGORY_OPTIONS);
+  const [basePrice, setBasePrice] = useState(initialData?.basePrice ? String(initialData.basePrice) : '');
+  const [images, setImages] = useState<string[]>(
+    initialData?.images?.length ? initialData.images : ['']
+  );
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
-
   const [variants, setVariants] = useState<VariantInput[]>(
     initialData?.variants?.length
-      ? initialData.variants
-      : [{ colorName: "صورتی", colorHex: "#e9a8b8", size: "M", stock: 10, priceDiff: 0 }]
+      ? initialData.variants.map((variant) => ({
+          colorName: variant.colorName,
+          colorHex: variant.colorHex,
+          size: variant.size,
+          stock: variant.stock,
+          priceDiff: variant.priceDiff ?? 0,
+        }))
+      : [DEFAULT_VARIANT]
   );
-
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  const categoryOptions = useMemo(() => {
+    const options = [...categories.map((item) => ({ value: item.value, title: item.title }))];
+    const hasCategory = options.some((item) => item.value === category);
+    if (!hasCategory) options.unshift({ value: category, title: category });
+    return options;
+  }, [categories, category]);
+  const patternOptions = useMemo(() => uniqueValues([pattern, ...PATTERNS]), [pattern]);
+
+  const totalStock = variants.reduce((sum, variant) => sum + (Number(variant.stock) || 0), 0);
+  const priceDiffs = variants.map((variant) => Number(variant.priceDiff) || 0);
+  const minPrice = (Number(basePrice) || 0) + Math.min(...priceDiffs, 0);
+  const maxPrice = (Number(basePrice) || 0) + Math.max(...priceDiffs, 0);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    titleRef.current?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCategories = async () => {
+      try {
+        const response = await fetch('/api/admin/categories', { cache: 'no-store' });
+        const body = await response.json().catch(() => ({}));
+        if (cancelled) return;
+        const list: Array<{ slug: string; title: string }> = Array.isArray(body.categories) ? body.categories : [];
+        const next = list.map((item) => ({ value: item.slug, title: item.title }));
+        if (next.length) setCategories(next);
+      } catch {
+        /* keep the fallback taxonomy */
+      }
+    };
+    void loadCategories();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !loading) requestClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  const markDirty = () => setDirty(true);
+
+  const requestClose = () => {
+    if (loading) return;
+    if (saved || !dirty || window.confirm('تغییرات ذخیره نشده‌اند. پنجره را ببندی؟')) {
+      onClose();
+    }
+  };
+
+  const updateVariant = <K extends keyof VariantInput>(index: number, field: K, value: VariantInput[K]) => {
+    setVariants((current) =>
+      current.map((variant, itemIndex) =>
+        itemIndex === index ? { ...variant, [field]: value } : variant
+      )
+    );
+    markDirty();
+  };
 
   const addVariant = () => {
-    setVariants([
-      ...variants,
-      { colorName: "مشکی", colorHex: "#1f2937", size: "L", stock: 5, priceDiff: 0 },
+    const last = variants[variants.length - 1];
+    setVariants((current) => [
+      ...current,
+      {
+        ...DEFAULT_VARIANT,
+        colorHex: last?.colorHex ?? DEFAULT_VARIANT.colorHex,
+        size: 'L',
+      },
     ]);
+    markDirty();
   };
 
   const removeVariant = (index: number) => {
     if (variants.length === 1) return;
-    setVariants(variants.filter((_, i) => i !== index));
+    setVariants((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    markDirty();
   };
 
-  const updateVariant = (index: number, field: keyof VariantInput, value: any) => {
-    const updated = [...variants];
-    updated[index] = { ...updated[index], [field]: value };
-    setVariants(updated);
+  const updateImage = (index: number, value: string) => {
+    setImages((current) => current.map((image, itemIndex) => (itemIndex === index ? value : image)));
+    markDirty();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const addImage = () => {
+    setImages((current) => [...current, '']);
+    markDirty();
+  };
+
+  const removeImage = (index: number) => {
+    if (images.length === 1) {
+      setImages(['']);
+    } else {
+      setImages((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    }
+    markDirty();
+  };
+
+  const makeMainImage = (index: number) => {
+    if (index === 0) return;
+    setImages((current) => {
+      const next = [...current];
+      [next[0], next[index]] = [next[index], next[0]];
+      return next;
+    });
+    markDirty();
+  };
+
+  const validate = (): string | null => {
+    if (!title.trim()) return 'نام محصول را وارد کن.';
+    const price = Number(basePrice);
+    if (!Number.isFinite(price) || price < 1000) {
+      return 'قیمت پایه باید حداقل ۱٬۰۰۰ تومان باشد.';
+    }
+    if (!variants.length) return 'حداقل یک تنوع رنگ و سایز لازم است.';
+    const seen = new Set<string>();
+    for (const [index, variant] of variants.entries()) {
+      if (!variant.colorName.trim()) return `نام رنگ ردیف ${formatNumber(index + 1)} را وارد کن.`;
+      if (!/^#[0-9a-fA-F]{3,8}$/.test(variant.colorHex)) {
+        return `کد رنگ ردیف ${formatNumber(index + 1)} معتبر نیست.`;
+      }
+      if (!variant.size.trim()) return `سایز ردیف ${formatNumber(index + 1)} را انتخاب کن.`;
+      if (!Number.isInteger(Number(variant.stock)) || Number(variant.stock) < 0) {
+        return `موجودی ردیف ${formatNumber(index + 1)} باید عدد صحیح و غیرمنفی باشد.`;
+      }
+      const key = `${variant.colorHex.toLowerCase()}::${variant.size.toLowerCase()}`;
+      if (seen.has(key)) {
+        return `ترکیب رنگ «${variant.colorName}» و سایز «${variant.size}» تکراری است.`;
+      }
+      seen.add(key);
+    }
+    return null;
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (loading) return;
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     setLoading(true);
-    setError("");
+    setError('');
 
     try {
-      const url = isEdit
-        ? `/api/admin/products/${initialData!.id}`
-        : "/api/admin/products";
-      const method = isEdit ? "PUT" : "POST";
+      const url = isEdit ? `/api/admin/products/${initialData!.id}` : '/api/admin/products';
+      const method = isEdit ? 'PUT' : 'POST';
+      const cleanedImages = images.map((image) => image.trim()).filter(Boolean);
 
-      const res = await fetch(url, {
+      const response = await fetch(url, {
         method,
-        headers: {
-          "Content-Type": "application/json",
-          "x-admin-token": adminToken,
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title,
-          description,
+          title: title.trim(),
+          ...(slug.trim() ? { slug: slug.trim() } : {}),
+          description: description.trim(),
           category,
           pattern,
           basePrice: Number(basePrice),
-          images: imageUrl ? [imageUrl] : [],
+          images: cleanedImages,
           isActive,
-          variants,
+          variants: variants.map((variant) => ({
+            colorName: variant.colorName.trim(),
+            colorHex: variant.colorHex,
+            size: variant.size,
+            stock: Number(variant.stock),
+            priceDiff: Number(variant.priceDiff) || 0,
+          })),
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "خطا در ذخیره‌سازی محصول");
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
 
-      onSaved();
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? 'ذخیره محصول ناموفق بود.');
+
+      setSaved(true);
+      onSaved(isEdit ? 'تغییرات محصول با موفقیت ذخیره شد.' : 'محصول جدید با موفقیت به دیتابیس اضافه شد.');
       onClose();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ذخیره محصول ناموفق بود.');
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" dir="rtl">
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-        <div className="mb-5 flex items-center justify-between border-b pb-3">
-          <h2 className="text-lg font-bold text-gray-900">
-            {isEdit ? `ویرایش محصول: ${initialData?.title}` : "افزودن محصول جدید به هاون"}
-          </h2>
-          <button onClick={onClose} className="text-sm text-gray-500 hover:text-gray-800">
-            بستن ✕
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className="admin-modal-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) requestClose();
+      }}
+    >
+      <div
+        className="admin-modal admin-modal-lg admin-product-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-product-modal-title"
+      >
+        <header className="admin-modal-head">
+          <div>
+            <span className="admin-eyebrow">{isEdit ? 'ویرایش محصول' : 'محصول جدید'}</span>
+            <h2 id="admin-product-modal-title">
+              {isEdit ? initialData?.title : 'افزودن محصول جدید به هاون'}
+            </h2>
+          </div>
+          <button type="button" className="admin-icon-button" onClick={requestClose} aria-label="بستن" disabled={loading}>
+            <X size={18} />
           </button>
-        </div>
+        </header>
 
-        {error && (
-          <div className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</div>
-        )}
+        <form onSubmit={handleSubmit} className="admin-product-form">
+          <div className="admin-modal-body">
+            {error && (
+              <div className="admin-form-error" role="alert">
+                <AlertCircle size={16} />
+                <span>{error}</span>
+                <button type="button" onClick={() => setError('')} aria-label="بستن خطا">
+                  <X size={14} />
+                </button>
+              </div>
+            )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* اطلاعات اصلی */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700">نام محصول *</label>
-              <input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="مثلاً: شلوار راحتی راه‌راه صورتی"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-500 focus:outline-none"
-              />
-            </div>
+            <section className="admin-form-section">
+              <div className="admin-form-section-head">
+                <h3>اطلاعات اصلی</h3>
+                <p>نام، دسته‌بندی و قیمت پایه محصول را مشخص کن.</p>
+              </div>
+              <div className="admin-form-grid">
+                <label className="admin-field admin-field-wide">
+                  <span>نام محصول *</span>
+                  <input
+                    ref={titleRef}
+                    required
+                    value={title}
+                    onChange={(event) => {
+                      setTitle(event.target.value);
+                      markDirty();
+                    }}
+                    placeholder="مثلاً: شلوار راحتی راه‌راه صورتی"
+                    maxLength={200}
+                  />
+                </label>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700">
-                قیمت پایه (تومان) *
-              </label>
-              <input
-                type="number"
-                required
-                min={1000}
-                value={basePrice}
-                onChange={(e) => setBasePrice(Number(e.target.value))}
-                placeholder="مثلاً: 680000"
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-500 focus:outline-none"
-              />
-            </div>
+                <label className="admin-field">
+                  <span>شناسه یکتا (اسلاگ)</span>
+                  <input
+                    dir="ltr"
+                    value={slug}
+                    onChange={(event) => {
+                      setSlug(event.target.value);
+                      markDirty();
+                    }}
+                    placeholder="خودکار از نام محصول"
+                    maxLength={200}
+                  />
+                  <small>اگر خالی بماند، از نام محصول ساخته می‌شود.</small>
+                </label>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700">دسته‌بندی</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
+                <label className="admin-field">
+                  <span>قیمت پایه (تومان) *</span>
+                  <input
+                    type="number"
+                    required
+                    min={1000}
+                    step={1000}
+                    value={basePrice}
+                    onChange={(event) => {
+                      setBasePrice(event.target.value);
+                      markDirty();
+                    }}
+                    placeholder="مثلاً 680000"
+                    dir="ltr"
+                  />
+                </label>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-gray-700">طرح پارچه</label>
-              <select
-                value={pattern}
-                onChange={(e) => setPattern(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
-              >
-                {PATTERNS.map((p) => (
-                  <option key={p} value={p}>{p}</option>
-                ))}
-              </select>
-            </div>
-          </div>
+                <label className="admin-field">
+                  <span>دسته‌بندی</span>
+                  <select
+                    value={category}
+                    onChange={(event) => {
+                      setCategory(event.target.value);
+                      markDirty();
+                    }}
+                  >
+                    {categoryOptions.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">
-              آدرس تصویر اصلی محصول (URL یا مسیر پوشه public)
-            </label>
-            <input
-              dir="ltr"
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              placeholder="/images/products/pink-pants.jpg"
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-left text-sm"
-            />
-          </div>
+                <label className="admin-field">
+                  <span>طرح پارچه</span>
+                  <select
+                    value={pattern}
+                    onChange={(event) => {
+                      setPattern(event.target.value);
+                      markDirty();
+                    }}
+                  >
+                    {patternOptions.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">توضیحات جنس و تن‌خور</label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="نخی، سبک، مناسب استفاده روزمره..."
-              className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm"
-            />
-          </div>
+                <label className="admin-field admin-field-wide">
+                  <span>توضیحات جنس و تن‌خور</span>
+                  <textarea
+                    rows={3}
+                    value={description}
+                    onChange={(event) => {
+                      setDescription(event.target.value);
+                      markDirty();
+                    }}
+                    placeholder="نخی، سبک، مناسب استفاده روزمره…"
+                    maxLength={4000}
+                  />
+                </label>
+              </div>
+            </section>
 
-          {/* بخش رنگ‌بندی و سایزبندی */}
-          <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm font-bold text-gray-800">
-                تنوع رنگ‌بندی، سایز و موجودی انبار
-              </span>
-              <button
-                type="button"
-                onClick={addVariant}
-                className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700"
-              >
-                + افزودن رنگ / سایز
-              </button>
-            </div>
-
-            <div className="space-y-2.5">
-              {variants.map((v, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-12 items-center gap-2 rounded-xl bg-white p-2.5 shadow-sm"
-                >
-                  {/* انتخاب رنگ */}
-                  <div className="col-span-2 flex items-center gap-1.5">
+            <section className="admin-form-section">
+              <div className="admin-form-section-head">
+                <h3>تصاویر محصول</h3>
+                <p>تصویر اول در ویترین فروشگاه به‌عنوان تصویر اصلی نمایش داده می‌شود.</p>
+              </div>
+              <div className="admin-image-list">
+                {images.map((image, index) => (
+                  <div className="admin-image-row" key={index}>
+                    <ProductThumb src={image.trim()} alt={title || 'پیش‌نمایش محصول'} />
                     <input
-                      type="color"
-                      value={v.colorHex}
-                      onChange={(e) => updateVariant(idx, "colorHex", e.target.value)}
-                      className="h-8 w-8 cursor-pointer rounded border-0"
+                      dir="ltr"
+                      value={image}
+                      onChange={(event) => updateImage(index, event.target.value)}
+                      placeholder="/images/products/pink-pants.jpg"
+                      aria-label={`آدرس تصویر ${formatNumber(index + 1)}`}
                     />
+                    {index === 0 ? (
+                      <span className="admin-image-main">
+                        <Check size={12} /> تصویر اصلی
+                      </span>
+                    ) : (
+                      <button type="button" className="admin-button admin-button-ghost admin-button-sm" onClick={() => makeMainImage(index)}>
+                        اصلی کن
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="admin-icon-button danger"
+                      onClick={() => removeImage(index)}
+                      aria-label="حذف تصویر"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
+                ))}
+                <button type="button" className="admin-button admin-button-ghost admin-add-image" onClick={addImage}>
+                  <ImagePlus size={15} /> افزودن تصویر
+                </button>
+              </div>
+            </section>
 
-                  {/* نام رنگ */}
-                  <div className="col-span-3">
+            <section className="admin-form-section">
+              <div className="admin-form-section-head">
+                <h3>رنگ‌بندی، سایز و موجودی انبار</h3>
+                <p>هر ترکیب رنگ و سایز یک تنوع مستقل با موجودی و اختلاف قیمت خودش است.</p>
+              </div>
+
+              <div className="admin-variant-head" aria-hidden="true">
+                <span>رنگ</span>
+                <span>نام رنگ</span>
+                <span>سایز</span>
+                <span>موجودی</span>
+                <span>اختلاف قیمت</span>
+                <span />
+              </div>
+
+              <div className="admin-variant-list">
+                {variants.map((variant, index) => (
+                  <div className="admin-variant-row" key={index}>
+                    <label className="admin-color-input">
+                      <input
+                        type="color"
+                        value={variant.colorHex}
+                        onChange={(event) => updateVariant(index, 'colorHex', event.target.value)}
+                        aria-label={`کد رنگ ردیف ${formatNumber(index + 1)}`}
+                      />
+                      <span dir="ltr">{variant.colorHex}</span>
+                    </label>
                     <input
                       required
+                      value={variant.colorName}
+                      onChange={(event) => updateVariant(index, 'colorName', event.target.value)}
                       placeholder="نام رنگ"
-                      value={v.colorName}
-                      onChange={(e) => updateVariant(idx, "colorName", e.target.value)}
-                      className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs"
+                      aria-label={`نام رنگ ردیف ${formatNumber(index + 1)}`}
                     />
-                  </div>
-
-                  {/* سایز */}
-                  <div className="col-span-3">
                     <select
-                      value={v.size}
-                      onChange={(e) => updateVariant(idx, "size", e.target.value)}
-                      className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs"
+                      value={variant.size}
+                      onChange={(event) => updateVariant(index, 'size', event.target.value)}
+                      aria-label={`سایز ردیف ${formatNumber(index + 1)}`}
                     >
-                      {SIZES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
+                      {SIZES.map((size) => (
+                        <option key={size} value={size}>
+                          {size}
+                        </option>
                       ))}
                     </select>
-                  </div>
-
-                  {/* موجودی */}
-                  <div className="col-span-3">
                     <input
                       type="number"
                       min={0}
+                      step={1}
+                      value={variant.stock}
+                      onChange={(event) => updateVariant(index, 'stock', Number(event.target.value))}
                       placeholder="موجودی"
-                      value={v.stock}
-                      onChange={(e) => updateVariant(idx, "stock", Number(e.target.value))}
-                      className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-xs"
+                      aria-label={`موجودی ردیف ${formatNumber(index + 1)}`}
+                      dir="ltr"
                     />
-                  </div>
-
-                  {/* حذف سطر */}
-                  <div className="col-span-1 text-center">
+                    <input
+                      type="number"
+                      step={1000}
+                      value={variant.priceDiff}
+                      onChange={(event) => updateVariant(index, 'priceDiff', Number(event.target.value))}
+                      placeholder="۰"
+                      aria-label={`اختلاف قیمت ردیف ${formatNumber(index + 1)}`}
+                      dir="ltr"
+                    />
                     <button
                       type="button"
-                      onClick={() => removeVariant(idx)}
-                      className="text-xs text-rose-500 hover:text-rose-700"
+                      className="admin-icon-button danger"
+                      onClick={() => removeVariant(index)}
+                      disabled={variants.length === 1}
                       title="حذف این تنوع"
+                      aria-label={`حذف تنوع ${formatNumber(index + 1)}`}
                     >
-                      ✕
+                      <Trash2 size={14} />
                     </button>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                ))}
+              </div>
 
-          <div className="flex items-center justify-between pt-2">
-            <label className="flex items-center gap-2 text-xs text-gray-700">
+              <div className="admin-variant-footer">
+                <button type="button" className="admin-button admin-button-ghost" onClick={addVariant}>
+                  <Plus size={15} /> افزودن رنگ / سایز
+                </button>
+                <div className="admin-variant-summary">
+                  <span>
+                    <Package size={14} /> {formatNumber(variants.length)} تنوع · {formatNumber(totalStock)} عدد موجودی
+                  </span>
+                  <span>
+                    <Sparkles size={14} /> قیمت نهایی: {formatMoney(minPrice)} تا {formatMoney(maxPrice)} تومان
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <label className="admin-toggle-field">
               <input
                 type="checkbox"
                 checked={isActive}
-                onChange={(e) => setIsActive(e.target.checked)}
-                className="rounded text-rose-600"
+                onChange={(event) => {
+                  setIsActive(event.target.checked);
+                  markDirty();
+                }}
               />
-              نمایش محصول در فروشگاه (فعال)
+              <span className="admin-toggle-copy">
+                <strong>نمایش محصول در فروشگاه</strong>
+                <small>اگر غیرفعال شود، محصول در ویترین و جستجوی فروشگاه نمایش داده نمی‌شود.</small>
+              </span>
+              <span className={`admin-switch ${isActive ? 'on' : ''}`} aria-hidden="true">
+                <span />
+              </span>
             </label>
-
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
-              >
-                انصراف
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="rounded-xl bg-rose-700 px-6 py-2 text-sm font-medium text-white hover:bg-rose-800 disabled:opacity-50"
-              >
-                {loading ? "در حال ذخیره..." : isEdit ? "ذخیره تغییرات" : "ثبت محصول"}
-              </button>
-            </div>
           </div>
+
+          <footer className="admin-modal-foot">
+            <button type="button" className="admin-button admin-button-ghost" onClick={requestClose} disabled={loading}>
+              انصراف
+            </button>
+            <button type="submit" className="admin-button admin-button-primary" disabled={loading} aria-busy={loading}>
+              {loading ? <Spinner size={15} /> : <Check size={15} />}
+              {loading ? 'در حال ذخیره…' : isEdit ? 'ذخیره تغییرات' : 'ثبت محصول'}
+            </button>
+          </footer>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

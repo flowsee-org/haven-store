@@ -43,6 +43,12 @@ export async function PUT(
     parsed.data;
 
   try {
+    const categoryRecord = await prisma.category.upsert({
+      where: { slug: category },
+      update: { isActive: true },
+      create: { slug: category, title: category, isActive: true },
+    });
+
     const updated = await prisma.$transaction(async (tx) => {
       const existing = await tx.product.findUnique({
         where: { id },
@@ -62,7 +68,7 @@ export async function PUT(
           title,
           ...(slug?.trim() ? { slug: slugifyProductTitle(title, slug) } : {}),
           description,
-          category,
+          category: { connect: { slug: categoryRecord.slug } },
           pattern,
           basePrice,
           images: JSON.stringify(images),
@@ -77,7 +83,7 @@ export async function PUT(
             })),
           },
         },
-        include: { variants: true },
+        include: { variants: true, category: true },
       });
     });
 
@@ -85,6 +91,8 @@ export async function PUT(
       product: {
         ...updated,
         images: parseImagesJson(updated.images),
+        category: updated.category?.title ?? updated.category?.slug ?? '',
+        categorySlug: updated.category?.slug ?? updated.category?.title ?? null,
       },
     });
   } catch (error) {
@@ -107,6 +115,55 @@ export async function PUT(
       { error: 'خطا در به‌روزرسانی محصول.' },
       { status: 500 }
     );
+  }
+}
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const authError = requireAdminAuth(req);
+  if (authError) return authError;
+
+  const { id } = await context.params;
+  if (!id || !id.trim()) {
+    return NextResponse.json({ error: 'شناسه محصول نامعتبر است.' }, { status: 400 });
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'بدنه درخواست JSON معتبر نیست.' }, { status: 400 });
+  }
+
+  const isActive = (body as { isActive?: unknown } | null)?.isActive;
+  if (typeof isActive !== 'boolean') {
+    return NextResponse.json(
+      { error: 'فیلد isActive باید مقدار بولی داشته باشد.' },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const updated = await prisma.product.update({
+      where: { id },
+      data: { isActive },
+      include: { variants: true },
+    });
+
+    return NextResponse.json({
+      product: {
+        ...updated,
+        images: parseImagesJson(updated.images),
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return NextResponse.json({ error: 'محصول مورد نظر یافت نشد.' }, { status: 404 });
+    }
+    console.error('Admin product PATCH failed:', error);
+    return NextResponse.json({ error: 'خطا در تغییر وضعیت محصول.' }, { status: 500 });
   }
 }
 

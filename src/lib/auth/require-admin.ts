@@ -1,23 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { extractAdminToken, isAdminTokenValid } from './admin-token';
+import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from './session';
 
 /**
- * Enforces ADMIN_DASHBOARD_TOKEN authentication on admin API routes.
- * Returns a 503 or 401 NextResponse when unauthorized, or null when valid.
+ * Enforces admin authentication on admin API routes.
+ *
+ * Accepts either the signed admin session cookie issued by /api/admin/login
+ * or the legacy ADMIN_DASHBOARD_TOKEN header (Bearer / x-admin-token).
+ * Returns a 401 NextResponse when unauthorized, or null when valid.
  */
 export function requireAdminAuth(request: NextRequest): NextResponse | null {
+  if (verifyAdminSessionToken(request.cookies.get(ADMIN_SESSION_COOKIE)?.value)) {
+    return null;
+  }
+
   const expected = process.env.ADMIN_DASHBOARD_TOKEN;
-  if (!expected) {
-    return NextResponse.json(
-      { error: 'برای دسترسی امن، ADMIN_DASHBOARD_TOKEN را در تنظیمات سرور تعریف کنید.' },
-      { status: 503 }
-    );
+  if (expected && isAdminTokenValid(extractAdminToken(request.headers), expected)) {
+    return null;
   }
 
-  const provided = extractAdminToken(request.headers);
-  if (!isAdminTokenValid(provided, expected)) {
-    return NextResponse.json({ error: 'کلید دسترسی معتبر نیست.' }, { status: 401 });
-  }
-
-  return null;
+  return NextResponse.json(
+    { error: 'دسترسی مدیریتی معتبر نیست. لطفاً با نام کاربری و رمز عبور وارد شوید.' },
+    { status: 401 }
+  );
 }

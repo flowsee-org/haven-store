@@ -41,3 +41,6 @@ Rokh_Pro/
 prisma/*.db*
 *.db
 *.db-journal
+
+# Local embedded PostgreSQL data
+/.local-db/
