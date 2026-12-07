@@ -8,6 +8,7 @@ import {
 test('orderPayloadSchema: normalizes Persian/E.164 mobile phone and accepts valid payload', () => {
   const res = orderPayloadSchema.safeParse({
     customerName: 'سارا محمدی',
+    customerEmail: 'sara@example.com',
     customerPhone: '+98۹۱۲۱۲۳۴۵۶۷',
     address: 'تهران، خیابان ولیعصر، پلاک ۱۰',
     postalCode: '1234567890',
@@ -25,6 +26,7 @@ test('orderPayloadSchema: rejects negative, zero, float, and string quantities',
   for (const badQty of [-5, 0, 1.5, '2', null]) {
     const res = orderPayloadSchema.safeParse({
       customerName: 'سارا محمدی',
+      customerEmail: 'sara@example.com',
       customerPhone: '09121234567',
       address: 'تهران، خیابان ولیعصر، پلاک ۱۰',
       items: [{ variantId: 'var_1', quantity: badQty }],
@@ -36,6 +38,7 @@ test('orderPayloadSchema: rejects negative, zero, float, and string quantities',
 test('orderPayloadSchema: rejects invalid phone numbers and empty items', () => {
   const badPhone = orderPayloadSchema.safeParse({
     customerName: 'سارا محمدی',
+    customerEmail: 'sara@example.com',
     customerPhone: '02188776655',
     address: 'تهران، خیابان ولیعصر، پلاک ۱۰',
     items: [{ variantId: 'var_1', quantity: 1 }],
@@ -44,6 +47,7 @@ test('orderPayloadSchema: rejects invalid phone numbers and empty items', () => 
 
   const emptyItems = orderPayloadSchema.safeParse({
     customerName: 'سارا محمدی',
+    customerEmail: 'sara@example.com',
     customerPhone: '09121234567',
     address: 'تهران، خیابان ولیعصر، پلاک ۱۰',
     items: [],

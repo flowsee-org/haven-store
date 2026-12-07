@@ -55,6 +55,7 @@ model Order {
   orderNumber       String      @unique
   customerName      String
   customerPhone     String
+  customerEmail     String?
   address           String
   postalCode        String?
   totalAmount       Int
@@ -67,6 +68,7 @@ model Order {
   // ---- Card-to-card payment fields ----
   paymentReference  String?     // Unique reference the customer transfers to
   merchantCardPan   String?     // Masked merchant card number shown at checkout
+  merchantBankName  String?     // Which bank's card was shown (Melli, Sepah, Parsian, etc.)
   receiptUrl        String?     // Uploaded proof-of-transfer image URL
   receiptReference  String?     // Bank reference number from the receipt
   paymentExpiredAt  DateTime?   // Deadline after which the order is auto-cancelled

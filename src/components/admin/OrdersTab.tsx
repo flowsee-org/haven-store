@@ -6,8 +6,10 @@ import {
   CalendarDays,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Copy,
   CreditCard,
+  ExternalLink,
   Eye,
   MapPin,
   PackageOpen,
@@ -147,6 +149,7 @@ export function OrdersTab({
         orderNumber: order.orderNumber,
         customerName: order.customerName,
         customerPhone: order.customerPhone,
+        customerEmail: order.customerEmail ?? null,
         address: order.address,
         postalCode: order.postalCode,
         totalAmount: order.totalAmount,
@@ -158,6 +161,12 @@ export function OrdersTab({
         paidAt: order.paidAt,
         createdAt: order.createdAt,
         items: order.items ?? [],
+        paymentReference: order.paymentReference ?? null,
+        merchantCardPan: order.merchantCardPan ?? null,
+        receiptUrl: order.receiptUrl ?? null,
+        receiptReference: order.receiptReference ?? null,
+        paymentExpiredAt: order.paymentExpiredAt ?? null,
+        paymentVerifiedAt: order.paymentVerifiedAt ?? null,
       });
     } catch (err) {
       setDetailError(err instanceof Error ? err.message : 'دریافت جزئیات سفارش ناموفق بود.');
@@ -523,6 +532,70 @@ export function OrdersTab({
                       </span>
                       <strong>{detailOrder.paymentMethodLabel}</strong>
                     </div>
+                    {detailOrder.paymentMethod === 'CARD_TO_CARD' && (
+                      <>
+                        <div className="admin-detail-item admin-detail-wide">
+                          <span>
+                            <Copy size={14} /> شماره مرجع پرداخت
+                          </span>
+                          <strong dir="ltr">{detailOrder.paymentReference ?? '—'}</strong>
+                        </div>
+                        {detailOrder.receiptUrl && (
+                          <div className="admin-detail-item admin-detail-wide">
+                            <span>
+                              <ExternalLink size={14} /> فیش پرداخت
+                            </span>
+                            <a
+                              href={detailOrder.receiptUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ color: 'var(--accent, #bc264b)', textDecoration: 'underline' }}
+                            >
+                              مشاهده فیش
+                            </a>
+                            {detailOrder.receiptReference && (
+                              <span style={{ fontSize: '12px', color: 'var(--muted, #777b85)' }}>
+                                · مرجع بانک: {detailOrder.receiptReference}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                        <div className="admin-detail-item admin-detail-wide">
+                          <span>
+                            <Clock size={14} /> مهلت پرداخت
+                          </span>
+                          <strong>
+                            {detailOrder.paymentExpiredAt
+                              ? new Date(detailOrder.paymentExpiredAt).toLocaleString('fa-IR', {
+                                  timeZone: 'Asia/Tehran',
+                                  year: 'numeric',
+                                  month: '2-digit',
+                                  day: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })
+                              : '—'}
+                          </strong>
+                        </div>
+                        {detailOrder.paymentVerifiedAt && (
+                          <div className="admin-detail-item admin-detail-wide">
+                            <span>
+                              <CheckCircle2 size={14} /> تایید شده در
+                            </span>
+                            <strong>
+                              {new Date(detailOrder.paymentVerifiedAt).toLocaleString('fa-IR', {
+                                timeZone: 'Asia/Tehran',
+                                year: 'numeric',
+                                month: '2-digit',
+                                day: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </strong>
+                          </div>
+                        )}
+                      </>
+                    )}
                     <div className="admin-detail-item admin-detail-wide">
                       <span>
                         <MapPin size={14} /> نشانی

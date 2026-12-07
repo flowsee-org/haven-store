@@ -633,6 +633,7 @@ export default function AdminPage() {
               paymentMethods={data?.paymentMethods ?? []}
               rangeLabel={data?.rangeLabel ?? '۷ روز گذشته'}
               onUnauthorized={handleSessionExpired}
+              onPaymentVerified={() => void loadDashboard(range)}
             />
           )}
         </div>

@@ -33,6 +33,7 @@ export interface AdminOrderDetail {
   orderNumber: string;
   customerName: string;
   customerPhone: string;
+  customerEmail: string | null;
   address: string;
   postalCode: string | null;
   totalAmount: number;
@@ -44,6 +45,13 @@ export interface AdminOrderDetail {
   paidAt: string | null;
   createdAt: string;
   items: AdminOrderItem[];
+  // Card-to-card payment details
+  paymentReference: string | null;
+  merchantCardPan: string | null;
+  receiptUrl: string | null;
+  receiptReference: string | null;
+  paymentExpiredAt: string | null;
+  paymentVerifiedAt: string | null;
 }
 
 export interface DashboardData {

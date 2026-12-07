@@ -19,6 +19,7 @@ import {
   TableSkeleton,
 } from '@/components/admin/admin-primitives';
 import { formatNumber, formatPercent, formatToman } from '@/lib/admin/format';
+import { PendingPayments } from '@/components/admin/PendingPayments';
 
 const METHOD_COLORS = ['var(--admin-accent)', '#9bc8bb', '#e8c77f', '#b5a2dd', '#dc8e9e'];
 
@@ -26,10 +27,12 @@ export function PaymentsTab({
   paymentMethods,
   rangeLabel,
   onUnauthorized,
+  onPaymentVerified,
 }: {
   paymentMethods: DashboardData['paymentMethods'];
   rangeLabel: string;
   onUnauthorized: () => void;
+  onPaymentVerified: () => void;
 }) {
   const [data, setData] = useState<OrderListResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -248,6 +251,11 @@ export function PaymentsTab({
           </>
         )}
       </section>
+
+      <PendingPayments
+        onUnauthorized={onUnauthorized}
+        onPaymentVerified={onPaymentVerified}
+      />
     </div>
   );
 }

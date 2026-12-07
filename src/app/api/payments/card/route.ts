@@ -2,11 +2,85 @@ import { randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { processCardPayment } from '@/lib/payments/card';
-import { formatShetabCard } from '@/lib/iranian/shetab';
+import { formatShetabCard, getShetabBankInfo } from '@/lib/iranian/shetab';
 
 export const dynamic = 'force-dynamic';
 
 const PAYMENT_EXPIRY_MINUTES = Number(process.env.PAYMENT_EXPIRY_MINUTES ?? 120);
+
+/**
+ * Configured merchant cards (up to 4). Each card has a PAN, bank name, and BIN.
+ * When the customer pays, we try to show a card from the SAME bank as the
+ * customer's card (interbank transfer = lower fees, faster settlement).
+ * If no match is found, we fall back to the first configured card.
+ */
+interface MerchantCard {
+  pan: string;
+  bankName: string;
+  bin?: string;
+}
+
+function loadMerchantCards(): MerchantCard[] {
+  const cards: MerchantCard[] = [];
+
+  for (let i = 1; i <= 4; i++) {
+    const pan = process.env[`MERCHANT_CARD_PAN_${i}`];
+    const bank = process.env[`MERCHANT_CARD_BANK_${i}`];
+    const bin = process.env[`MERCHANT_CARD_BIN_${i}`];
+
+    if (pan) {
+      cards.push({
+        pan: pan.replace(/[\s-]/g, ''),
+        bankName: bank || 'بانک comercیانت',
+        bin,
+      });
+    }
+  }
+
+  // Fallback to legacy single card env var
+  if (cards.length === 0 && process.env.MERCHANT_CARD_PAN) {
+    cards.push({
+      pan: process.env.MERCHANT_CARD_PAN.replace(/[\s-]/g, ''),
+      bankName: 'بانک comercیانت',
+    });
+  }
+
+  return cards;
+}
+
+/**
+ * Select the best merchant card for the customer.
+ * Prefers same bank as customer's card (matched by BIN).
+ */
+function selectMerchantCard(
+  customerCardNumber: string,
+  cards: MerchantCard[]
+): { pan: string; bankName: string; maskedPan: string } | null {
+  if (cards.length === 0) return null;
+
+  const customerBank = getShetabBankInfo(customerCardNumber);
+  const customerBin = customerBank?.bin;
+
+  // Try to find same bank card
+  if (customerBin) {
+    const sameBank = cards.find((c) => c.bin === customerBin);
+    if (sameBank) {
+      return {
+        pan: sameBank.pan,
+        bankName: sameBank.bankName,
+        maskedPan: formatShetabCard(sameBank.pan, true),
+      };
+    }
+  }
+
+  // Fallback to first card
+  const first = cards[0];
+  return {
+    pan: first.pan,
+    bankName: first.bankName,
+    maskedPan: formatShetabCard(first.pan, true),
+  };
+}
 
 /**
  * Online card-to-card transfer payment endpoint.
@@ -14,6 +88,9 @@ const PAYMENT_EXPIRY_MINUTES = Number(process.env.PAYMENT_EXPIRY_MINUTES ?? 120)
  * Validates the customer's card through the Iranian banking stack (Shetab
  * Luhn + BIN). Returns merchant bank details + a unique payment reference so
  * the customer knows exactly which account to transfer to and how much.
+ *
+ * Supports multiple merchant cards across different banks. When the customer's
+ * card matches a merchant bank, that card is shown (same-bank transfer).
  *
  * In development/simulation mode a valid card auto-transitions the order to
  * PAID. In production the order moves to PENDING_PAYMENT with a deadline;
@@ -40,7 +117,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const paymentResult = processCardPayment({ cardNumber, cardHolder });
+  const cleanCardNumber = cardNumber.replace(/[\s-]/g, '');
+  const paymentResult = processCardPayment({ cardNumber: cleanCardNumber, cardHolder });
   if (!paymentResult.valid) {
     return NextResponse.json(
       {
@@ -52,6 +130,7 @@ export async function POST(req: NextRequest) {
   }
 
   const isSimulation = process.env.NODE_ENV !== 'production';
+  const merchantCards = loadMerchantCards();
 
   try {
     const order = await prisma.order.findUnique({
@@ -75,9 +154,10 @@ export async function POST(req: NextRequest) {
     // Payment deadline.
     const paymentExpiredAt = new Date(Date.now() + PAYMENT_EXPIRY_MINUTES * 60 * 1000);
 
-    // Merchant card details (masked for display). Configure via env.
-    const merchantCardPan = process.env.MERCHANT_CARD_PAN ?? '';
-    const maskedPan = merchantCardPan ? formatShetabCard(merchantCardPan, true) : undefined;
+    // Select best merchant card (same bank preferred)
+    const selectedCard = selectMerchantCard(cleanCardNumber, merchantCards);
+    const maskedPan = selectedCard?.maskedPan;
+    const merchantBankName = selectedCard?.bankName;
 
     const updateData: {
       status: string;
@@ -85,6 +165,7 @@ export async function POST(req: NextRequest) {
       paidAt?: Date;
       paymentReference?: string;
       merchantCardPan?: string;
+      merchantBankName?: string;
       paymentExpiredAt?: Date;
     } = {
       status: isSimulation ? 'PAID' : 'PENDING_PAYMENT',
@@ -96,7 +177,8 @@ export async function POST(req: NextRequest) {
       updateData.paymentMethod = 'CARD_TO_CARD';
       updateData.paidAt = new Date();
     } else {
-      updateData.merchantCardPan = merchantCardPan || undefined;
+      updateData.merchantCardPan = selectedCard?.pan || undefined;
+      updateData.merchantBankName = merchantBankName || undefined;
     }
 
     const updated = await prisma.order.update({
@@ -112,6 +194,7 @@ export async function POST(req: NextRequest) {
         status: isSimulation ? 'PAID' : 'PENDING_PAYMENT',
         simulated: isSimulation,
         bankName: paymentResult.bankName ?? undefined,
+        merchantBankName: merchantBankName ?? undefined,
         amountToman: updated.totalAmount,
         paymentReference,
         paymentExpiredAt,

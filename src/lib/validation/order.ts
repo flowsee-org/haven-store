@@ -16,6 +16,11 @@ export const orderPayloadSchema = z.object({
     .trim()
     .min(2, 'نام خریدار باید حداقل ۲ کاراکتر باشد.')
     .max(120),
+  customerEmail: z
+    .string()
+    .trim()
+    .email('پست الکترونیکی معتبر نیست.')
+    .max(200),
   customerPhone: z
     .string()
     .trim()

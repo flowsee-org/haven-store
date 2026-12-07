@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { customerName, customerPhone, address, postalCode } = parsed.data;
+  const { customerName, customerEmail, customerPhone, address, postalCode } = parsed.data;
   const items = mergeOrderItems(parsed.data.items);
   const orderNumber = `HVN-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`;
 
@@ -102,6 +102,7 @@ export async function POST(req: NextRequest) {
         data: {
           orderNumber,
           customerName,
+          customerEmail,
           customerPhone,
           address,
           postalCode,
@@ -125,7 +126,7 @@ export async function POST(req: NextRequest) {
           unitPrice: item.unitPrice,
         })),
       }),
-      to: customerPhone, // Using phone as fallback; ideally collect email at checkout
+      to: customerEmail || customerPhone,
     }).catch((error) => {
       console.error('Order confirmation email failed:', error);
     });
