@@ -105,14 +105,20 @@ function toRecord(product: DatabaseProduct): CatalogProductRecord {
  * Single source of truth for the public catalog.
  * Prefers live database products and falls back to the bundled preview catalog
  * only when the database is unavailable or empty.
+ *
+ * @param limit - Maximum number of products to return (default 100, max 500).
+ * Prevents unbounded memory growth on large catalogs.
  */
-export async function getCatalogProducts(): Promise<HavenProduct[]> {
+export async function getCatalogProducts(limit = 100): Promise<HavenProduct[]> {
+  const safeLimit = Math.min(Math.max(limit, 1), 500);
+
   if (isDatabaseConfigured()) {
     try {
       const dbProducts = await prisma.product.findMany({
         where: { isActive: true },
         include: { variants: true, category: true },
         orderBy: { createdAt: 'desc' },
+        take: safeLimit,
       });
       if (dbProducts.length > 0) {
         return dbProducts.map((product) => toHavenProduct(toRecord(product)));
@@ -121,7 +127,7 @@ export async function getCatalogProducts(): Promise<HavenProduct[]> {
       console.error('Public catalog fetch failed, falling back to preview catalog:', error);
     }
   }
-  return fallbackProducts;
+  return fallbackProducts.slice(0, safeLimit);
 }
 
 /**

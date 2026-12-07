@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const result = verifyOtp(parsed.data.phone, parsed.data.code);
+  const result = await verifyOtp(parsed.data.phone, parsed.data.code);
   if (!result.ok) {
     return NextResponse.json({ error: failureMessages[result.reason] }, { status: 400 });
   }

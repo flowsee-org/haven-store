@@ -118,8 +118,6 @@ const storeCategoryFallback: StoreCategorySummary[] = [
   { slug: 'شلوار', title: 'شلوار', isActive: true, sortOrder: 1 },
   { slug: 'تیشرت', title: 'تیشرت', isActive: true, sortOrder: 2 },
   { slug: 'بلوز', title: 'بلوز', isActive: true, sortOrder: 3 },
-  { slug: 'چهارخانه', title: 'چهارخانه', isActive: true, sortOrder: 4 },
-  { slug: 'راه‌راه', title: 'راه‌راه', isActive: true, sortOrder: 5 },
 ];
 
 /** Reads review stats from localStorage after mount (zero-init avoids hydration mismatch). */

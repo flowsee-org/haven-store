@@ -1,0 +1,192 @@
+/**
+ * Email service for Haven store.
+ *
+ * Uses Resend (free tier: 100 emails/day) for transactional emails:
+ * - Order confirmations
+ * - Welcome emails
+ * - Password reset (future)
+ *
+ * If RESEND_API_KEY is not set, emails are logged to console (dev mode).
+ */
+
+import { Resend } from 'resend';
+
+let resend: Resend | null = null;
+
+function getResend(): Resend | null {
+  if (!process.env.RESEND_API_KEY) return null;
+  if (!resend) resend = new Resend(process.env.RESEND_API_KEY);
+  return resend;
+}
+
+export interface EmailOptions {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+}
+
+/**
+ * Sends a transactional email. Falls back to console.log in dev mode
+ * when RESEND_API_KEY is not configured.
+ */
+export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; error?: string }> {
+  const { to, subject, html, text } = options;
+
+  // Dev mode: log email instead of sending
+  const resendClient = getResend();
+  if (!resendClient) {
+    console.log(
+      `[EMAIL DEV MODE] To: ${to}\nSubject: ${subject}\nHTML:\n${html}\n---\n`
+    );
+    return { success: true };
+  }
+
+  try {
+    const data = await resendClient.emails.send({
+      from: process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev',
+      to,
+      subject,
+      html,
+      text,
+    });
+    return { success: true, error: data.error ? String(data.error) : undefined };
+  } catch (error) {
+    console.error('Resend email failed:', error);
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown email error' };
+  }
+}
+
+/**
+ * Order confirmation email HTML template (RTL/Persian).
+ */
+export function orderConfirmationEmail({
+  orderNumber,
+  customerName,
+  totalAmount,
+  items,
+}: {
+  orderNumber: string;
+  customerName: string;
+  totalAmount: number;
+  items: Array<{ title: string; quantity: number; unitPrice: number }>;
+}): EmailOptions {
+  const itemsHtml = items
+    .map(
+      (item) => `
+      <tr style="text-align:right; border-bottom:1px solid #eee; padding:8px 0;">
+        <td>${item.title}</td>
+        <td style="text-align:center;">${item.quantity}</td>
+        <td style="text-align:left;">${new Intl.NumberFormat('fa-IR').format(item.unitPrice)} تومان</td>
+      </tr>
+    `
+    )
+    .join('');
+
+  return {
+    to: '', // filled by caller
+    subject: `تأیید سفارش ${orderNumber} - هاون`,
+    html: `
+      <!DOCTYPE html>
+      <html lang="fa" dir="rtl">
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          body { font-family: 'IRANSansXVF', 'Segoe UI', Tahoma, sans-serif; background:#f7f5f2; color:#1f2430; line-height:1.6; }
+          .container { max-width:600px; margin:0 auto; background:#ffffff; border-radius:16px; padding:32px; border:1px solid #e5e7eb; }
+          .header { text-align:center; margin-bottom:24px; }
+          .brand { font-family:'RokhVFGX', cursive; font-size:28px; color:#bc264b; font-weight:bold; }
+          .title { font-size:20px; margin:16px 0; color:#1f2430; }
+          .subtitle { color:#777b85; font-size:14px; }
+          table { width:100%; border-collapse:collapse; margin:16px 0; }
+          th { text-align:right; padding:12px 8px; color:#bc264b; font-size:14px; border-bottom:2px solid #bc264b; }
+          td { padding:10px 8px; font-size:14px; }
+          .total { font-size:18px; font-weight:bold; color:#bc264b; text-align:left; margin-top:24px; }
+          .footer { margin-top:32px; padding-top:16px; border-top:1px solid #e5e7eb; color:#777b85; font-size:13px; text-align:center; }
+          .button { display:inline-block; background:#bc264b; color:#fff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:bold; margin-top:16px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <div class="brand">هاون</div>
+            <div class="subtitle">لباس‌های روزمره، به سبک خودت</div>
+          </div>
+
+          <h1 class="title">سلام ${customerName} 👋</h1>
+          <p>سفارش شما با شماره <strong>${orderNumber}</strong> با موفقیت ثبت شد و در حال پردازش است.</p>
+
+          <table>
+            <thead>
+              <tr>
+                <th>محصول</th>
+                <th>تعداد</th>
+                <th>قیمت واحد</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${itemsHtml}
+            </tbody>
+          </table>
+
+          <div class="total">مبلغ کل قابل پرداخت: ${new Intl.NumberFormat('fa-IR').format(totalAmount)} تومان</div>
+
+          <p>می‌توانید وضعیت سفارش خود را در <a href="/account" style="color:#bc264b;">حساب کاربری</a> پیگیری کنید.</p>
+
+          <div class="footer">
+            <p>با تشکر از خرید شما، تیم هاون</p>
+            <p>اگر سوالی دارید، با ما در تماس باشید: hello@haven.example</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `,
+  };
+}
+
+/**
+ * Welcome email HTML template.
+ */
+export function welcomeEmail({ customerName }: { customerName: string }): EmailOptions {
+  return {
+    to: '',
+    subject: 'خوش آمدید به هاون',
+    html: `
+      <!DOCTYPE html>
+      <html lang="fa" dir="rtl">
+      <head>
+        <meta charset="utf-8" />
+        <style>
+          body { font-family: 'IRANSansXVF', 'Segoe UI', Tahoma, sans-serif; background:#f7f5f2; color:#1f2430; line-height:1.6; }
+          .container { max-width:600px; margin:0 auto; background:#ffffff; border-radius:16px; padding:32px; border:1px solid #e5e7eb; }
+          .header { text-align:center; margin-bottom:24px; }
+          .brand { font-family:'RokhVFGX', cursive; font-size:28px; color:#bc264b; font-weight:bold; }
+          .title { font-size:20px; margin:16px 0; color:#1f2430; }
+          .subtitle { color:#777b85; font-size:14px; }
+          .button { display:inline-block; background:#bc264b; color:#fff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:bold; margin-top:16px; }
+          .footer { margin-top:32px; padding-top:16px; border-top:1px solid #e5e7eb; color:#777b85; font-size:13px; text-align:center; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <div class="brand">هاون</div>
+            <div class="subtitle">لباس‌های روزمره، به سبک خودت</div>
+          </div>
+
+          <h1 class="title">سلام ${customerName} 👋</h1>
+          <p>خوش آمدید به هاون! حساب کاربری شما با موفقیت ایجاد شد.</p>
+          <p>اکنون می‌توانید سفارش‌ها، علاقه‌مندی‌ها و آدرس‌های خود را مدیریت کنید.</p>
+
+          <a href="/products" class="button">بازدید از فروشگاه</a>
+
+          <div class="footer">
+            <p>با تشکر، تیم هاون</p>
+            <p>hello@haven.example</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `,
+  };
+}

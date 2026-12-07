@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { mergeOrderItems, orderPayloadSchema } from '@/lib/validation/order';
 import { calculateOrderFinancials } from '@/lib/iranian/currency';
+import { sendEmail, orderConfirmationEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,16 +33,19 @@ export async function POST(req: NextRequest) {
   const orderNumber = `HVN-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`;
 
   try {
+    let financials: { finalPayableToman: bigint } = { finalPayableToman: 0n };
+    let verifiedItems: Array<{
+      productId: string;
+      title: string;
+      colorName: string;
+      size: string;
+      quantity: number;
+      unitPrice: number;
+    }> = [];
+
     const createdOrder = await prisma.$transaction(async (tx) => {
       let totalAmount = 0;
-      const verifiedItems: Array<{
-        productId: string;
-        title: string;
-        colorName: string;
-        size: string;
-        quantity: number;
-        unitPrice: number;
-      }> = [];
+      verifiedItems = [];
 
       for (const item of items) {
         const variant = await tx.productVariant.findUnique({
@@ -85,7 +89,7 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      const financials = calculateOrderFinancials(
+      financials = calculateOrderFinancials(
         verifiedItems.map((item) => ({
           unitPriceToman: item.unitPrice,
           quantity: item.quantity,
@@ -107,6 +111,23 @@ export async function POST(req: NextRequest) {
         },
         include: { items: true },
       });
+    });
+
+    // Send order confirmation email (non-blocking, dev mode logs to console)
+    void sendEmail({
+      ...orderConfirmationEmail({
+        orderNumber,
+        customerName,
+        totalAmount: Number(financials.finalPayableToman),
+        items: verifiedItems.map((item) => ({
+          title: item.title,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        })),
+      }),
+      to: customerPhone, // Using phone as fallback; ideally collect email at checkout
+    }).catch((error) => {
+      console.error('Order confirmation email failed:', error);
     });
 
     return NextResponse.json({ order: createdOrder }, { status: 201 });

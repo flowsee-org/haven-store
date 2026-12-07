@@ -20,7 +20,15 @@ export interface SessionClaims {
 }
 
 function getSecret(): string {
-  return process.env.JWT_ACCESS_SECRET || 'haven-preview-session-secret-change-me';
+  const secret = process.env.JWT_ACCESS_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('JWT_ACCESS_SECRET must be set in production');
+    }
+    // Preview/development fallback — never use in production
+    return 'haven-preview-session-secret-change-me';
+  }
+  return secret;
 }
 
 function sign(payload: string): string {

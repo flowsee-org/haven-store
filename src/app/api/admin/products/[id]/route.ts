@@ -43,11 +43,15 @@ export async function PUT(
     parsed.data;
 
   try {
-    const categoryRecord = await prisma.category.upsert({
+    const categoryRecord = await prisma.category.findUnique({
       where: { slug: category },
-      update: { isActive: true },
-      create: { slug: category, title: category, isActive: true },
     });
+    if (!categoryRecord) {
+      return NextResponse.json(
+        { error: 'دسته‌بندی یافت نشد. ابتدا دسته‌بندی را بسازید.' },
+        { status: 400 }
+      );
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       const existing = await tx.product.findUnique({

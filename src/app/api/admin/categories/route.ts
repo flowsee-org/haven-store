@@ -91,10 +91,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'نام دسته‌بندی الزامی است.' }, { status: 400 });
   }
 
+  // Resolve slug collision by appending a counter if the slug already exists
+  let slug = (data.slug ?? slugify(title)).trim();
+  let counter = 1;
+  while (true) {
+    const existing = await prisma.category.findUnique({ where: { slug } });
+    if (!existing) break;
+    slug = `${(data.slug ?? slugify(title)).trim()}-${counter}`;
+    counter += 1;
+    if (counter > 100) {
+      return NextResponse.json(
+        { error: 'نمی‌توانSlug یکتایی برای این دسته‌بندی تولید کرد.' },
+        { status: 400 }
+      );
+    }
+  }
+
   try {
     const category = await prisma.category.create({
       data: {
-        slug: (data.slug ?? slugify(title)).trim(),
+        slug,
         title,
         description: data.description?.trim() || null,
         image: data.image?.trim() || null,
@@ -188,6 +204,22 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
+    const categoryWithProducts = await prisma.category.findUnique({
+      where: { id },
+      include: { _count: { select: { products: true } } },
+    });
+
+    if (!categoryWithProducts) {
+      return NextResponse.json({ error: 'دسته‌بندی مورد نظر یافت نشد.' }, { status: 404 });
+    }
+
+    if (categoryWithProducts._count.products > 0) {
+      return NextResponse.json(
+        { error: 'نمی‌توان دسته‌بندی با محصول مرتبط حذف کرد. ابتدا محصولات را به دسته‌بندی دیگری منتقل کنید.' },
+        { status: 409 }
+      );
+    }
+
     await prisma.category.delete({ where: { id } });
     return NextResponse.json({ success: true });
   } catch (error) {

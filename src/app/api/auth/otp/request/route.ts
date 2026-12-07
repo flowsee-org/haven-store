@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { issueOtp, OTP_TTL_SECONDS } from '@/lib/auth/otp';
 import { otpRequestSchema } from '@/lib/validation/auth';
+import { sendSms, otpSmsMessage } from '@/lib/sms';
 
 export const dynamic = 'force-dynamic';
 
-/** Sends (or, in preview mode, returns) a one-time login code. */
+/** Sends a one-time login code via SMS. Falls back to dev console logging. */
 export async function POST(req: NextRequest) {
   let body: unknown;
   try {
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const result = issueOtp(parsed.data.phone);
+  const result = await issueOtp(parsed.data.phone);
   if (!result.ok) {
     return NextResponse.json(
       { error: 'کد قبلاً ارسال شده است. لطفاً چند ثانیه صبر کنید.' },
@@ -29,13 +30,21 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // No SMS gateway is configured: the code is shown in the UI for preview mode.
-  const preview = !process.env.SMS_DEFAULT_PROVIDER;
+  // Send SMS with the OTP code
+  const smsResult = await sendSms({
+    to: parsed.data.phone,
+    message: otpSmsMessage({ code: result.code, phone: parsed.data.phone }),
+  });
+
+  const smsConfigured = Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN);
+  const devCode = smsConfigured ? undefined : result.code;
+
   return NextResponse.json({
     ok: true,
     phone: parsed.data.phone,
     expiresIn: OTP_TTL_SECONDS,
-    preview,
-    ...(preview ? { devCode: result.code } : {}),
+    smsSent: smsResult.success,
+    smsError: smsConfigured && !smsResult.success ? smsResult.error : undefined,
+    ...(devCode ? { devCode } : {}),
   });
 }
