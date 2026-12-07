@@ -81,6 +81,7 @@ type DatabaseProduct = {
   variants?: Array<{
     id?: string;
     colorHex: string;
+    colorName?: string;
     size: string;
     stock: number;
     priceDiff: number;
@@ -97,7 +98,14 @@ function toRecord(product: DatabaseProduct): CatalogProductRecord {
     pattern: product.pattern,
     basePrice: product.basePrice,
     images: product.images,
-    variants: product.variants ?? [],
+    variants: (product.variants ?? []).map((v) => ({
+      id: v.id,
+      colorHex: v.colorHex,
+      colorName: v.colorName,
+      size: v.size,
+      stock: v.stock,
+      priceDiff: v.priceDiff,
+    })),
   };
 }
 
@@ -163,20 +171,17 @@ export async function getRelatedProducts(slug: string, limit = 4): Promise<Haven
 export async function getCategories(): Promise<StoreCategory[]> {
   if (isDatabaseConfigured()) {
     try {
-      const categories = await prisma.category.findMany({
+      const categoriesWithCounts = await prisma.category.findMany({
         where: { isActive: true },
         orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }],
+        include: {
+          _count: {
+            select: { products: { where: { isActive: true } } },
+          },
+        },
       });
-      if (categories.length > 0) {
-        const withCounts = await Promise.all(
-          categories.map(async (category) => ({
-            ...category,
-            productCount: await prisma.product.count({
-              where: { categoryId: category.id, isActive: true },
-            }),
-          }))
-        );
-        return withCounts.map((category) => ({
+      if (categoriesWithCounts.length > 0) {
+        return categoriesWithCounts.map((category) => ({
           id: category.id,
           slug: category.slug,
           title: category.title,
@@ -184,7 +189,7 @@ export async function getCategories(): Promise<StoreCategory[]> {
           image: category.image,
           isActive: category.isActive,
           sortOrder: category.sortOrder,
-          productCount: category.productCount,
+          productCount: category._count.products,
         }));
       }
     } catch (error) {

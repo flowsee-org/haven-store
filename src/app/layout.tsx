@@ -4,6 +4,7 @@ import './globals.css';
 import './storefront.css';
 import { StoreShell } from '@/components/ui/store-shell';
 import { ThemeProvider } from '@/components/ui/theme-provider';
+import { GlobalPageLoader } from '@/components/ui/global-page-loader';
 
 const rokh = localFont({
   src: '../../public/fonts/RokhVFGX.ttf',
@@ -81,6 +82,15 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#bc264b' };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="fa" dir="rtl" className={`${iranSans.variable} ${rokh.variable}`}><body className="min-h-screen bg-haven-ivory font-sans text-haven-noir antialiased"><ThemeProvider><StoreShell>{children}</StoreShell></ThemeProvider></body></html>;
+  return (
+    <html lang="fa" dir="rtl" className={`${iranSans.variable} ${rokh.variable}`}>
+      <body className="min-h-screen bg-haven-ivory font-sans text-haven-noir antialiased">
+        <ThemeProvider>
+          <StoreShell>{children}</StoreShell>
+          <GlobalPageLoader />
+        </ThemeProvider>
+      </body>
+    </html>
+  );
 }
 

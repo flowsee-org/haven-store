@@ -10,21 +10,29 @@ function toCatalogRecord(product: {
   slug: string;
   title: string;
   description: string | null;
-  category: string;
+  category: { slug: string; title: string } | null;
   pattern: string | null;
   basePrice: number;
   images: string;
-  variants: Array<{ id?: string; colorHex: string; size: string; stock: number; priceDiff: number }>;
+  variants: Array<{ id?: string; colorHex: string; colorName?: string; size: string; stock: number; priceDiff: number }>;
 }): CatalogProductRecord {
   return {
     slug: product.slug,
     title: product.title,
     description: product.description,
-    category: product.category,
+    category: product.category?.title ?? product.category?.slug ?? 'عمومی',
+    categorySlug: product.category?.slug ?? product.category?.title ?? null,
     pattern: product.pattern,
     basePrice: product.basePrice,
     images: product.images,
-    variants: product.variants,
+    variants: (product.variants ?? []).map((v) => ({
+      id: v.id,
+      colorHex: v.colorHex,
+      colorName: v.colorName,
+      size: v.size,
+      stock: v.stock,
+      priceDiff: v.priceDiff,
+    })),
   };
 }
 

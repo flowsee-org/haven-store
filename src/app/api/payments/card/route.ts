@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
 
     const updateData: {
       status: string;
-      paymentMethod?: string;
+      paymentMethod: string;
       paidAt?: Date;
       paymentReference?: string;
       merchantCardPan?: string;
@@ -169,12 +169,12 @@ export async function POST(req: NextRequest) {
       paymentExpiredAt?: Date;
     } = {
       status: isSimulation ? 'PAID' : 'PENDING_PAYMENT',
+      paymentMethod: 'CARD_TO_CARD',
       paymentReference,
       paymentExpiredAt,
     };
 
     if (isSimulation) {
-      updateData.paymentMethod = 'CARD_TO_CARD';
       updateData.paidAt = new Date();
     } else {
       updateData.merchantCardPan = selectedCard?.pan || undefined;

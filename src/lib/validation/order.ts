@@ -20,7 +20,9 @@ export const orderPayloadSchema = z.object({
     .string()
     .trim()
     .email('پست الکترونیکی معتبر نیست.')
-    .max(200),
+    .max(200)
+    .optional()
+    .default(''),
   customerPhone: z
     .string()
     .trim()

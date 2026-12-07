@@ -57,7 +57,7 @@ test('isPaidOrderStatus: recognises paid canonical codes and legacy Persian labe
 });
 
 test('status transitions: expose only legal next steps and treat self as a no-op', () => {
-  assert.deepEqual(allowedNextStatuses('PENDING_PAYMENT'), ['PROCESSING', 'CANCELLED']);
+  assert.deepEqual(allowedNextStatuses('PENDING_PAYMENT'), ['PAID', 'PROCESSING', 'CANCELLED']);
   assert.deepEqual(allowedNextStatuses('SHIPPED'), ['DELIVERED', 'REFUNDED']);
   assert.deepEqual(allowedNextStatuses('CANCELLED'), []);
   assert.deepEqual(allowedNextStatuses('UNKNOWN'), []);
@@ -74,6 +74,7 @@ test('status transitions: expose only legal next steps and treat self as a no-op
 test('getStatusOptions: keeps the stored value first and adds legal destinations', () => {
   assert.deepEqual(getStatusOptions('PENDING'), [
     { value: 'PENDING', label: 'در انتظار پرداخت' },
+    { value: 'PAID', label: 'پرداخت‌شده' },
     { value: 'PROCESSING', label: 'در حال آماده‌سازی' },
     { value: 'CANCELLED', label: 'لغو شده' },
   ]);

@@ -25,6 +25,7 @@ export interface CatalogProductRecord {
   variants?: Array<{
     id?: string;
     colorHex: string;
+    colorName?: string;
     size: string;
     stock: number;
     priceDiff: number;
@@ -57,6 +58,7 @@ export function toHavenProduct(product: CatalogProductRecord): HavenProduct {
       .map((v) => ({
         id: v.id ?? '',
         colorHex: v.colorHex,
+        colorName: v.colorName ?? v.colorHex,
         size: v.size,
         stock: v.stock,
         priceDiff: v.priceDiff,

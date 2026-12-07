@@ -26,7 +26,7 @@ export default function NotFound() {
       <div className="empty-state">
         <div className="empty-icon"><Search size={26} /></div>
         <h2>صفحه یافت نشد</h2>
-        <p>ページ که دنبالش هستی موجود نیست. می‌توانی به صفحه اصلی بربری یا از جستجو استفاده کنی.</p>
+        <p>صفحه‌ای که دنبالش هستی موجود نیست. می‌توانی به صفحه اصلی بربری یا از جستجو استفاده کنی.</p>
         <Link href="/products" className="primary-button">
           رفتن به فروشگاه
           <ArrowLeft size={16} />

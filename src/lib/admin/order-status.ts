@@ -90,8 +90,8 @@ export const PAID_ORDER_STATUS_VALUES: readonly string[] = [
  * UI can show the current value without a spurious request.
  */
 export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  PENDING_PAYMENT: ['PROCESSING', 'CANCELLED'],
-  PAYMENT_FAILED: ['PROCESSING', 'CANCELLED'],
+  PENDING_PAYMENT: ['PAID', 'PROCESSING', 'CANCELLED'],
+  PAYMENT_FAILED: ['PAID', 'PROCESSING', 'CANCELLED'],
   PAID: ['PROCESSING', 'REFUNDED'],
   PROCESSING: ['SHIPPED', 'CANCELLED', 'REFUNDED'],
   SHIPPED: ['DELIVERED', 'REFUNDED'],
