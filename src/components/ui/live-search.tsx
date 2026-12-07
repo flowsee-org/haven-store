@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Search, X } from 'lucide-react';
 
@@ -161,7 +162,7 @@ export function LiveSearchBox({ placeholder = 'جستجوی محصولات…', 
                 router.push(`/products/${result.slug}`);
               }}
             >
-              {result.image ? <img src={result.image} alt="" /> : <span className="search-result-placeholder" />}
+              {result.image ? <Image src={result.image} alt="" width={48} height={60} /> : <span className="search-result-placeholder" />}
               <span className="search-result-copy">
                 <strong>{result.name}</strong>
                 <small>{result.category}{result.price ? ` · ${toMoney(result.price)} تومان` : ''}</small>

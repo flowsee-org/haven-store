@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   ArrowLeft,
@@ -169,7 +170,7 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
     <article className="product-card">
       <div className="product-image">
         <Link href={`/products/${p.slug}`} className="product-image-link" aria-label={p.name}>
-          <img src={p.image} alt={p.name} loading="lazy" />
+          <Image src={p.image} alt={p.name} loading="lazy" fill sizes="100%" />
         </Link>
         {isNew && <span className="product-badge product-badge--new"><Tag size={10} /> جدید</span>}
         {!isNew && <span className="product-badge">{p.badge}</span>}
@@ -465,7 +466,7 @@ export function ProductGallery({ product: p }: { product: HavenProduct }) {
   return (
     <div className="gallery">
       <div className="gallery-stage">
-        <img className="gallery-main" src={active} alt={p.name} />
+        <Image className="gallery-main" src={active} alt={p.name} fill sizes="100%" />
         {images.length > 1 && (
           <>
             <button type="button" className="gallery-nav prev" aria-label="تصویر قبلی" onClick={() => move(-1)}>
@@ -491,7 +492,7 @@ export function ProductGallery({ product: p }: { product: HavenProduct }) {
               aria-pressed={index === imageIndex}
               onClick={() => setIndex(imageIndex)}
             >
-              <img src={src} alt="" />
+              <Image src={src} alt="" width={72} height={90} />
             </button>
           ))}
         </div>

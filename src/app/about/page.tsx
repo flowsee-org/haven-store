@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import type { Metadata } from 'next';
 import { ArrowLeft, Heart, Leaf, PackageCheck, Ruler, Sparkles } from 'lucide-react';
 
@@ -59,7 +60,7 @@ export default function About() {
         </div>
 
         <div className="about-media">
-          <img src="/images/products/pink-edited.webp" alt="لباس‌های روزمره هاون" />
+          <Image src="/images/products/pink-edited.webp" alt="لباس‌های روزمره هاون" width={600} height={450} />
           <span className="about-media-note"><PackageCheck size={16} /> دوخت تمیز، پارچه دست‌چین</span>
         </div>
       </section>

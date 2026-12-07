@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowLeft, BadgeCheck, RotateCcw, Sparkles, Truck } from 'lucide-react';
 import { ProductCard } from '@/components/ui/store-shell';
 import { getCatalogProducts, getCategories } from '@/lib/storefront';
@@ -50,10 +51,10 @@ export default async function HomePage() {
 
         <div className="hero-media">
           <div className="hero-main-image">
-            <img src="/images/products/pink-edited.webp" alt="شلوار راه‌راه صورتی با بلوز کرم" fetchPriority="high" />
+            <Image src="/images/products/pink-edited.webp" alt="شلوار راه‌راه صورتی با بلوز کرم" priority width={600} height={400} />
           </div>
           <div className="hero-small-image">
-            <img src="/images/products/yellow-edited.webp" alt="شلوار چهارخانه زرد" />
+            <Image src="/images/products/yellow-edited.webp" alt="شلوار چهارخانه زرد" width={300} height={400} />
           </div>
           <div className="hero-floating-card">
             <span>پیشنهاد این هفته</span>
@@ -75,7 +76,7 @@ export default async function HomePage() {
         <div className="category-cards">
           {categories.map((category) => (
             <Link key={category.slug} href={`/products?category=${encodeURIComponent(category.slug)}`} className="category-card">
-              <img src={category.image || '/images/products/pink-edited.webp'} alt="" loading="lazy" />
+              <Image src={category.image || '/images/products/pink-edited.webp'} alt="" fill sizes="100%" />
               <span className="category-card-overlay" />
               <span className="category-card-copy">
                 <strong>{category.title}</strong>
@@ -114,7 +115,7 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="promo-image">
-          <img src="/images/products/plaid-edited.webp" alt="شلوار چهارخانه مشکی و سفید" loading="lazy" />
+          <Image src="/images/products/plaid-edited.webp" alt="شلوار چهارخانه مشکی و سفید" width={400} height={340} />
         </div>
       </section>
 

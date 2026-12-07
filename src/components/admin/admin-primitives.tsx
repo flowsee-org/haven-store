@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import Image from 'next/image';
 import {
   AlertCircle,
   AlertTriangle,
@@ -270,9 +271,11 @@ export function ProductThumb({
   }
 
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
+      width={42}
+      height={52}
       className={`admin-product-thumb ${className}`.trim()}
       loading="lazy"
       onError={() => setFailed(true)}

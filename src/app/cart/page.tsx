@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, Lock, PackageCheck, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useCart } from '@/components/ui/retail-client';
 import { CardPaymentSection } from '@/components/ui/card-payment';
 import { LoadingButton } from '@/components/ui/loading-button';
@@ -161,7 +162,7 @@ export default function CartView() {
             {items.map((item) => (
               <article key={item.variantId} className="cart-item">
                 <Link href={`/products/${item.slug}`} className="cart-item-image">
-                  <img src={item.image} alt={item.name} />
+                  <Image src={item.image} alt={item.name} width={100} height={100} />
                 </Link>
 
                 <div className="cart-item-info">

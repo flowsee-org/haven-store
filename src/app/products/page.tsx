@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowLeft, BadgeCheck, Filter, Grid, List, RotateCcw, Search, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { Catalog } from '@/components/ui/retail-client';
 import { getCatalogProducts, getCategories } from '@/lib/storefront';
@@ -123,7 +124,7 @@ export default async function ProductsPage({
         </div>
         {activeCategory && activeCategory.image && (
           <div className="catalog-hero-image" aria-hidden="true">
-            <img src={activeCategory.image} alt="" loading="lazy" />
+            <Image src={activeCategory.image} alt="" fill sizes="100%" />
           </div>
         )}
       </header>
