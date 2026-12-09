@@ -236,6 +236,9 @@ export function LoginForm() {
         )}
         {error && <div className="form-error">{error}</div>}
 
+        <Link href="/signup" className="auth-back">
+          حساب نداری؟ ثبت‌نام با ایمیل و رمز عبور
+        </Link>
         <Link href="/products" className="auth-back">
           بازگشت به فروشگاه
         </Link>
