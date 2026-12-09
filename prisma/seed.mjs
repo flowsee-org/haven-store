@@ -41,12 +41,13 @@ async function main() {
 
   for (const product of products) {
     const categorySlug = product.categorySlug ?? product.category;
+    const categoryId = categoryRecords.get(categorySlug);
     const record = await prisma.product.upsert({
       where: { slug: product.slug },
       update: {
         title: product.name,
         description: product.description,
-        category: { connect: { slug: categorySlug } },
+        categoryId,
         pattern: product.badge,
         basePrice: categoryPrices[product.category] ?? 590000,
         images: JSON.stringify([product.image, ...product.gallery]),
@@ -56,7 +57,7 @@ async function main() {
         title: product.name,
         slug: product.slug,
         description: product.description,
-        category: { connect: { slug: categorySlug } },
+        categoryId,
         pattern: product.badge,
         basePrice: categoryPrices[product.category] ?? 590000,
         images: JSON.stringify([product.image, ...product.gallery]),
