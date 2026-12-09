@@ -9,6 +9,7 @@ import { CardPaymentSection } from '@/components/ui/card-payment';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { addLocalOrder, markLocalOrderPaid } from '@/lib/client/orders';
 import { calculateOrderFinancials, formatToman } from '@/lib/iranian/currency';
+import { orderPayloadSchema } from '@/lib/validation/order';
 
 export default function CartView() {
   const { items, setQuantity, removeItem, clearCart } = useCart();
@@ -20,6 +21,7 @@ export default function CartView() {
   const [postalCode, setPostalCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [placedOrder, setPlacedOrder] = useState<string | null>(null);
   const [placedTotal, setPlacedTotal] = useState(0);
   const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'PENDING_PAYMENT' | 'PAYMENT_FAILED' | null>(null);
@@ -32,26 +34,63 @@ export default function CartView() {
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
 
+  const clearFieldError = (field: string) => {
+    setSubmitError('');
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setSubmitting(true);
     setSubmitError('');
+    setFieldErrors({});
+
+    const payload = {
+      customerName,
+      customerEmail,
+      customerPhone,
+      address: city.trim() ? `${city.trim()}، ${address.trim()}` : address,
+      postalCode,
+      items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+    };
+
+    const validation = orderPayloadSchema.safeParse(payload);
+    if (!validation.success) {
+      const errors: Record<string, string> = {};
+      let formError = '';
+      for (const issue of validation.error.issues) {
+        const field = String(issue.path[0] ?? 'form');
+        if (field === 'items') {
+          if (!formError) formError = issue.message;
+          continue;
+        }
+        if (!errors[field]) errors[field] = issue.message;
+      }
+      setFieldErrors(errors);
+      if (formError) setSubmitError(formError);
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          customerName,
-          customerEmail,
-          customerPhone,
-          address: city.trim() ? `${city.trim()}، ${address.trim()}` : address,
-          postalCode,
-          items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
-        }),
+        body: JSON.stringify(payload),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setSubmitError(body.error || 'ثبت سفارش ناموفق بود.');
+        const message = body.error || 'نتوانستیم سفارشت رو ثبت کنیم. دوباره تلاش کن؛ اگر ادامه پیدا کرد با ما تماس بگیر.';
+        if (body.field && body.field !== 'items') {
+          setFieldErrors({ [body.field]: message });
+        } else {
+          setSubmitError(message);
+        }
         return;
       }
       const order = body.order;
@@ -73,7 +112,7 @@ export default function CartView() {
       }
       clearCart();
     } catch {
-      setSubmitError('خطا در ارتباط با سرور.');
+      setSubmitError('نتوانستیم به سرور وصل شویم. دوباره تلاش کن.');
     } finally {
       setSubmitting(false);
     }
@@ -212,21 +251,41 @@ export default function CartView() {
                 <span>نام و نام خانوادگی</span>
                 <input
                   value={customerName}
-                  onChange={(event) => setCustomerName(event.target.value)}
+                  onChange={(event) => {
+                    setCustomerName(event.target.value);
+                    clearFieldError('customerName');
+                  }}
                   placeholder="مثل: سارا محمدی"
                   autoComplete="name"
+                  aria-invalid={Boolean(fieldErrors.customerName) || undefined}
+                  aria-describedby={fieldErrors.customerName ? 'customer-name-error' : undefined}
                   required
                 />
+                {fieldErrors.customerName && (
+                  <span id="customer-name-error" className="field-error" role="alert">
+                    {fieldErrors.customerName}
+                  </span>
+                )}
               </label>
               <label>
                 <span>پست الکترونیکی (برای دریافت فیش)</span>
                 <input
                   value={customerEmail}
-                  onChange={(event) => setCustomerEmail(event.target.value)}
+                  onChange={(event) => {
+                    setCustomerEmail(event.target.value);
+                    clearFieldError('customerEmail');
+                  }}
                   placeholder="مثل: sara@example.com"
                   autoComplete="email"
+                  aria-invalid={Boolean(fieldErrors.customerEmail) || undefined}
+                  aria-describedby={fieldErrors.customerEmail ? 'customer-email-error' : undefined}
                   required
                 />
+                {fieldErrors.customerEmail && (
+                  <span id="customer-email-error" className="field-error" role="alert">
+                    {fieldErrors.customerEmail}
+                  </span>
+                )}
               </label>
               <label>
                 <span>شماره موبایل</span>
@@ -234,11 +293,21 @@ export default function CartView() {
                   dir="ltr"
                   inputMode="tel"
                   value={customerPhone}
-                  onChange={(event) => setCustomerPhone(event.target.value)}
+                  onChange={(event) => {
+                    setCustomerPhone(event.target.value);
+                    clearFieldError('customerPhone');
+                  }}
                   placeholder="09121234567"
                   autoComplete="tel"
+                  aria-invalid={Boolean(fieldErrors.customerPhone) || undefined}
+                  aria-describedby={fieldErrors.customerPhone ? 'customer-phone-error' : undefined}
                   required
                 />
+                {fieldErrors.customerPhone && (
+                  <span id="customer-phone-error" className="field-error" role="alert">
+                    {fieldErrors.customerPhone}
+                  </span>
+                )}
               </label>
               <label className="full">
                 <span>استان و شهر</span>
@@ -254,12 +323,22 @@ export default function CartView() {
                 <span>آدرس کامل پستی</span>
                 <textarea
                   value={address}
-                  onChange={(event) => setAddress(event.target.value)}
+                  onChange={(event) => {
+                    setAddress(event.target.value);
+                    clearFieldError('address');
+                  }}
                   placeholder="خیابان، کوچه، پلاک و واحد"
                   autoComplete="street-address"
                   rows={3}
+                  aria-invalid={Boolean(fieldErrors.address) || undefined}
+                  aria-describedby={fieldErrors.address ? 'address-error' : undefined}
                   required
                 />
+                {fieldErrors.address && (
+                  <span id="address-error" className="field-error" role="alert">
+                    {fieldErrors.address}
+                  </span>
+                )}
               </label>
               <label>
                 <span>کد پستی</span>
@@ -267,15 +346,25 @@ export default function CartView() {
                   dir="ltr"
                   inputMode="numeric"
                   value={postalCode}
-                  onChange={(event) => setPostalCode(event.target.value)}
+                  onChange={(event) => {
+                    setPostalCode(event.target.value);
+                    clearFieldError('postalCode');
+                  }}
                   placeholder="۱۲۳۴۵۶۷۸۹۰"
                   autoComplete="postal-code"
+                  aria-invalid={Boolean(fieldErrors.postalCode) || undefined}
+                  aria-describedby={fieldErrors.postalCode ? 'postal-code-error' : undefined}
                   required
                 />
+                {fieldErrors.postalCode && (
+                  <span id="postal-code-error" className="field-error" role="alert">
+                    {fieldErrors.postalCode}
+                  </span>
+                )}
               </label>
             </div>
 
-            {submitError && <div className="form-error">{submitError}</div>}
+            {submitError && <div className="form-error" role="alert">{submitError}</div>}
           </form>
         </div>
 

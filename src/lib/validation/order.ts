@@ -2,44 +2,49 @@ import { z } from 'zod';
 import { normalizeIranianMobile } from '../iranian/phone-number.ts';
 
 export const orderItemSchema = z.object({
-  variantId: z.string().trim().min(1, 'شناسه تنوع محصول الزامی است.'),
+  variantId: z.string().trim().min(1, 'محصولی رو برای سفارش انتخاب کن.'),
   quantity: z
-    .number({ invalid_type_error: 'تعداد باید عدد صحیح مثبت باشد.' })
-    .int('تعداد باید عدد صحیح باشد.')
-    .min(1, 'تعداد باید حداقل ۱ باشد.')
-    .max(100, 'حداکثر تعداد مجاز در هر ردیف ۱۰۰ عدد است.'),
+    .number({ invalid_type_error: 'تعداد رو درست وارد کن (بین ۱ تا ۱۰۰).' })
+    .int('تعداد رو درست وارد کن (بین ۱ تا ۱۰۰).')
+    .min(1, 'تعداد رو درست وارد کن (بین ۱ تا ۱۰۰).')
+    .max(100, 'تعداد رو درست وارد کن (بین ۱ تا ۱۰۰).'),
 });
 
 export const orderPayloadSchema = z.object({
   customerName: z
     .string()
     .trim()
-    .min(2, 'نام خریدار باید حداقل ۲ کاراکتر باشد.')
-    .max(120),
+    .min(2, 'نام و نام خانوادگیت رو وارد کن.')
+    .max(120, 'نام و نام خانوادگیت رو کوتاه‌تر وارد کن (حداکثر ۱۲۰ کاراکتر).'),
   customerEmail: z
     .string()
     .trim()
-    .email('پست الکترونیکی معتبر نیست.')
-    .max(200)
+    .email('پست الکترونیکی رو چک کن (مثل: sara@example.com).')
+    .max(200, 'پست الکترونیکی رو کوتاه‌تر وارد کن (حداکثر ۲۰۰ کاراکتر).')
     .optional()
     .default(''),
   customerPhone: z
     .string()
     .trim()
     .refine((value) => normalizeIranianMobile(value) !== null, {
-      message: 'شماره موبایل معتبر نیست.',
+      message: 'شماره موبایلت رو چک کن (مثل: 09121234567).',
     })
     .transform((value) => normalizeIranianMobile(value)!.national),
   address: z
     .string()
     .trim()
-    .min(5, 'آدرس باید حداقل ۵ کاراکتر باشد.')
-    .max(500),
-  postalCode: z.string().trim().max(20).optional().default(''),
+    .min(5, 'آدرس رو کامل وارد کن (حداقل ۵ کاراکتر).')
+    .max(500, 'آدرس رو کوتاه‌تر وارد کن (حداکثر ۵۰۰ کاراکتر).'),
+  postalCode: z
+    .string()
+    .trim()
+    .max(20, 'کد پستی حداکثر ۲۰ کاراکتر است.')
+    .optional()
+    .default(''),
   items: z
     .array(orderItemSchema)
-    .min(1, 'سبد خرید نمی‌تواند خالی باشد.')
-    .max(50),
+    .min(1, 'سبد خریدت خالیه. قبل از ثبت سفارش، محصولی اضافه کن.')
+    .max(50, 'حداکثر ۵۰ قلم کالا در یک سفارش مجاز است.'),
 });
 
 export type OrderPayload = z.infer<typeof orderPayloadSchema>;

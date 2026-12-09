@@ -28,7 +28,7 @@ export const dynamic = 'force-dynamic';
 const smsWebhookSchema = z.object({
   from: z.string().optional(),
   to: z.string().optional(),
-  text: z.string().min(1, 'متن پیامک الزامی است.'),
+  text: z.string().min(1, 'متن پیامک رو وارد کن.'),
   receivedAt: z.string().optional(),
   messageId: z.string().optional(),
 });
@@ -181,13 +181,13 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'بدنه درخواست JSON معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'درخواستت کامل نبود. دوباره تلاش کن.' }, { status: 400 });
   }
 
   const parsed = smsWebhookSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'فرمت وب‌هوک نامعتبر است.' },
+      { error: 'داده‌های وب‌هوک قابل خواندن نبود. دوباره تلاش کن.' },
       { status: 422 }
     );
   }
@@ -215,7 +215,7 @@ export async function POST(req: NextRequest) {
         verified: true,
         orderNumber: result.orderNumber,
         matchedBy: result.matchedBy,
-        message: 'پرداخت به صورت خودکار از طریق پیامک تایید شد.',
+        message: 'پرداخت به‌صورت خودکار از طریق پیامک تایید شد.',
       });
     }
 
@@ -223,12 +223,12 @@ export async function POST(req: NextRequest) {
       ok: true,
       verified: false,
       matchedBy: result.matchedBy,
-      message: 'هیچ سفارش تعـلیقی با این اطلاعات پیدا نشد.',
+      message: 'هیچ سفارش در انتظار پرداخت با این اطلاعات پیدا نشد. شماره سفارش رو چک کن.',
     });
   } catch (error) {
     console.error('SMS webhook auto-verification failed:', error);
     return NextResponse.json(
-      { error: 'خطا در پردازش وب‌هوک پیامک.' },
+      { error: 'پردازش پیامک ناموفق بود. دوباره تلاش کن.' },
       { status: 500 }
     );
   }

@@ -31,7 +31,7 @@ function loadMerchantCards(): MerchantCard[] {
     if (pan) {
       cards.push({
         pan: pan.replace(/[\s-]/g, ''),
-        bankName: bank || 'بانک comercیانت',
+        bankName: bank || 'بانک تجارت',
         bin,
       });
     }
@@ -41,7 +41,7 @@ function loadMerchantCards(): MerchantCard[] {
   if (cards.length === 0 && process.env.MERCHANT_CARD_PAN) {
     cards.push({
       pan: process.env.MERCHANT_CARD_PAN.replace(/[\s-]/g, ''),
-      bankName: 'بانک comercیانت',
+      bankName: 'بانک تجارت',
     });
   }
 
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'بدنه درخواست JSON معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'درخواستت کامل نبود. دوباره تلاش کن.' }, { status: 400 });
   }
 
   const { orderNumber, cardNumber, cardHolder } = (body ?? {}) as {
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
 
   if (!orderNumber || !cardNumber) {
     return NextResponse.json(
-      { error: 'شماره سفارش یا شماره کارت مفقود است.' },
+      { error: 'شماره سفارش و شماره کارت رو وارد کن.' },
       { status: 400 }
     );
   }
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
   if (!paymentResult.valid) {
     return NextResponse.json(
       {
-        error: paymentResult.error ?? 'پرداخت با کارت به کارت ناموفق بود.',
+        error: paymentResult.error ?? 'پرداختت تکمیل نشد. شماره کارتت رو چک کن و دوباره تلاش کن.',
         code: 'INVALID_CARD',
       },
       { status: 422 }
@@ -138,12 +138,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (!order) {
-      return NextResponse.json({ error: 'سفارش یافت نشد.' }, { status: 404 });
+      return NextResponse.json({ error: 'سفارشی با این شماره پیدا نکردیم. شماره سفارش رو چک کن.' }, { status: 404 });
     }
 
     if (order.status !== 'PENDING_PAYMENT') {
       return NextResponse.json(
-        { error: 'سفارشی که در این مرحله قابل پرداخت نیست.' },
+        { error: 'این سفارش در حال حاضر قابل پرداخت نیست. وضعیت سفارشت رو ببین.' },
         { status: 409 }
       );
     }
@@ -202,13 +202,12 @@ export async function POST(req: NextRequest) {
         ...(isSimulation
           ? {}
           : {
-              instruction:
-                'مبلغ ذکر شده را به شماره کارت comerciانت انتقال دهید و فیش پرداخت را آپلود کنید.',
+              instruction: `مبلغ ذکر شده رو به شماره کارت ${merchantBankName ?? 'بانک تجارت'} واریز کن و فیش پرداخت رو آپلود کن.`,
             }),
       },
     });
   } catch (error) {
     console.error('Card-to-card payment failed:', error);
-    return NextResponse.json({ error: 'خطا در پرداخت با کارت به کارت.' }, { status: 500 });
+    return NextResponse.json({ error: 'پرداختت تکمیل نشد. شماره کارتت رو چک کن و دوباره تلاش کن.' }, { status: 500 });
   }
 }

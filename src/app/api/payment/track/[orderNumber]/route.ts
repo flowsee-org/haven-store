@@ -18,12 +18,12 @@ export async function GET(
   const { orderNumber } = await context.params;
 
   if (!orderNumber || !orderNumber.trim()) {
-    return NextResponse.json({ error: 'شماره سفارش نامعتبر است.' }, { status: 400 });
+    return NextResponse.json({ error: 'شماره سفارش رو وارد کن.' }, { status: 400 });
   }
 
   try {
     if (!isDatabaseConfigured()) {
-      return NextResponse.json({ error: 'سفارش یافت نشد.' }, { status: 404 });
+      return NextResponse.json({ error: 'سفارشی با این شماره پیدا نکردیم. شماره سفارش رو چک کن.' }, { status: 404 });
     }
 
     const order = await prisma.order.findUnique({
@@ -58,7 +58,7 @@ export async function GET(
     });
 
     if (!order) {
-      return NextResponse.json({ error: 'سفارش یافت نشد.' }, { status: 404 });
+      return NextResponse.json({ error: 'سفارشی با این شماره پیدا نکردیم. شماره سفارش رو چک کن.' }, { status: 404 });
     }
 
     const isPaid = order.status === 'PAID';
@@ -90,6 +90,6 @@ export async function GET(
     });
   } catch (error) {
     console.error('Payment tracking failed:', error);
-    return NextResponse.json({ error: 'خطا در پیگیری پرداخت.' }, { status: 500 });
+    return NextResponse.json({ error: 'نتوانستیم وضعیت پرداختت رو بگیریم. دوباره تلاش کن.' }, { status: 500 });
   }
 }

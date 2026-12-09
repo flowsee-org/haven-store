@@ -27,11 +27,11 @@ export function processCardPayment(input: {
   const cardHolder = (input.cardHolder ?? '').trim();
 
   if (cardHolder.length < 2) {
-    return { valid: false, error: 'نام گیرنده کارت الزامی است.' };
+    return { valid: false, error: 'نام روی کارتت رو وارد کن.' };
   }
 
   if (!isValidShetabCard(cardNumber)) {
-    return { valid: false, error: 'شماره کارت وارد شده معتبر نیست.' };
+    return { valid: false, error: 'شماره کارتت رو چک کن (۱۶ رقم).' };
   }
 
   const bank = getShetabBankInfo(cardNumber);

@@ -34,7 +34,7 @@ export default async function PaymentTrackingPage({
   const canUploadReceipt = !isPaid && !isExpired && order.paymentMethod === 'CARD_TO_CARD';
 
   const maskedCard = order.merchantCardPan;
-  const bankName = order.merchantBankName || 'بانک comercیانت';
+  const bankName = order.merchantBankName || 'بانک تجارت';
 
   return (
     <main className="section-shell page-shell" style={{ maxWidth: '600px', margin: '0 auto' }}>
@@ -64,7 +64,7 @@ export default async function PaymentTrackingPage({
               پیگیری سفارش {order.orderNumber}
             </h1>
             <p style={{ margin: '0.25rem 0 0 0', color: 'var(--muted, #777b85)', fontSize: '14px' }}>
-              {isPaid ? 'پرداخت تایید شده' : isExpired ? 'مهلت پرداخت به پایان رسیده' : 'در انتظار تایید'}
+              {isPaid ? 'پرداخت تایید شد' : isExpired ? 'مهلت پرداخت به پایان رسیده' : 'در انتظار تایید'}
             </p>
           </div>
         </div>
@@ -73,7 +73,19 @@ export default async function PaymentTrackingPage({
           <div style={{ padding: '1rem', borderRadius: '10px', background: 'var(--surface-muted, #f7f5f2)', border: '1px solid var(--line, #e5e7eb)' }}>
             <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: 'var(--muted, #777b85)' }}>وضعیت سفارش</p>
             <span style={{ fontWeight: 600, fontSize: '15px', color: isPaid ? '#15803d' : isExpired ? '#b91c1c' : '#a16207' }}>
-              {isPaid ? '✅ پرداخت‌شده و در حال آماده‌سازی' : isExpired ? '⏳ منقضی شده' : '⏳ در انتظار تایید پرداخت'}
+              {isPaid ? (
+                <>
+                  <span aria-hidden="true">✅</span> پرداخت‌شده و در حال آماده‌سازی
+                </>
+              ) : isExpired ? (
+                <>
+                  <span aria-hidden="true">⏳</span> مهلت پرداخت به پایان رسیده
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true">⏳</span> در انتظار تایید پرداخت
+                </>
+              )}
             </span>
           </div>
 
@@ -94,6 +106,7 @@ export default async function PaymentTrackingPage({
                   onClick={() => navigator.clipboard.writeText(order.paymentReference)}
                   style={{ background: 'none', border: '1px solid var(--line, #e5e7eb)', borderRadius: '6px', padding: '0.4rem', cursor: 'pointer', color: 'var(--muted, #777b85)' }}
                   title="کپی شماره مرجع"
+                  aria-label="کپی شماره مرجع"
                 >
                   <Copy size={14} />
                 </button>
@@ -119,6 +132,7 @@ export default async function PaymentTrackingPage({
                   onClick={() => navigator.clipboard.writeText(maskedCard.replace(/\D/g, ''))}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#991b1b' }}
                   title="کپی شماره کارت"
+                  aria-label="کپی شماره کارت"
                 >
                   <Copy size={14} />
                 </button>
@@ -150,7 +164,7 @@ export default async function PaymentTrackingPage({
               آپلود فیش پرداخت
             </h2>
             <p style={{ fontSize: '13px', color: 'var(--muted, #777b85)', marginBottom: '0.75rem' }}>
-              بعد از واریز مبلغ، لینک فیش و شماره پیگیری بانکی را آپلود کنید تا سفارش تایید شود.
+              بعد از واریز مبلغ، لینک فیش و شماره پیگیری بانکی رو آپلود کن تا سفارشت تایید بشه.
             </p>
             <ReceiptUpload
               orderNumber={order.orderNumber}
@@ -169,7 +183,7 @@ export default async function PaymentTrackingPage({
           <section style={{ marginBottom: '1.5rem', padding: '1rem', borderRadius: '10px', background: '#fffbeb', border: '1px solid #fcd34d' }}>
             <p style={{ margin: 0, fontSize: '13px', color: '#a16207' }}>
               <Upload size={14} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
-              فیش پرداخت آپلود شده است. در انتظار بررسی توسط ادمین.
+              فیش پرداختت آپلود شد و در انتظار بررسی تیم هاونه.
               {order.receiptReference && (
                 <span style={{ marginLeft: '0.5rem', fontSize: '12px', color: '#713f12' }}>
                   (مرجع بانک: {order.receiptReference})
@@ -183,13 +197,13 @@ export default async function PaymentTrackingPage({
         {isPaid && (
           <section style={{ padding: '1.5rem', borderRadius: '16px', background: '#f0fdf4', border: '1px solid #bbf7d0', textAlign: 'center' }}>
             <CheckCircle2 size={40} style={{ color: '#16a34a', marginBottom: '1rem' }} />
-            <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '20px', color: '#15803d' }}>پرداخت تایید شد ✅</h2>
+            <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '20px', color: '#15803d' }}>پرداخت تایید شد</h2>
             <p style={{ margin: '0 0 1rem 0', color: '#15803d', fontSize: '14px' }}>
-              سفارش شما با موفقیت پرداخت شد و در حال پردازش است.
+              سفارشت با موفقیت پرداخت شد و در حال پردازشه.
             </p>
             {order.paidAt && (
               <p style={{ margin: 0, fontSize: '12px', color: '#15803d' }}>
-                تایید شده در:{' '}
+                زمان تایید:{' '}
                 {new Date(order.paidAt).toLocaleString('fa-IR', {
                   timeZone: 'Asia/Tehran',
                   year: 'numeric',
@@ -209,7 +223,7 @@ export default async function PaymentTrackingPage({
             <AlertCircle size={40} style={{ color: '#b91c1c', marginBottom: '1rem' }} />
             <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '20px', color: '#b91c1c' }}>مهلت پرداخت به پایان رسیده</h2>
             <p style={{ margin: '0 0 1rem 0', color: '#b91c1c', fontSize: '14px' }}>
-              مهلت پرداخت این سفارش منقضی شده است. برای خرید دوباره، لطفاً سفارش جدیدی ثبت کنید.
+              مهلت پرداخت به پایان رسیده. برای خرید دوباره، سفارش جدیدی ثبت کن.
             </p>
             <Link
               href="/products"

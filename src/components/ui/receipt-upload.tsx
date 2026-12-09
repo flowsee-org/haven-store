@@ -32,7 +32,7 @@ export function ReceiptUpload({
     setError('');
 
     if (!receiptUrl || !receiptReference) {
-      setError('لطفاً لینک فیش و شماره پیگیری را وارد کنید.');
+      setError('لینک فیش و شماره پیگیری رو وارد کن.');
       setSubmitting(false);
       return;
     }
@@ -45,14 +45,14 @@ export function ReceiptUpload({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.error || 'آپلود فیش ناموفق بود.');
+        setError(body.error || 'فیش پرداختت آپلود نشد. دوباره تلاش کن.');
         setSubmitting(false);
         return;
       }
       setUploaded(true);
       onUploaded?.();
     } catch {
-      setError('خطا در ارتباط با سرور.');
+      setError('نتوانستیم به سرور وصل شویم. دوباره تلاش کن.');
       setSubmitting(false);
     } finally {
       if (!uploaded) setSubmitting(false);
@@ -72,11 +72,11 @@ export function ReceiptUpload({
 
   if (uploaded) {
     return (
-      <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--ink, #1f2430)' }}>
-        <CheckCircle2 size={32} style={{ color: '#16a34a', marginBottom: '0.5rem' }} />
+      <div role="status" style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--ink, #1f2430)' }}>
+        <CheckCircle2 size={32} aria-hidden="true" style={{ color: '#16a34a', marginBottom: '0.5rem' }} />
         <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '18px' }}>فیش پرداخت آپلود شد</h2>
         <p style={{ margin: 0, fontSize: '14px', color: 'var(--muted, #777b85)' }}>
-          فیش شما دریافت شد و پس از بررسی توسط ادمین، سفارش تایید می‌شود.
+          فیشت دریافت شد و بعد از بررسی تیم هاون، سفارشت تایید می‌شه.
         </p>
       </div>
     );
@@ -112,7 +112,7 @@ export function ReceiptUpload({
         <div>
           <h2 style={{ margin: 0, fontSize: '16px' }}>آپلود فیش پرداخت</h2>
           <p style={{ margin: 0, fontSize: '11px', color: 'var(--muted, #777b85)' }}>
-            بعد از واریز، لینک فیش و شماره پیگیری بانکی را اینجا آپلود کنید.
+            بعد از واریز، لینک فیش و شماره پیگیری بانکی رو اینجا آپلود کن.
           </p>
         </div>
       </div>
@@ -127,7 +127,7 @@ export function ReceiptUpload({
       {merchantCardPan && (
         <div style={{ padding: '0.9rem 1rem', borderRadius: '10px', background: '#fef3f4', border: '1px solid #fecaca' }}>
           <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: '#991b1b', fontWeight: 'bold' }}>
-            شماره کارت مقصد (مقصد واریز)
+            شماره کارت مقصد
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'monospace', fontSize: '15px', color: '#991b1b' }}>
             <span style={{ letterSpacing: '0.05em' }}>{merchantCardPan}</span>
@@ -136,6 +136,7 @@ export function ReceiptUpload({
               onClick={() => navigator.clipboard.writeText(merchantCardPan.replace(/\D/g, ''))}
               style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
               title="کپی شماره کارت"
+              aria-label="کپی شماره کارت"
             >
               <CopyIcon size={14} />
             </button>
@@ -203,8 +204,8 @@ export function ReceiptUpload({
         </div>
 
         {error && (
-          <div style={{ margin: 0, fontSize: '12px', color: '#b91c1c', background: '#fef2f2', padding: '0.6rem', borderRadius: '6px' }}>
-            <AlertCircle size={14} style={{ verticalAlign: 'middle', marginRight: '6px' }} />
+          <div role="alert" style={{ margin: 0, fontSize: '12px', color: '#b91c1c', background: '#fef2f2', padding: '0.6rem', borderRadius: '6px' }}>
+            <AlertCircle size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }} />
             {error}
           </div>
         )}

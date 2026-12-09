@@ -17,13 +17,17 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'بدنه درخواست JSON معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'درخواستت کامل نبود. دوباره تلاش کن.' }, { status: 400 });
   }
 
   const parsed = orderPayloadSchema.safeParse(body);
   if (!parsed.success) {
+    const issue = parsed.error.issues[0];
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'اطلاعات سفارش نامعتبر است.' },
+      {
+        error: issue?.message ?? 'اطلاعاتی رو که وارد کردی چک کن و دوباره تلاش کن.',
+        field: typeof issue?.path[0] === 'string' ? issue.path[0] : undefined,
+      },
       { status: 400 }
     );
   }
@@ -54,12 +58,14 @@ export async function POST(req: NextRequest) {
         });
 
         if (!variant || !variant.product.isActive) {
-          throw new OrderValidationError('تنوع محصول انتخاب‌شده موجود یا فعال نیست.');
+          console.error('Order rejected: variant missing or inactive', item.variantId);
+          throw new OrderValidationError('این محصول دیگه در دسترس نیست. اون رو از سبد خریدت حذف کن و دوباره سفارش بده.');
         }
 
         const unitPrice = variant.product.basePrice + variant.priceDiff;
         if (unitPrice <= 0) {
-          throw new OrderValidationError('قیمت محصول نامعتبر است.');
+          console.error('Order rejected: invalid product price', item.variantId);
+          throw new OrderValidationError('نتوانستیم سفارشت رو ثبت کنیم. دوباره تلاش کن؛ اگر ادامه پیدا کرد با ما تماس بگیر.');
         }
 
         const updated = await tx.productVariant.updateMany({
@@ -74,7 +80,7 @@ export async function POST(req: NextRequest) {
 
         if (updated.count !== 1) {
           throw new OrderConflictError(
-            `موجودی محصول «${variant.product.title}» (${variant.colorName} - سایز ${variant.size}) کافی نیست.`
+            `موجودی «${variant.product.title}» (${variant.colorName} - سایز ${variant.size}) کافی نیست. تعداد کمتری انتخاب کن و دوباره تلاش کن.`
           );
         }
 
@@ -141,7 +147,7 @@ export async function POST(req: NextRequest) {
     }
     console.error('Order creation failed:', error);
     return NextResponse.json(
-      { error: 'خطا در ثبت سفارش. لطفاً دوباره تلاش کنید.' },
+      { error: 'نتوانستیم سفارشت رو ثبت کنیم. دوباره تلاش کن؛ اگر ادامه پیدا کرد با ما تماس بگیر.' },
       { status: 500 }
     );
   }

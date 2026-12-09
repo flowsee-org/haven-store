@@ -5,9 +5,9 @@ import { z } from 'zod';
 export const dynamic = 'force-dynamic';
 
 const receiptUploadSchema = z.object({
-  orderNumber: z.string().min(1, 'شماره سفارش الزامی است.'),
-  receiptUrl: z.string().url('لینک فیش معتبر نیست.'),
-  receiptReference: z.string().min(1, 'شماره پیگیری مرجع از بانک الزامی است.'),
+  orderNumber: z.string().min(1, 'شماره سفارش رو وارد کن.'),
+  receiptUrl: z.string().url('لینک فیش پرداخت رو چک کن.'),
+  receiptReference: z.string().min(1, 'شماره پیگیری بانکی رو وارد کن.'),
 });
 
 /**
@@ -26,13 +26,13 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'بدنه درخواست JSON معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'درخواستت کامل نبود. دوباره تلاش کن.' }, { status: 400 });
   }
 
   const parsed = receiptUploadSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'اطلاعات فیش نامعتبر است.' },
+      { error: parsed.error.issues[0]?.message ?? 'اطلاعاتی رو که وارد کردی چک کن و دوباره تلاش کن.' },
       { status: 422 }
     );
   }
@@ -45,19 +45,19 @@ export async function POST(req: NextRequest) {
     });
 
     if (!order) {
-      return NextResponse.json({ error: 'سفارش یافت نشد.' }, { status: 404 });
+      return NextResponse.json({ error: 'سفارشی با این شماره پیدا نکردیم. شماره سفارش رو چک کن.' }, { status: 404 });
     }
 
     if (order.paymentMethod !== 'CARD_TO_CARD') {
       return NextResponse.json(
-        { error: 'این سفارش با روش کارت به کارت پرداخت نشده است.' },
+        { error: 'این سفارش با کارت به کارت پرداخت نشده. وضعیت سفارشت رو چک کن.' },
         { status: 409 }
       );
     }
 
     if (order.status === 'PAID' || order.status === 'PROCESSING') {
       return NextResponse.json(
-        { error: 'این سفارش قبلاً تایید شده است.' },
+        { error: 'پرداخت این سفارش قبلاً تایید شد.' },
         { status: 409 }
       );
     }
@@ -82,10 +82,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       order: updated,
-      message: 'فیش پرداخت با موفقیت آپلود شد. پس از بررسی توسط ادمین، سفارش تایید می‌شود.',
+      message: 'فیش پرداخت با موفقیت آپلود شد. پس از بررسی توسط تیم هاون، سفارش تایید می‌شود.',
     });
   } catch (error) {
     console.error('Receipt upload failed:', error);
-    return NextResponse.json({ error: 'خطا در آپلود فیش پرداخت.' }, { status: 500 });
+    return NextResponse.json({ error: 'فیش پرداختت آپلود نشد. دوباره تلاش کن.' }, { status: 500 });
   }
 }

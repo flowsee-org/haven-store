@@ -543,6 +543,8 @@ p { margin: 0; color: var(--text); }
 .form-grid textarea { min-height: 90px; }
 .form-grid input:focus, .form-grid textarea:focus, .account-form input:focus, .auth-form input:focus { border-color: var(--accent); box-shadow: var(--shadow-focus); }
 .form-error { padding: 11px 14px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--accent-strong); font-size: 12px; line-height: 1.8; }
+.form-grid label > span.field-error { color: var(--accent-strong); font-size: 11px; font-weight: 500; line-height: 1.6; }
+.form-grid input[aria-invalid='true'], .form-grid textarea[aria-invalid='true'] { border-color: var(--accent); }
 
 .order-summary { position: sticky; top: calc(var(--header-height) + 24px); padding: 26px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface-muted); }
 .order-summary h2 { margin: 0 0 20px; font-size: 18px; }

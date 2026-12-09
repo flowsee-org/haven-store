@@ -29,6 +29,7 @@ export function CardPaymentSection({
   // Payment response fields from the API
   const [paymentReference, setPaymentReference] = useState<string | null>(null);
   const [merchantCardPan, setMerchantCardPan] = useState<string | null>(null);
+  const [merchantBankName, setMerchantBankName] = useState<string | null>(null);
   const [paymentExpiredAt, setPaymentExpiredAt] = useState<string | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'PENDING_PAYMENT' | null>(null);
 
@@ -47,19 +48,20 @@ export function CardPaymentSection({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.error || 'پرداخت با کارت به کارت ناموفق بود.');
+        setError(body.error || 'پرداختت تکمیل نشد. شماره کارتت رو چک کن و دوباره تلاش کن.');
         return;
       }
       setBankName(body.payment?.bankName ?? null);
       setPaymentReference(body.payment?.paymentReference ?? null);
       setMerchantCardPan(body.payment?.merchantCardPan ?? null);
+      setMerchantBankName(body.payment?.merchantBankName ?? null);
       setPaymentExpiredAt(body.payment?.paymentExpiredAt ?? null);
       setPaymentStatus(
         body.payment?.status === 'PAID' ? 'PAID' : 'PENDING_PAYMENT'
       );
       onStatusChange(body.payment?.status === 'PAID' ? 'PAID' : 'PENDING_PAYMENT');
     } catch {
-      setError('خطا در ارتباط با سرور.');
+      setError('نتوانستیم به سرور وصل شویم. دوباره تلاش کن.');
     } finally {
       setSubmitting(false);
     }
@@ -99,7 +101,7 @@ export function CardPaymentSection({
         <div>
           <h2 style={{ margin: 0, fontSize: '16px' }}>پرداخت اینترنتی · کارت به کارت</h2>
           <p style={{ margin: 0, fontSize: '11px', color: 'var(--muted, #777b85)' }}>
-            روش پرداخت بانکی شما
+            روش پرداخت بانکی
           </p>
         </div>
       </div>
@@ -110,12 +112,15 @@ export function CardPaymentSection({
       </div>
 
       {paymentStatus === 'PAID' && (
-        <div style={{ padding: '0.9rem 1rem', borderRadius: '10px', background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+        <div
+          role="status"
+          style={{ padding: '0.9rem 1rem', borderRadius: '10px', background: '#f0fdf4', border: '1px solid #bbf7d0' }}
+        >
           <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: '#15803d', fontWeight: 'bold' }}>
-            ✅ پرداخت تایید شد
+            پرداخت تایید شد
           </p>
           <p style={{ margin: 0, fontSize: '13px', color: '#15803d' }}>
-            سفارش شما با موفقیت پرداخت شد و در حال پردازش است.
+            سفارشت با موفقیت پرداخت شد و در حال پردازشه.
           </p>
         </div>
       )}
@@ -148,7 +153,11 @@ export function CardPaymentSection({
             <input id="card-holder" autoComplete="cc-name" value={cardHolder} onChange={(e) => setCardHolder(e.target.value)} placeholder="نام خانوادگی و نام کوچک" required style={inputStyle} />
           </div>
 
-          {error && <div className="admin-gate-error" style={{ margin: 0 }}>{error}</div>}
+          {error && (
+            <div className="form-error" role="alert" style={{ margin: 0 }}>
+              {error}
+            </div>
+          )}
 
           <LoadingButton
             fullWidth
@@ -161,7 +170,7 @@ export function CardPaymentSection({
             {`پرداخت ${amountLabel} با کارت به کارت`}
           </LoadingButton>
           <p style={{ margin: 0, fontSize: '10px', color: 'var(--muted, #777b85)', textAlign: 'center' }}>
-            پرداخت از طریق شبکه کارت به کارت بانکی (Shetab) انجام می‌شود؛ اطلاعات کارت رمزنگاری و ارسال می‌شود.
+            پرداخت از طریق شبکه کارت به کارت بانکی (شتاب) انجام می‌شود؛ اطلاعات کارت رمزنگاری و ارسال می‌شود.
           </p>
         </form>
       )}
@@ -171,7 +180,7 @@ export function CardPaymentSection({
           {merchantCardPan && (
             <div style={{ padding: '0.9rem 1rem', borderRadius: '10px', background: '#fef3f4', border: '1px solid #fecaca' }}>
               <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: '#991b1b', fontWeight: 'bold' }}>
-                💳 شماره کارت comerciانت (مقصد واریز)
+                <span aria-hidden="true">💳</span> شماره کارت {merchantBankName ?? 'بانک تجارت'} (مقصد واریز)
               </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'monospace', fontSize: '15px', color: '#991b1b' }}>
                 <span style={{ letterSpacing: '0.05em' }}>{merchantCardPan}</span>
@@ -180,6 +189,7 @@ export function CardPaymentSection({
                   onClick={() => navigator.clipboard.writeText(merchantCardPan.replace(/\D/g, ''))}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
                   title="کپی شماره کارت"
+                  aria-label="کپی شماره کارت"
                 >
                   <CopyIcon size={14} />
                 </button>
@@ -190,7 +200,7 @@ export function CardPaymentSection({
           {paymentReference && (
             <div style={{ padding: '0.9rem 1rem', borderRadius: '10px', background: '#fffbeb', border: '1px solid #fcd34d' }}>
               <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: '#a16207', fontWeight: 'bold' }}>
-                🧾 شماره مرجع پرداخت
+                <span aria-hidden="true">🧾</span> شماره مرجع پرداخت
               </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'monospace', fontSize: '15px', color: '#a16207' }}>
                 <span style={{ letterSpacing: '0.05em' }}>{paymentReference}</span>
@@ -199,6 +209,7 @@ export function CardPaymentSection({
                   onClick={() => navigator.clipboard.writeText(paymentReference)}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
                   title="کپی شماره مرجع"
+                  aria-label="کپی شماره مرجع"
                 >
                   <CopyIcon size={14} />
                 </button>
