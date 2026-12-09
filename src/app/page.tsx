@@ -9,7 +9,7 @@ export const revalidate = 60; // ISR: regenerate every 60 seconds
 
 export const metadata: Metadata = {
   description:
-    'شلوارهای راحتی، تیشرت و بلوز زنانه؛ مجموعه روزمره هاون با عکس‌های واقعی محصولات.',
+    'شلوارهای راحت، تی‌شرت و بلوز زنانه؛ مجموعه روزمره هاون با عکس‌های واقعی محصولات.',
 };
 
 const benefits = [
@@ -31,13 +31,13 @@ export default async function HomePage() {
         <div className="hero-copy">
           <span className="eyebrow"><Sparkles size={14} /> کالکشن روزمره هاون</span>
           <h1 className="font-rokh">حال خوب، از همین سادگی‌ها.</h1>
-          <p>راه‌راه‌های ملایم و چهارخانه‌های دوست‌داشتنی؛ لباس‌هایی که راحتی‌شان را هر روز حس می‌کنی.</p>
+          <p>شلوارهای راحت، تیشرت‌های ساده و بلوزهای سبک؛ با راه‌راه‌ها و چهارخانه‌های دوست‌داشتنی.</p>
           <div className="hero-actions">
             <Link href="/products?category=شلوار" className="primary-button">
-              خرید کالکشن شلوار
+              دیدن کالکشن شلوار
               <ArrowLeft size={17} />
             </Link>
-            <Link href="/products" className="ghost-button">دیدن همه محصولات</Link>
+            <Link href="/products" className="ghost-button">همه محصولات</Link>
           </div>
           <ul className="hero-benefits">
             {benefits.map(({ icon: Icon, title, text }) => (
@@ -59,7 +59,7 @@ export default async function HomePage() {
           <div className="hero-floating-card">
             <span>پیشنهاد این هفته</span>
             <strong>شلوار راه‌راه صورتی</strong>
-            <Link href="/products/pink-stripe-pants">دیدن محصول <ArrowLeft size={14} /></Link>
+            <Link href="/products/pink-stripe-pants" aria-label="دیدن محصول شلوار راه‌راه صورتی">دیدن محصول <ArrowLeft size={14} /></Link>
           </div>
           <span className="hero-sticker">نرم و روشن<br />مثل یک صبح آرام</span>
         </div>
@@ -93,9 +93,9 @@ export default async function HomePage() {
           <div>
             <span className="eyebrow">انتخاب‌های هاون</span>
             <h2>رنگ تازه به روزمره‌ات بده</h2>
-            <p>محبوب‌ترین‌های این هفته، با قیمت و موجودی به‌روز.</p>
+            <p>چند مدل دوست‌داشتنی برای همین هفته، با قیمت و موجودی به‌روز.</p>
           </div>
-          <Link href="/products">مشاهده همه <ArrowLeft size={15} /></Link>
+          <Link href="/products">دیدن همه محصولات <ArrowLeft size={15} /></Link>
         </div>
         <div className="product-grid">
           {featured.map((product) => (
@@ -106,11 +106,11 @@ export default async function HomePage() {
 
       <section className="section-shell promo-banner">
         <div className="promo-copy">
-          <span className="eyebrow">CHECKS, PLEASE</span>
+          <span className="eyebrow">طرح چهارخانه</span>
           <h2 className="font-rokh">چهارخانه، همیشه دوست‌داشتنی.</h2>
-          <p>طرحی که با هر بالاپوش ساده‌ای جفت می‌شود؛ برای روزهای تکراری هم تازگی دارد.</p>
+          <p>با هر بالاپوش ساده‌ای ست می‌شود؛ برای روزهای معمولی هم تازگی دارد.</p>
           <Link href="/products?pattern=چهارخانه" className="light-button">
-            کشف مدل‌ها
+            دیدن مدل‌های چهارخانه
             <ArrowLeft size={16} />
           </Link>
         </div>
@@ -123,11 +123,11 @@ export default async function HomePage() {
         <section className="section-shell product-section">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">MIX &amp; MATCH</span>
+              <span className="eyebrow">ست‌های هماهنگ</span>
               <h2>کنار هم، قشنگ‌ترند</h2>
-              <p>چند تکه ساده که با هم یک استایل کامل می‌سازند.</p>
+              <p>چند تکه ساده که با هم یک ست کامل می‌سازند.</p>
             </div>
-            <Link href="/products">همه انتخاب‌ها <ArrowLeft size={15} /></Link>
+            <Link href="/products">دیدن همه انتخاب‌ها <ArrowLeft size={15} /></Link>
           </div>
           <div className="product-grid">
             {rest.map((product) => (
@@ -139,7 +139,7 @@ export default async function HomePage() {
 
       <section className="section-shell home-cta">
         <div>
-          <span className="eyebrow">HAVEN EVERYDAY</span>
+          <span className="eyebrow">هر روز با هاون</span>
           <h2>لباس‌های روزمره، با حال‌وهوای تو</h2>
           <p>از رنگ‌های آرام تا طرح‌های پرانرژی؛ انتخاب کن، کنار هم بچین و سبک خودت را بساز.</p>
         </div>
