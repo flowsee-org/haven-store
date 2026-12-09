@@ -117,7 +117,7 @@ export function CardPaymentSection({
           style={{ padding: '0.9rem 1rem', borderRadius: '10px', background: '#f0fdf4', border: '1px solid #bbf7d0' }}
         >
           <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: '#15803d', fontWeight: 'bold' }}>
-            پرداخت تایید شد
+            پرداخت تأیید شد
           </p>
           <p style={{ margin: 0, fontSize: '13px', color: '#15803d' }}>
             سفارشت با موفقیت پرداخت شد و در حال پردازشه.

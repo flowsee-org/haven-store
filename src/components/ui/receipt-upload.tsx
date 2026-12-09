@@ -76,7 +76,7 @@ export function ReceiptUpload({
         <CheckCircle2 size={32} aria-hidden="true" style={{ color: '#16a34a', marginBottom: '0.5rem' }} />
         <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '18px' }}>فیش پرداخت آپلود شد</h2>
         <p style={{ margin: 0, fontSize: '14px', color: 'var(--muted, #777b85)' }}>
-          فیشت دریافت شد و بعد از بررسی تیم هاون، سفارشت تایید می‌شه.
+          فیشت دریافت شد و بعد از بررسی تیم هاون، سفارشت تأیید می‌شه.
         </p>
       </div>
     );
@@ -218,7 +218,7 @@ export function ReceiptUpload({
           type="submit"
           rightIcon={<Upload size={16} />}
         >
-          آپلود فیش و تایید درخواست پرداخت
+          آپلود فیش و تأیید درخواست پرداخت
         </LoadingButton>
       </form>
     </div>

@@ -4,9 +4,9 @@ import { isValidIranianMobile, normalizeIranianMobile } from '../iranian/phone-n
 
 const phoneSchema = z
   .string()
-  .min(1, 'شماره موبایل الزامی است.')
+  .min(1, 'شماره موبایلت را وارد کن.')
   .transform((value) => normalizeIranianMobile(value)?.national ?? value)
-  .refine(isValidIranianMobile, 'شماره موبایل وارد شده معتبر نیست.');
+  .refine(isValidIranianMobile, 'شماره موبایل معتبر نیست. یک شماره مثل ۰۹۱۲۱۲۳۴۵۶۷ وارد کن.');
 
 /** Step 1 of passwordless login — request an OTP. */
 export const otpRequestSchema = z.object({ phone: phoneSchema });
@@ -24,13 +24,13 @@ export const adminLoginSchema = z.object({
 
 /** Customer profile — all fields optional except the display name. */
 export const profileSchema = z.object({
-  name: z.string().trim().min(2, 'نام باید حداقل ۲ کاراکتر باشد.').max(60, 'نام خیلی طولانی است.'),
+  name: z.string().trim().min(2, 'نامت باید حداقل ۲ حرف باشد.').max(60, 'نامت خیلی بلند است. کوتاه‌ترش کن.'),
   email: z
-    .union([z.literal(''), z.string().email('نشانی ایمیل معتبر نیست.')])
+    .union([z.literal(''), z.string().email('ایمیل معتبر نیست. یک نشانی مثل name@example.com وارد کن.')])
     .optional()
     .default(''),
   nationalCode: z
-    .union([z.literal(''), z.string().refine(isValidIranianNationalCode, 'کد ملی معتبر نیست.')])
+    .union([z.literal(''), z.string().refine(isValidIranianNationalCode, 'کد ملی معتبر نیست. ۱۰ رقم را بدون فاصله وارد کن.')])
     .optional()
     .default(''),
 });

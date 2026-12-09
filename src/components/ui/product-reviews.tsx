@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Send, ThumbsUp } from 'lucide-react';
 import { StarRating } from '@/components/ui/star-rating';
+import { toPersianDigits } from '@/lib/iranian/currency';
 import {
   addReview,
   estimateReadMinutes,
@@ -36,8 +37,8 @@ export function AverageRatingBadge({ productSlug }: { productSlug: string }) {
     <div className="flex items-center gap-7" style={{ fontSize: '12.5px' }}>
       <StarRating rating={stats.average} size={15} className="flex-shrink-0" />
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '7px' }}>
-        <strong style={{ color: 'var(--ink, #1f2430)' }}>{stats.average.toFixed(1)}</strong>
-        <span style={{ color: 'var(--muted, #777b85)', fontWeight: 500 }}>{stats.count} بررسی</span>
+        <strong style={{ color: 'var(--ink, #1f2430)' }}>{toPersianDigits(stats.average.toFixed(1))}</strong>
+        <span style={{ color: 'var(--muted, #777b85)', fontWeight: 500 }}>{toPersianDigits(stats.count)} نظر</span>
       </div>
     </div>
   );
@@ -69,11 +70,11 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
     event.preventDefault();
     setSubmitError('');
     if (!author.trim() || !title.trim() || !comment.trim()) {
-      setSubmitError('نام، عنوان و متن بررسی را کامل کنید.');
+      setSubmitError('نام، عنوان و متن نظر را کامل کن.');
       return;
     }
     if (rating < 1 || rating > 5) {
-      setSubmitError('امتیاز را انتخاب کنید.');
+      setSubmitError('امتیازت را انتخاب کن.');
       return;
     }
     setSubmitting(true);
@@ -95,7 +96,7 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
       setReviews(getReviews(productSlug));
       setStats(getReviewStats(productSlug));
     } catch {
-      setSubmitError('ثبت بررسی ناموفق بود. دوباره تلاش کنید.');
+      setSubmitError('نظرت ثبت نشد. دوباره تلاش کن.');
     } finally {
       setSubmitting(false);
     }
@@ -109,7 +110,7 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
   return (
     <section className="reviews-panel" id="customer-reviews" style={{ marginTop: '40px' }}>
       <div className="reviews-header">
-        <h2 id="reviews-heading">بررسی مشتریان</h2>
+        <h2 id="reviews-heading">نظر مشتریان</h2>
         <AverageRatingBadge productSlug={productSlug} />
         <button
           type="button"
@@ -117,43 +118,45 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
         >
-          {open ? 'بستن فرم بررسی' : 'نوشتن بررسی'}
+          {open ? 'بستن فرم نظر' : 'نوشتن نظر'}
         </button>
       </div>
 
       {open && (
         <div className="review-form" style={{ marginTop: '16px', border: '1px solid var(--line, #e5e7eb)', borderRadius: '10px', padding: '18px', background: 'var(--surface, #fff)' }}>
-          <h3 style={{ margin: '0 0 14px', fontSize: '15px', color: 'var(--ink, #1f2430)' }}>بررسی جدید شما</h3>
+          <h3 style={{ margin: '0 0 14px', fontSize: '15px', color: 'var(--ink, #1f2430)' }}>نظر جدیدت</h3>
           <form ref={formRef} onSubmit={handleAddReview} style={{ display: 'grid', gap: '12px' }}>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>نام نمایشی</label>
+              <label htmlFor="review-author" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>نام نمایشی</label>
               <input
+                id="review-author"
                 autoFocus
                 required
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
-                placeholder="مثل: سارا محمدی"
+                placeholder="مثلاً: سارا محمدی"
                 style={{ padding: '9px 11px', borderRadius: '8px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)' }}
               />
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>عنوان بررسی</label>
+              <label htmlFor="review-title" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>عنوان نظر</label>
               <input
+                id="review-title"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="مثل: پارچه بسیار نرم بود"
+                placeholder="مثلاً: پارچه خیلی نرم بود"
                 style={{ padding: '9px 11px', borderRadius: '8px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)' }}
               />
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>امتیاز شما (۱ تا ۵)</label>
+              <label style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>امتیازت (۱ تا ۵)</label>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                 {[5, 4, 3, 2, 1].map((star) => (
                   <button
                     key={star}
                     type="button"
-                    aria-label={`امتیاز ${star}`}
+                    aria-label={`امتیاز ${toPersianDigits(star)}`}
                     aria-pressed={rating === star}
                     onClick={() => setRating(star)}
                     style={{
@@ -170,13 +173,12 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
                       justifyContent: 'center',
                     }}
                   >
-                    {star}
+                    {toPersianDigits(star)}
                   </button>
                 ))}
               </div>
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>خرید تاییدشده</label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text, #4b5160)', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
@@ -188,21 +190,22 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
               </label>
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>متن بررسی</label>
+              <label htmlFor="review-comment" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>متن نظر</label>
               <textarea
+                id="review-comment"
                 required
                 rows={5}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="نظر خود را درباره کیفیت، تن‌خور و رنگ بنویسید…"
+                placeholder="درباره کیفیت، تن‌خور و رنگش بنویس…"
                 style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)', resize: 'vertical', minHeight: 110 }}
               />
               <span style={{ fontSize: '11px', color: 'var(--muted, #777b85)' }}>
-                تقریبا {estimateReadMinutes(comment)} دقیقه مطالعه برای دیگران
+                خواندنش حدوداً {toPersianDigits(estimateReadMinutes(comment))} دقیقه وقت می‌برد.
               </span>
             </div>
             {submitError && (
-              <div style={{ padding: '9px 11px', borderRadius: '7px', background: 'var(--accent-soft, #fcf0f3)', color: 'var(--accent-strong, #9d1f3e)', fontSize: '11.5px', lineHeight: 1.8 }}>
+              <div role="alert" style={{ padding: '9px 11px', borderRadius: '7px', background: 'var(--accent-soft, #fcf0f3)', color: 'var(--accent-strong, #9d1f3e)', fontSize: '11.5px', lineHeight: 1.8 }}>
                 {submitError}
               </div>
             )}
@@ -212,7 +215,7 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
               disabled={submitting}
               style={{ width: 'fit-content', padding: '10px 20px', fontSize: '13px' }}
             >
-              {submitting ? 'در حال ثبت…' : <><Send size={14} /> ثبت بررسی</>}
+              {submitting ? 'در حال ثبت…' : <><Send size={14} /> ثبت نظر</>}
             </button>
           </form>
         </div>
@@ -221,17 +224,17 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
       <div className="reviews-list" style={{ marginTop: '22px' }}>
         {reviews.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '30px 0', color: 'var(--muted, #777b85)' }}>
-            <p>هنوز بررسی‌ای برای این محصول ثبت نشده است.</p>
-            <p style={{ fontSize: '12px', marginTop: '8px' }}>اولین فرد باشید که تجربه خود را به اشتراک بگذارید.</p>
+            <p>هنوز نظری برای این محصول ثبت نشده.</p>
+            <p style={{ fontSize: '12px', marginTop: '8px' }}>اولین نفری باش که تجربه‌اش را می‌گوید.</p>
           </div>
         ) : (
           <>
             <div className="reviews-summary" style={{ marginBottom: '16px', fontSize: '12px', color: 'var(--muted, #777b85)', display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
-              <span><strong>{stats.count}</strong> بررسی ثبت شده</span>
+              <span><strong>{toPersianDigits(stats.count)}</strong> نظر ثبت شده</span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
-                میانگین:
+                میانگین امتیاز:
                 <StarRating rating={stats.average} size={13} />
-                <strong>{stats.average.toFixed(1)} از ۵</strong>
+                <strong>{toPersianDigits(stats.average.toFixed(1))} از ۵</strong>
               </span>
             </div>
             <div className="star-distribution" style={{ marginBottom: '18px', fontSize: '12px' }}>
@@ -242,11 +245,11 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
                       <span key={i} style={{ fontSize: '11px', color: i < star ? 'var(--accent-strong, #9d1f3e)' : '#e2e2e2' }}>{'★'}</span>
                     ))}
                   </div>
-                  <span style={{ minWidth: '22px', textAlign: 'right', color: 'var(--text, #4b5160)' }}>{count}</span>
+                  <span style={{ minWidth: '22px', textAlign: 'right', color: 'var(--text, #4b5160)' }}>{toPersianDigits(count)}</span>
                   <div style={{ flex: 1, height: '6px', background: 'var(--surface-muted, #f7f5f2)', borderRadius: '3px', overflow: 'hidden', margin: '0 10px' }}>
                     <div style={{ height: '100%', background: percent ? 'var(--accent, #bc264b)' : 'transparent', width: `${percent}%` }} />
                   </div>
-                  <span style={{ minWidth: '30px', textAlign: 'left', color: 'var(--muted, #777b85)' }}>{percent}%</span>
+                  <span style={{ minWidth: '30px', textAlign: 'left', color: 'var(--muted, #777b85)' }}>{toPersianDigits(percent)}٪</span>
                 </div>
               ))}
             </div>
@@ -257,7 +260,7 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
                     <strong style={{ color: 'var(--ink, #1f2430)', fontSize: '13px' }}>{review.author}</strong>
                     {review.verifiedPurchase && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10px', background: 'var(--accent-soft, #fcf0f3)', color: 'var(--accent-strong, #9d1f3e)', padding: '2px 8px', borderRadius: '10px' }}>
-                        <CheckCircle2 size={10} /> خرید تاییدشده
+                        <CheckCircle2 size={10} /> خرید تأییدشده
                       </span>
                     )}
                   </div>
@@ -271,15 +274,15 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
                 </div>
                 <p style={{ margin: '0 0 10px', color: 'var(--text, #4b5160)' }}>{review.comment}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--muted, #777b85)' }}>{estimateReadMinutes(review.comment)} دقیقه مطالعه</span>
+                  <span style={{ fontSize: '11px', color: 'var(--muted, #777b85)' }}>{toPersianDigits(estimateReadMinutes(review.comment))} دقیقه مطالعه</span>
                   <button
                     type="button"
                     onClick={() => handleHelpful(review.id)}
-                    aria-label="این بررسی برای من مفید بود"
+                    aria-label="این نظر برای من مفید بود"
                     style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', color: 'var(--accent, #bc264b)', background: 'none', border: 0, cursor: 'pointer', padding: 0 }}
                   >
                     <ThumbsUp size={13} />
-                    <span>{review.helpful} مفید</span>
+                    <span>{toPersianDigits(review.helpful)} مفید</span>
                   </button>
                 </div>
               </article>

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function PUT(req: NextRequest) {
   const claims = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
   if (!claims) {
-    return NextResponse.json({ error: 'برای ویرایش نمایه، ابتدا وارد شوید.' }, { status: 401 });
+    return NextResponse.json({ error: 'برای ویرایش نمایه، اول وارد حساب شو.' }, { status: 401 });
   }
 
   let body: unknown;
@@ -21,7 +21,7 @@ export async function PUT(req: NextRequest) {
   const parsed = profileSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'اطلاعات نمایه معتبر نیست.' },
+      { error: parsed.error.issues[0]?.message ?? 'اطلاعات نمایه معتبر نیست. فیلدها را بررسی کن.' },
       { status: 400 }
     );
   }

@@ -64,7 +64,7 @@ export default async function PaymentTrackingPage({
               پیگیری سفارش {order.orderNumber}
             </h1>
             <p style={{ margin: '0.25rem 0 0 0', color: 'var(--muted, #777b85)', fontSize: '14px' }}>
-              {isPaid ? 'پرداخت تایید شد' : isExpired ? 'مهلت پرداخت به پایان رسیده' : 'در انتظار تایید'}
+              {isPaid ? 'پرداخت تأیید شد' : isExpired ? 'مهلت پرداخت به پایان رسیده' : 'در انتظار تأیید'}
             </p>
           </div>
         </div>
@@ -83,7 +83,7 @@ export default async function PaymentTrackingPage({
                 </>
               ) : (
                 <>
-                  <span aria-hidden="true">⏳</span> در انتظار تایید پرداخت
+                  <span aria-hidden="true">⏳</span> در انتظار تأیید پرداخت
                 </>
               )}
             </span>
@@ -164,7 +164,7 @@ export default async function PaymentTrackingPage({
               آپلود فیش پرداخت
             </h2>
             <p style={{ fontSize: '13px', color: 'var(--muted, #777b85)', marginBottom: '0.75rem' }}>
-              بعد از واریز مبلغ، لینک فیش و شماره پیگیری بانکی رو آپلود کن تا سفارشت تایید بشه.
+              بعد از واریز مبلغ، لینک فیش و شماره پیگیری بانکی رو آپلود کن تا سفارشت تأیید بشه.
             </p>
             <ReceiptUpload
               orderNumber={order.orderNumber}
@@ -197,13 +197,13 @@ export default async function PaymentTrackingPage({
         {isPaid && (
           <section style={{ padding: '1.5rem', borderRadius: '16px', background: '#f0fdf4', border: '1px solid #bbf7d0', textAlign: 'center' }}>
             <CheckCircle2 size={40} style={{ color: '#16a34a', marginBottom: '1rem' }} />
-            <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '20px', color: '#15803d' }}>پرداخت تایید شد</h2>
+            <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '20px', color: '#15803d' }}>پرداخت تأیید شد</h2>
             <p style={{ margin: '0 0 1rem 0', color: '#15803d', fontSize: '14px' }}>
               سفارشت با موفقیت پرداخت شد و در حال پردازشه.
             </p>
             {order.paidAt && (
               <p style={{ margin: 0, fontSize: '12px', color: '#15803d' }}>
-                زمان تایید:{' '}
+                زمان تأیید:{' '}
                 {new Date(order.paidAt).toLocaleString('fa-IR', {
                   timeZone: 'Asia/Tehran',
                   year: 'numeric',

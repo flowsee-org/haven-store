@@ -125,7 +125,7 @@ export function orderConfirmationEmail({
           </div>
 
           <h1 class="title">سلام ${customerName} 👋</h1>
-          <p>سفارش شما با شماره <strong>${orderNumber}</strong> با موفقیت ثبت شد و در حال پردازش است.</p>
+          <p>سفارشت با شماره <strong>${orderNumber}</strong> ثبت شد و در حال آماده‌سازی است.</p>
 
           <table>
             <thead>
@@ -140,13 +140,13 @@ export function orderConfirmationEmail({
             </tbody>
           </table>
 
-          <div class="total">مبلغ کل قابل پرداخت: ${new Intl.NumberFormat('fa-IR').format(totalAmount)} تومان</div>
+          <div class="total">مبلغ کل سفارش: ${new Intl.NumberFormat('fa-IR').format(totalAmount)} تومان</div>
 
-          <p>می‌توانید وضعیت سفارش خود را در <a href="/account" style="color:#bc264b;">حساب کاربری</a> پیگیری کنید.</p>
+          <p>می‌توانی وضعیت سفارشت را در <a href="https://havenwear.ir/account" style="color:#bc264b;">حساب کاربری‌ات</a> پیگیری کنی.</p>
 
           <div class="footer">
-            <p>با تشکر از خرید شما، تیم هاون</p>
-            <p>اگر سوالی دارید، با ما در تماس باشید: hello@haven.example</p>
+            <p>ممنون که از هاون خرید کردی، تیم هاون</p>
+            <p>اگر سوالی داری، به ما ایمیل بزن: hello@haven.example</p>
           </div>
         </div>
       </body>
@@ -161,7 +161,7 @@ export function orderConfirmationEmail({
 export function welcomeEmail({ customerName }: { customerName: string }): EmailOptions {
   return {
     to: '',
-    subject: 'خوش آمدید به هاون',
+    subject: 'خوش آمدی به هاون',
     html: `
       <!DOCTYPE html>
       <html lang="fa" dir="rtl">
@@ -186,13 +186,13 @@ export function welcomeEmail({ customerName }: { customerName: string }): EmailO
           </div>
 
           <h1 class="title">سلام ${customerName} 👋</h1>
-          <p>خوش آمدید به هاون! حساب کاربری شما با موفقیت ایجاد شد.</p>
-          <p>اکنون می‌توانید سفارش‌ها، علاقه‌مندی‌ها و آدرس‌های خود را مدیریت کنید.</p>
+          <p>خوش آمدی به هاون! حسابت ساخته شد.</p>
+          <p>از این به بعد می‌توانی سفارش‌ها، علاقه‌مندی‌ها و آدرس‌هایت را یک‌جا مدیریت کنی.</p>
 
-          <a href="/products" class="button">بازدید از فروشگاه</a>
+          <a href="https://havenwear.ir/products" class="button">دیدن فروشگاه</a>
 
           <div class="footer">
-            <p>با تشکر، تیم هاون</p>
+            <p>ممنون که همراه هاونی، تیم هاون</p>
             <p>hello@haven.example</p>
           </div>
         </div>

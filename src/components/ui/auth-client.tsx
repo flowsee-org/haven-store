@@ -112,14 +112,14 @@ export function LoginForm() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(body.error ?? 'ارسال کد ناموفق بود.');
+        setError(body.error ?? 'کد تأیید ارسال نشد. اتصالت را بررسی کن و دوباره تلاش کن.');
         return;
       }
       setPhone(body.phone ?? phone);
       setDevCode(body.devCode ?? null);
       setStep('code');
     } catch {
-      setError('خطا در ارتباط با سرور.');
+      setError('ارتباط با سرور برقرار نشد. اتصالت را بررسی کن و دوباره تلاش کن.');
     } finally {
       setBusy(false);
     }
@@ -137,14 +137,14 @@ export function LoginForm() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(body.error ?? 'تأیید کد ناموفق بود.');
+        setError(body.error ?? 'کد تأیید نشد. دوباره بررسی کن یا کد تازه بگیر.');
         return;
       }
       await refresh();
       router.push('/account');
       router.refresh();
     } catch {
-      setError('خطا در ارتباط با سرور.');
+      setError('ارتباط با سرور برقرار نشد. اتصالت را بررسی کن و دوباره تلاش کن.');
     } finally {
       setBusy(false);
     }
@@ -234,7 +234,7 @@ export function LoginForm() {
             حالت پیش‌نمایش: کد تأیید تو <b dir="ltr">{devCode}</b> است (دریافت پیامک غیرفعال است).
           </small>
         )}
-        {error && <div className="form-error">{error}</div>}
+        {error && <div className="form-error" role="alert">{error}</div>}
 
         <Link href="/signup" className="auth-back">
           حساب نداری؟ ثبت‌نام با ایمیل و رمز عبور
@@ -266,6 +266,7 @@ export function AccountView() {
   const { saved } = useSaved();
   const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [profileMessage, setProfileMessage] = useState('');
+  const [profileMessageIsError, setProfileMessageIsError] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressDraft, setAddressDraft] = useState<Address>(emptyAddress);
@@ -294,7 +295,7 @@ export function AccountView() {
         <div className="auth-card">
           <span className="auth-icon"><UserRound size={23} /></span>
           <span className="eyebrow">HAVEN ACCOUNT</span>
-          <h1>هنوز وارد نشدی</h1>
+          <h1>هنوز وارد حساب نشدی</h1>
           <p>برای دیدن سفارش‌ها، علاقه‌مندی‌ها و نمایه‌ات وارد حساب شو.</p>
           <Link className="primary-button" href="/login">
             ورود به حساب
@@ -310,6 +311,7 @@ export function AccountView() {
     event.preventDefault();
     setSavingProfile(true);
     setProfileMessage('');
+    setProfileMessageIsError(false);
     try {
       const response = await fetch('/api/account/profile', {
         method: 'PUT',
@@ -318,13 +320,15 @@ export function AccountView() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setProfileMessage(body.error ?? 'ذخیره نمایه ناموفق بود.');
+        setProfileMessageIsError(true);
+        setProfileMessage(body.error ?? 'نمایه ذخیره نشد. تغییراتت را بررسی کن و دوباره تلاش کن.');
         return;
       }
       window.localStorage.setItem(PROFILE_KEY, JSON.stringify(body.profile));
-      setProfileMessage('نمایه با موفقیت ذخیره شد.');
+      setProfileMessage('نمایه‌ات ذخیره شد.');
     } catch {
-      setProfileMessage('خطا در ارتباط با سرور.');
+      setProfileMessageIsError(true);
+      setProfileMessage('ارتباط با سرور برقرار نشد. اتصالت را بررسی کن و دوباره تلاش کن.');
     } finally {
       setSavingProfile(false);
     }
@@ -333,11 +337,11 @@ export function AccountView() {
   const addAddress = (event: FormEvent) => {
     event.preventDefault();
     if (!isValidIranianMobile(addressDraft.recipientPhone)) {
-      setAddressError('شماره موبایل گیرنده معتبر نیست.');
+      setAddressError('شماره موبایل گیرنده معتبر نیست. یک شماره مثل ۰۹۱۲۱۲۳۴۵۶۷ وارد کن.');
       return;
     }
     if (!addressDraft.title.trim() || !addressDraft.city.trim() || !addressDraft.addressLine.trim()) {
-      setAddressError('عنوان، شهر و آدرس الزامی است.');
+      setAddressError('عنوان، شهر و آدرس را کامل کن.');
       return;
     }
     const next = [{ ...addressDraft, id: crypto.randomUUID() }, ...addresses];
@@ -411,9 +415,13 @@ export function AccountView() {
               loadingText="در حال ذخیره..."
               type="submit"
             >
-              ذخیره نمایه
+              ذخیره تغییرات
             </LoadingButton>
-            {profileMessage && <p className="account-note"><Check size={13} /> {profileMessage}</p>}
+            {profileMessage && (
+              profileMessageIsError
+                ? <p className="form-error" role="alert">{profileMessage}</p>
+                : <p className="account-note" role="status"><Check size={13} /> {profileMessage}</p>
+            )}
           </form>
         </section>
 
@@ -515,13 +523,13 @@ export function AccountView() {
               <span>آدرس کامل</span>
               <input value={addressDraft.addressLine} onChange={(e) => setAddressDraft({ ...addressDraft, addressLine: e.target.value })} placeholder="خیابان، کوچه، پلاک" required />
             </label>
-            {addressError && <div className="form-error">{addressError}</div>}
+            {addressError && <div className="form-error" role="alert">{addressError}</div>}
             <button className="ghost-button" type="submit">افزودن آدرس</button>
           </form>
         </section>
       </div>
 
-      <p className="account-security"><ShieldCheck size={14} /> ورود بدون رمز عبور از طریق کد یکبارمصرف (OTP) انجام می‌شود.</p>
+      <p className="account-security"><ShieldCheck size={14} /> ورودت با کد یکبارمصرف انجام می‌شود؛ رمز عبور لازم نیست.</p>
     </main>
   );
 }

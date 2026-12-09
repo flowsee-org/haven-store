@@ -28,14 +28,14 @@ export function EmailSignupForm() {
     try {
       const { error: signUpError } = await authClient.signUp.email({ name, email, password });
       if (signUpError) {
-        setError(signUpError.message ?? 'ثبت‌نام ناموفق بود.');
+        setError(signUpError.message ?? 'حسابت ساخته نشد. اطلاعات را بررسی کن و دوباره تلاش کن.');
         return;
       }
       // Read the authenticated user back from the new session.
       const { data } = await authClient.getSession();
       setUser(data?.user ?? { name, email });
     } catch {
-      setError('خطا در ارتباط با سرور.');
+      setError('ارتباط با سرور برقرار نشد. اتصالت را بررسی کن و دوباره تلاش کن.');
     } finally {
       setBusy(false);
     }
@@ -58,20 +58,14 @@ export function EmailSignupForm() {
         {user ? (
           <>
             <h1>حسابت ساخته شد</h1>
-            <p>با ایمیل و رمز عبورت وارد شدی.</p>
+            <p>از این به بعد با ایمیل و رمز عبورت وارد می‌شوی.</p>
             <div className="account-card">
-              <h2><Check size={18} /> کاربر فعلی</h2>
+              <h2><Check size={18} /> حساب تو</h2>
               <dl className="account-form">
                 <label>نام</label>
                 <p dir="auto">{user.name || '—'}</p>
                 <label>ایمیل</label>
                 <p dir="ltr">{user.email}</p>
-                {user.id && (
-                  <>
-                    <label>شناسه کاربر</label>
-                    <p dir="ltr">{user.id}</p>
-                  </>
-                )}
               </dl>
             </div>
             <LoadingButton fullWidth type="button" onClick={signOut}>
@@ -81,7 +75,7 @@ export function EmailSignupForm() {
         ) : (
           <>
             <h1>ثبت‌نام با ایمیل</h1>
-            <p>با ایمیل و رمز عبور حساب هاون بساز؛ دیگر نگران فراموش‌کردن کد تأیید نباش.</p>
+            <p>با ایمیل و رمز عبور حساب هاون بساز؛ سفارش‌ها و علاقه‌مندی‌هایت یک‌جا می‌مانند.</p>
             <form className="auth-form" onSubmit={submit}>
               <label>
                 <span>نام</span>
@@ -136,7 +130,7 @@ export function EmailSignupForm() {
           </>
         )}
 
-        {error && <div className="form-error">{error}</div>}
+        {error && <div className="form-error" role="alert">{error}</div>}
 
         <Link href="/login" className="auth-back">
           قبلاً حساب داری؟ ورود با شماره موبایل

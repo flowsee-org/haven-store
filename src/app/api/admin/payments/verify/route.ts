@@ -140,7 +140,7 @@ async function sendPaymentNotification(
     if (order.customerPhone) {
       await sendSms({
         to: order.customerPhone,
-        message: `سلام ${customerName} 👋\nسفارش شما با شماره ${orderNumber} تایید شد و در حال آماده‌سازی است.\nمبلغ: ${amountToman.toLocaleString('fa-IR')} تومان`,
+        message: `سلام ${customerName} 👋\nسفارش ${orderNumber} تأیید شد و داریم آماده‌اش می‌کنیم.\nمبلغ: ${amountToman.toLocaleString('fa-IR')} تومان`,
       }).catch((err) => console.error('SMS approval notification failed:', err));
     }
 
@@ -161,7 +161,7 @@ async function sendPaymentNotification(
     if (order.customerPhone) {
       await sendSms({
         to: order.customerPhone,
-        message: `سلام ${customerName} 👋\nمتاسفانه پرداخت سفارش ${orderNumber} تایید نشد. لطفاً دوباره تلاش کنید یا با ما تماس بگیرید.`,
+        message: `سلام ${customerName} 👋\nمتأسفانه پرداخت سفارش ${orderNumber} تأیید نشد. یک بار دیگه تلاش کن یا با ما تماس بگیر.`,
       }).catch((err) => console.error('SMS rejection notification failed:', err));
     }
   }

@@ -121,12 +121,12 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
               {hasPrice && stockTotal > 0 ? (
                 <>
                   <strong><BadgeCheck size={16} /> موجود در انبار</strong>
-                  <p>{stockTotal <= 5 ? 'تعداد محدود؛ برای خرید عجله کن.' : 'آماده ارسال در ۲۴ ساعت کاری.'}</p>
+                  <p>{stockTotal <= 5 ? 'تعداد محدود؛ ممکن است زود تمام شود.' : 'آماده ارسال در ۲۴ ساعت کاری.'}</p>
                 </>
               ) : hasPrice ? (
                 <>
                   <strong>این محصول فعلاً ناموجود است</strong>
-                  <p>برای اطلاع از موجودی، صفحات علاقه‌مندی‌ها را دنبال کن.</p>
+                  <p>می‌توانی مدل‌های مشابه را ببینی یا بعداً دوباره سر بزنی.</p>
                 </>
               ) : (
                 <>
@@ -149,7 +149,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
             <div className="detail-accordions">
               <details open>
                 <summary>راهنمای انتخاب سایز</summary>
-                <p>برای انتخاب درست، دور کمر و باسن خود را اندازه بگیر و با جدول سایز مقایسه کن. اگر بین دو سایز هستی، سایز بزرگ‌تر را انتخاب کن.</p>
+                <p>برای انتخاب درست، دور کمر و باسنت را اندازه بگیر و با جدول سایز مقایسه کن. اگر بین دو سایز هستی، سایز بزرگ‌تر را انتخاب کن.</p>
               </details>
               <details>
                 <summary>جنس و نگهداری</summary>
@@ -157,7 +157,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
               </details>
               <details>
                 <summary>ارسال و مرجوعی</summary>
-                <p>سفارش‌ها در ۲۴ ساعت کاری ارسال می‌شوند. تا ۷ روز پس از دریافت، در صورت عدم استفاده، امکان تعویض سایز وجود دارد.</p>
+                <p>سفارش‌ها در ۲۴ ساعت کاری ارسال می‌شوند. تا ۷ روز بعد از دریافت، اگر لباس استفاده نشده باشد، می‌توانی سایز را عوض کنی.</p>
               </details>
             </div>
           </section>

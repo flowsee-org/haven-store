@@ -135,7 +135,7 @@ export default function CartView() {
           <span className="eyebrow">سفارش ثبت شد</span>
           <h1>ممنون از خریدت!</h1>
           <p>
-            سفارش شماره <strong dir="ltr">{placedOrder}</strong> ثبت شد و برای پرداخت آماده است.
+            سفارش شماره <strong dir="ltr">{placedOrder}</strong> ثبت شد. برای تکمیل خرید، پرداختش کن.
           </p>
           <CardPaymentSection
             orderNumber={placedOrder}

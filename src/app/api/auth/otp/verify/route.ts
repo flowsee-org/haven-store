@@ -6,12 +6,12 @@ import { otpVerifySchema } from '@/lib/validation/auth';
 export const dynamic = 'force-dynamic';
 
 const failureMessages: Record<OtpFailureReason, string> = {
-  NOT_FOUND: 'لطفاً ابتدا کد تأیید را درخواست کنید.',
-  COOLDOWN: 'لطفاً چند ثانیه صبر کنید.',
-  EXPIRED: 'کد تأیید منقضی شده است. دوباره درخواست بدهید.',
-  CONSUMED: 'این کد قبلاً استفاده شده است.',
-  INVALID: 'کد تأیید اشتباه است.',
-  TOO_MANY_ATTEMPTS: 'تعداد تلاش‌ها زیاد است. دوباره درخواست بدهید.',
+  NOT_FOUND: 'اول کد تأیید را بگیر، بعد واردش کن.',
+  COOLDOWN: 'چند ثانیه صبر کن و دوباره تلاش کن.',
+  EXPIRED: 'کد تأیید منقضی شد. یک کد تازه بگیر.',
+  CONSUMED: 'این کد قبلاً استفاده شده. یک کد تازه بگیر.',
+  INVALID: 'کد تأیید درست نیست. دوباره بررسی کن.',
+  TOO_MANY_ATTEMPTS: 'تلاش‌های زیاد شد. یک کد تازه بگیر.',
 };
 
 /** Verifies the code and issues an httpOnly session cookie. */
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   const parsed = otpVerifySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'اطلاعات تأیید نامعتبر است.' },
+      { error: parsed.error.issues[0]?.message ?? 'اطلاعات تأیید معتبر نیست. کد را دوباره بررسی کن.' },
       { status: 400 }
     );
   }

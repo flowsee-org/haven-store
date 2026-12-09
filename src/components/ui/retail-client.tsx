@@ -209,18 +209,21 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
           <div className={`product-price ${hasPrice ? '' : 'is-soon'}`}>
             {hasPrice ? <strong>{formatToman(displayPrice)}</strong> : <span>قیمت به‌زودی</span>}
           </div>
-          <div className="swatches" aria-label="رنگ‌های محصول">
-            {p.color.slice(0, 4).map((color) => (
-              <button
-                key={color}
-                type="button"
-                className="swatch"
-                style={{ background: color }}
-                aria-label={`انتخاب رنگ ${color}`}
-                aria-pressed={selectedColor === color}
-                onClick={() => setSelectedColor(color)}
-              />
-            ))}
+          <div className="swatches" role="group" aria-label="رنگ‌های محصول">
+            {p.color.slice(0, 4).map((color) => {
+              const colorName = p.variants?.find((variant) => variant.colorHex === color)?.colorName;
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  className="swatch"
+                  style={{ background: color }}
+                  aria-label={colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}
+                  aria-pressed={selectedColor === color}
+                  onClick={() => setSelectedColor(color)}
+                />
+              );
+            })}
           </div>
         </div>
       </div>
@@ -440,7 +443,7 @@ export function Catalog({
             <h2>{onlySaved ? 'هنوز انتخابی اینجا نیست' : 'محصولی پیدا نشد'}</h2>
             <p>
               {onlySaved
-                ? 'با لمس قلب روی محصولات، انتخاب‌های دلخواهت را اینجا نگه دار.'
+                ? 'با زدن قلب روی محصولات، انتخاب‌های دلخواهت را اینجا نگه دار.'
                 : 'عبارت دیگری جستجو کن یا فیلترها را تغییر بده.'}
             </p>
             <Link href="/products" className="primary-button">
@@ -613,6 +616,13 @@ export function AddToCartButton({
     setLoading(false);
   };
 
+  const soldOut = (product.price ?? 0) > 0;
+  const label = variant
+    ? 'افزودن به سبد خرید'
+    : soldOut
+      ? 'فعلاً ناموجود'
+      : 'به‌زودی قابل سفارش';
+
   return (
     <LoadingAddToCartButton
       loading={loading}
@@ -621,7 +631,7 @@ export function AddToCartButton({
       className={className}
       {...props}
     >
-      {variant ? 'افزودن به سبد خرید' : 'به‌زودی قابل سفارش'}
+      {label}
     </LoadingAddToCartButton>
   );
 }

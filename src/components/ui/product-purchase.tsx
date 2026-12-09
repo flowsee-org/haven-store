@@ -46,18 +46,21 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
           <div className="option-group">
             <span className="option-label">رنگ</span>
             <div className="color-options">
-              {colors.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={`color-option ${colorHex === color ? 'is-selected' : ''}`}
-                  aria-label={`انتخاب رنگ ${color}`}
-                  aria-pressed={colorHex === color}
-                  onClick={() => selectColor(color)}
-                >
-                  <i style={{ background: color }} />
-                </button>
-              ))}
+              {colors.map((color) => {
+                const colorName = variants.find((variant) => variant.colorHex === color)?.colorName;
+                return (
+                  <button
+                    key={color}
+                    type="button"
+                    className={`color-option ${colorHex === color ? 'is-selected' : ''}`}
+                    aria-label={colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}
+                    aria-pressed={colorHex === color}
+                    onClick={() => selectColor(color)}
+                  >
+                    <i style={{ background: color }} />
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -106,7 +109,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
 
         <div className="purchase-actions">
           {showPrice && availableStock > 0 && (
-            <div className="qty-stepper" aria-label="تعداد">
+            <div className="qty-stepper" role="group" aria-label="تعداد">
               <button
                 type="button"
                 aria-label="کم کردن تعداد"

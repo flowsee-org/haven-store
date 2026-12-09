@@ -86,6 +86,6 @@ export async function sendSms(options: SmsOptions): Promise<{
 /**
  * Formats an OTP SMS message in Persian.
  */
-export function otpSmsMessage({ code, phone }: { code: string; phone: string }): string {
-  return `کد تایید ورود به هاون: ${code}\nاین کد تا ۲ دقیقه معتبر است.\nشماره موبایل: ${phone}`;
+export function otpSmsMessage({ code }: { code: string; phone: string }): string {
+  return `کد تأیید ورود به هاون: ${code}\nاین کد تا ۲ دقیقه معتبر است.`;
 }

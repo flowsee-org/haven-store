@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   const result = await issueOtp(parsed.data.phone);
   if (!result.ok) {
     return NextResponse.json(
-      { error: 'کد قبلاً ارسال شده است. لطفاً چند ثانیه صبر کنید.' },
+      { error: 'کد قبلاً ارسال شده. چند ثانیه صبر کن و دوباره تلاش کن.' },
       { status: 429 }
     );
   }

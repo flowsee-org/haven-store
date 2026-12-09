@@ -17,16 +17,16 @@ export default function NotFound() {
 
       <div className="page-intro">
         <div>
-          <span className="eyebrow">صفحه پیدا نشد</span>
-          <h1>صفحه مورد نظر وجود ندارد</h1>
-          <p>اشتباه در آدرس یا حذف شدن صفحه ممکن است دلیل این موضوع باشد.</p>
+          <span className="eyebrow">مسیر اشتباه</span>
+          <h1>این صفحه پیدا نشد</h1>
+          <p>ممکن است آدرس اشتباه باشد یا صفحه حذف شده باشد.</p>
         </div>
       </div>
 
       <div className="empty-state">
         <div className="empty-icon"><Search size={26} /></div>
-        <h2>صفحه یافت نشد</h2>
-        <p>صفحه‌ای که دنبالش هستی موجود نیست. می‌توانی به صفحه اصلی بربری یا از جستجو استفاده کنی.</p>
+        <h2>جای دیگری را امتحان کن</h2>
+        <p>صفحه‌ای که دنبالش بودی اینجا نیست. می‌توانی از فروشگاه شروع کنی یا به صفحه اصلی برگردی.</p>
         <Link href="/products" className="primary-button">
           رفتن به فروشگاه
           <ArrowLeft size={16} />
