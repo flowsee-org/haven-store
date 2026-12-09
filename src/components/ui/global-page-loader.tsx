@@ -7,21 +7,45 @@ import { Loader2 } from 'lucide-react';
 /**
  * Global page loader that appears on client-side navigation.
  *
- * A navigation can change the pathname, only the query string, or neither
- * (same-page links, hash-only links, prevented clicks). The loader therefore:
- * 1. Ignores clicks that stay on the current pathname + query.
- * 2. Clears when either the pathname or the search params change.
- * 3. Always clears itself after a failsafe timeout, so it can never lock
- *    the page behind the overlay.
+ * A click can lead to many outcomes: a pathname change, a query-only
+ * change, a cancelled/superseded navigation, or no navigation at all.
+ * Listening only for the route change is not enough — cancelled or
+ * normalized navigations (e.g. `/products/` vs `/products`) never change
+ * the route key, so the loader would sit behind its failsafe timeout.
+ *
+ * The loader therefore closes on the FIRST of these signals:
+ * 1. The React route key (pathname + search) changes.
+ * 2. `window.location` reaches the clicked target URL (polling), even if
+ *    the router state has not caught up yet.
+ * 3. The user cancels the pending navigation with Back (`popstate` landing
+ *    back on the origin URL) or it turns into a hash-only jump.
+ * 4. The page is restored from the back/forward cache (`pageshow`).
+ * 5. A failsafe timeout — the overlay can never lock the page.
  */
+function normalizeKey(pathname: string, search: string): string {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  return `${path}?${search.replace(/^\?/, '')}`;
+}
+
+function locationKey(): string {
+  return normalizeKey(window.location.pathname, window.location.search);
+}
+
+const SAFETY_TIMEOUT_MS = 3000;
+const POLL_INTERVAL_MS = 80;
+
 function PageLoaderInner() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const previousRouteKeyRef = useRef<string | null>(null);
+  const pendingTargetRef = useRef<string | null>(null);
+  const originKeyRef = useRef<string | null>(null);
+  const sawTargetRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const clearTimers = useCallback(() => {
     if (hideTimerRef.current) {
@@ -32,12 +56,23 @@ function PageLoaderInner() {
       clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
     }
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
   }, []);
 
   const finishLoading = useCallback(() => {
+    pendingTargetRef.current = null;
+    originKeyRef.current = null;
+    sawTargetRef.current = false;
     if (safetyTimerRef.current) {
       clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
+    }
+    if (pollTimerRef.current) {
+      clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
     }
     setProgress(100);
     if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
@@ -48,14 +83,32 @@ function PageLoaderInner() {
     }, 180);
   }, []);
 
-  const startLoading = useCallback(() => {
-    clearTimers();
-    setProgress(0);
-    setIsLoading(true);
-    // Failsafe: if the route never changes (prevented click, failed
-    // navigation, same-page target), the loader still cannot get stuck.
-    safetyTimerRef.current = setTimeout(finishLoading, 3000);
-  }, [clearTimers, finishLoading]);
+  const startLoading = useCallback(
+    (targetKey: string) => {
+      clearTimers();
+      pendingTargetRef.current = targetKey;
+      originKeyRef.current = locationKey();
+      sawTargetRef.current = locationKey() === targetKey;
+      setProgress(0);
+      setIsLoading(true);
+      safetyTimerRef.current = setTimeout(finishLoading, SAFETY_TIMEOUT_MS);
+
+      // Signal 2: close as soon as the browser URL reaches the target,
+      // without waiting for React state to catch up.
+      pollTimerRef.current = setInterval(() => {
+        if (pendingTargetRef.current === null) return;
+        const current = locationKey();
+        if (current === pendingTargetRef.current) {
+          sawTargetRef.current = true;
+          finishLoading();
+        } else if (sawTargetRef.current) {
+          // Target was reached, then the URL moved on (superseded nav).
+          finishLoading();
+        }
+      }, POLL_INTERVAL_MS);
+    },
+    [clearTimers, finishLoading]
+  );
 
   // 1. Global click listener — instant feedback for real navigations only.
   useEffect(() => {
@@ -81,19 +134,20 @@ function PageLoaderInner() {
 
       if (url.origin !== window.location.origin) return;
 
+      const targetKey = normalizeKey(url.pathname, url.search);
       // Same pathname + query (includes hash-only and exact same-page links):
       // there is no route change to wait for, so never show the loader.
-      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      if (targetKey === locationKey()) return;
 
-      startLoading();
+      startLoading(targetKey);
     };
 
     document.addEventListener('click', handleClick, { capture: true });
     return () => document.removeEventListener('click', handleClick, { capture: true });
   }, [startLoading]);
 
-  // 2. Clear the loader once the route (path or query) has actually changed.
-  const routeKey = `${pathname ?? ''}?${searchParams?.toString() ?? ''}`;
+  // 2. Clear the loader once the React route (path or query) has changed.
+  const routeKey = normalizeKey(pathname ?? '', searchParams?.toString() ?? '');
   useEffect(() => {
     if (previousRouteKeyRef.current === null) {
       previousRouteKeyRef.current = routeKey;
@@ -101,20 +155,48 @@ function PageLoaderInner() {
     }
     if (previousRouteKeyRef.current !== routeKey) {
       previousRouteKeyRef.current = routeKey;
-      finishLoading();
+      // Signal 1: a committed route change ends any pending loader, and a
+      // superseded target (reached-then-left) is handled by the poll above.
+      if (pendingTargetRef.current !== null) finishLoading();
     }
   }, [routeKey, finishLoading]);
 
-  // 3. Browser back / forward.
+  // 3. Browser back / forward and hash jumps.
   useEffect(() => {
     const handlePopState = () => {
-      const currentKey = `${window.location.pathname}?${window.location.search.replace(/^\?/, '')}`;
-      if (previousRouteKeyRef.current !== null && previousRouteKeyRef.current === currentKey) return;
-      startLoading();
+      const current = locationKey();
+      // Signal 3a: Back cancelled the pending navigation (landed on origin).
+      if (pendingTargetRef.current !== null && current === originKeyRef.current) {
+        finishLoading();
+        return;
+      }
+      if (previousRouteKeyRef.current !== null && previousRouteKeyRef.current === current) return;
+      // A real back/forward navigation: show feedback; the poll sees the
+      // URL already equals the target and closes it right away.
+      startLoading(current);
     };
+
+    const handleHashChange = () => {
+      // Signal 3b: hash-only jump — the route never changed.
+      if (pendingTargetRef.current !== null && locationKey() === originKeyRef.current) {
+        finishLoading();
+      }
+    };
+
+    const handlePageShow = () => {
+      // Signal 4: restored from the back/forward cache.
+      if (pendingTargetRef.current !== null) finishLoading();
+    };
+
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [startLoading]);
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('pageshow', handlePageShow);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, [startLoading, finishLoading]);
 
   // Never leave timers running after unmount.
   useEffect(() => clearTimers, [clearTimers]);
