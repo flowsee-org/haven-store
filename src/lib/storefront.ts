@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+import { prisma, withPrismaRetry } from '@/lib/prisma';
 import { isDatabaseConfigured, toHavenProduct, type CatalogProductRecord } from '@/lib/catalog';
 import { products as fallbackProducts, type HavenProduct } from '@/lib/mock-products';
 
@@ -122,11 +122,13 @@ export async function getCatalogProducts(limit = 100): Promise<HavenProduct[]> {
 
   if (isDatabaseConfigured()) {
     try {
-      const dbProducts = await prisma.product.findMany({
-        where: { isActive: true },
-        include: { variants: true, category: true },
-        orderBy: { createdAt: 'desc' },
-        take: safeLimit,
+      const dbProducts = await withPrismaRetry(async (prisma) => {
+        return prisma.product.findMany({
+          where: { isActive: true },
+          include: { variants: true, category: true },
+          orderBy: { createdAt: 'desc' },
+          take: safeLimit,
+        });
       });
       if (dbProducts.length > 0) {
         return dbProducts.map((product) => toHavenProduct(toRecord(product)));
@@ -145,9 +147,11 @@ export async function getCatalogProducts(limit = 100): Promise<HavenProduct[]> {
 export async function getProductBySlug(slug: string): Promise<HavenProduct | undefined> {
   if (isDatabaseConfigured()) {
     try {
-      const dbProduct = await prisma.product.findUnique({
-        where: { slug },
-        include: { variants: true, category: true },
+      const dbProduct = await withPrismaRetry(async (prisma) => {
+        return prisma.product.findUnique({
+          where: { slug },
+          include: { variants: true, category: true },
+        });
       });
       if (dbProduct?.isActive) {
         return toHavenProduct(toRecord(dbProduct));
@@ -171,14 +175,16 @@ export async function getRelatedProducts(slug: string, limit = 4): Promise<Haven
 export async function getCategories(): Promise<StoreCategory[]> {
   if (isDatabaseConfigured()) {
     try {
-      const categoriesWithCounts = await prisma.category.findMany({
-        where: { isActive: true },
-        orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }],
-        include: {
-          _count: {
-            select: { products: { where: { isActive: true } } },
+      const categoriesWithCounts = await withPrismaRetry(async (prisma) => {
+        return prisma.category.findMany({
+          where: { isActive: true },
+          orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }],
+          include: {
+            _count: {
+              select: { products: { where: { isActive: true } } },
+            },
           },
-        },
+        });
       });
       if (categoriesWithCounts.length > 0) {
         return categoriesWithCounts.map((category) => ({

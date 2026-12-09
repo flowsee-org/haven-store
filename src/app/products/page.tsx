@@ -5,7 +5,7 @@ import { Catalog } from '@/components/ui/retail-client';
 import { getCatalogProducts, getCategories } from '@/lib/storefront';
 import type { Metadata } from 'next';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300; // ISR: regenerate every 5 minutes
 
 export async function generateMetadata({
   searchParams,

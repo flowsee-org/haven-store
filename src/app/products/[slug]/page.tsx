@@ -7,7 +7,7 @@ import { ProductPurchase } from '@/components/ui/product-purchase';
 import { AverageRatingBadge, ProductReviews } from '@/components/ui/product-reviews';
 import { getProductBySlug, getRelatedProducts } from '@/lib/storefront';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 600; // ISR: regenerate every 10 minutes
 
 export async function generateMetadata({
   params,

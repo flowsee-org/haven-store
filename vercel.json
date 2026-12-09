@@ -1,0 +1,26 @@
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Forwarded-Proto",
+          "value": "https"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "www.havenwear.ir/(.*)",
+      "destination": "https://havenwear.ir/$1",
+      "permanent": true
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/warm",
+      "schedule": "0 0 * * *"
+    }
+  ]
+}

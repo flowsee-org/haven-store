@@ -5,7 +5,7 @@ import { ArrowLeft, BadgeCheck, RotateCcw, Sparkles, Truck } from 'lucide-react'
 import { ProductCard } from '@/components/ui/store-shell';
 import { getCatalogProducts, getCategories } from '@/lib/storefront';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60; // ISR: regenerate every 60 seconds
 
 export const metadata: Metadata = {
   description:
