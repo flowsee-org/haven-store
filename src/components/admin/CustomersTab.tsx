@@ -59,12 +59,12 @@ export function CustomersTab({
           return;
         }
         const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.error ?? 'دریافت مشتریان ناموفق بود.');
+        if (!response.ok) throw new Error(body.error ?? 'مشتری‌ها دریافت نشدند. اتصال را بررسی کن و دوباره تلاش کن.');
         setData(body);
         if (body.page && body.page !== page) setPage(body.page);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'دریافت مشتریان ناموفق بود.');
+        setError(err instanceof Error ? err.message : 'مشتری‌ها دریافت نشدند. اتصال را بررسی کن و دوباره تلاش کن.');
       } finally {
         if (!signal?.aborted) setLoading(false);
       }

@@ -21,7 +21,7 @@ export async function requireAdminAuth(request: NextRequest): Promise<NextRespon
   }
 
   return NextResponse.json(
-    { error: 'دسترسی مدیریتی معتبر نیست. لطفاً با نام کاربری و رمز عبور وارد شوید.' },
+    { error: 'دسترسی مدیریتی معتبر نیست. با نام کاربری و رمز عبور وارد شو.' },
     { status: 401 }
   );
 }

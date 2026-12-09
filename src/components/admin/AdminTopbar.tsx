@@ -147,7 +147,7 @@ export function AdminTopbar({
                     </span>
                     <span>
                       <strong>{formatNumber(pendingOrders)} سفارش در انتظار پرداخت</strong>
-                      <small>برای بررسی و تغییر وضعیت روی سفارش‌ها کلیک کنید.</small>
+                      <small>برای بررسی و تغییر وضعیت، روی سفارش‌ها بزن.</small>
                     </span>
                   </button>
                 )}

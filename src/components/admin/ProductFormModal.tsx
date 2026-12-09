@@ -270,13 +270,13 @@ export function ProductFormModal({
       }
 
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error ?? 'ذخیره محصول ناموفق بود.');
+      if (!response.ok) throw new Error(body.error ?? 'محصول ذخیره نشد. فیلدها را بررسی کن و دوباره تلاش کن.');
 
       setSaved(true);
       onSaved(isEdit ? 'تغییرات محصول با موفقیت ذخیره شد.' : 'محصول جدید با موفقیت به دیتابیس اضافه شد.');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ذخیره محصول ناموفق بود.');
+      setError(err instanceof Error ? err.message : 'محصول ذخیره نشد. فیلدها را بررسی کن و دوباره تلاش کن.');
     } finally {
       setLoading(false);
     }

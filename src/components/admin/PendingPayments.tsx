@@ -41,10 +41,10 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
         return;
       }
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error ?? 'دریافت پرداخت‌های در انتظار ناموفق بود.');
+      if (!res.ok) throw new Error(body.error ?? 'پرداخت‌های در انتظار دریافت نشدند. اتصال را بررسی کن و دوباره تلاش کن.');
       setData(body.orders ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'دریافت پرداخت‌های در انتظار ناموفق بود.');
+      setError(err instanceof Error ? err.message : 'پرداخت‌های در انتظار دریافت نشدند. اتصال را بررسی کن و دوباره تلاش کن.');
     } finally {
       setLoading(false);
     }
@@ -67,11 +67,11 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
         onUnauthorized();
         return;
       }
-      if (!res.ok) throw new Error(body.error ?? 'تایید پرداخت ناموفق بود.');
+      if (!res.ok) throw new Error(body.error ?? 'پرداخت تأیید نشد. وضعیت سفارش را بررسی کن و دوباره تلاش کن.');
       setData((current) => current.filter((p) => p.orderNumber !== orderNumber));
       onPaymentVerified();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'تایید پرداخت ناموفق بود.');
+      alert(err instanceof Error ? err.message : 'پرداخت تأیید نشد. وضعیت سفارش را بررسی کن و دوباره تلاش کن.');
     } finally {
       setVerifying(null);
     }
@@ -243,7 +243,7 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
       {data.some((p) => p.isExpired) && (
         <div style={{ marginTop: '1rem', padding: '0.75rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '12px', color: '#991b1b' }}>
           <Clock size={14} style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} />
-          برخی سفارشات مهلت پرداختشان به پایان رسیده است. می‌توانید وضعیت آن‌ها را به «لغو شده» تغییر دهید تا موجودی بازگردانده شود.
+          برخی سفارش‌ها مهلت پرداختشان تمام شده است. می‌توانی وضعیتشان را به «لغو شده» تغییر بدهی تا موجودی برگردد.
         </div>
       )}
     </div>

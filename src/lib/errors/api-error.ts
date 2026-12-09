@@ -89,7 +89,7 @@ export class ApiError extends Error {
     });
   }
 
-  public static unauthorized(detail: string = 'لطفاً ابتدا وارد حساب کاربری خود شوید.'): ApiError {
+  public static unauthorized(detail: string = 'برای ادامه، اول وارد حسابت شو.'): ApiError {
     return new ApiError({
       status: 401,
       code: 'UNAUTHORIZED',
@@ -98,7 +98,7 @@ export class ApiError extends Error {
     });
   }
 
-  public static forbidden(detail: string = 'شما دسترسی لازم برای انجام این عملیات را ندارید.'): ApiError {
+  public static forbidden(detail: string = 'به این بخش دسترسی نداری.'): ApiError {
     return new ApiError({
       status: 403,
       code: 'FORBIDDEN',
@@ -108,7 +108,7 @@ export class ApiError extends Error {
   }
 
   public static notFound(
-    detail: string = 'منبع یا صفحه مورد نظر یافت نشد.',
+    detail: string = 'این صفحه یا مورد پیدا نشد. برگرد و از اول بگرد.',
     code: string = 'NOT_FOUND'
   ): ApiError {
     return new ApiError({
@@ -120,7 +120,7 @@ export class ApiError extends Error {
   }
 
   public static conflict(
-    detail: string = 'تداخل در وضعیت فعلی منبع رخ داده است.',
+    detail: string = 'وضعیت این مورد عوض شده است. صفحه را تازه کن و دوباره تلاش کن.',
     code: string = 'CONFLICT'
   ): ApiError {
     return new ApiError({
@@ -132,7 +132,7 @@ export class ApiError extends Error {
   }
 
   public static unprocessableEntity(
-    detail: string = 'داده‌های ارسال شده معتبر نمی‌باشند.',
+    detail: string = 'اطلاعات ارسال‌شده کامل یا درست نیست. فیلدها را بررسی کن.',
     invalidParams?: ValidationErrorParam[],
     code: string = 'VALIDATION_FAILED'
   ): ApiError {
@@ -146,7 +146,7 @@ export class ApiError extends Error {
   }
 
   public static tooManyRequests(
-    detail: string = 'تعداد درخواست‌های شما بیش از حد مجاز است. لطفاً کمی صبر کرده و مجدداً تلاش فرمایید.'
+    detail: string = 'تعداد درخواست‌هایت زیاد شده است. کمی صبر کن و دوباره تلاش کن.'
   ): ApiError {
     return new ApiError({
       status: 429,

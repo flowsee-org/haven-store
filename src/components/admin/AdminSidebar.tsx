@@ -82,7 +82,7 @@ export function AdminSidebar({
           </span>
           <span>
             فروشگاه هاون
-            <small>havenwear.ir</small>
+            <small dir="ltr">havenwear.ir</small>
           </span>
           <Store size={15} aria-hidden="true" />
         </Link>
@@ -137,7 +137,7 @@ export function AdminSidebar({
             </span>
             <span>
               مدیر هاون
-              <small>{username || 'مدیر فروشگاه'}</small>
+              <small dir="ltr">{username || 'مدیر فروشگاه'}</small>
             </span>
             <button
               type="button"

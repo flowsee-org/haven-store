@@ -140,7 +140,7 @@ export default function AdminPage() {
     setDbProducts([]);
     setSidebarOpen(false);
     setSearchOpen(false);
-    notify('نشست مدیریت منقضی شده است. دوباره وارد شوید.', 'error');
+    notify('نشست مدیریتت تمام شده. دوباره وارد شو.', 'error');
   }, [notify]);
 
   const loadDashboard = useCallback(
@@ -154,7 +154,7 @@ export default function AdminPage() {
           return;
         }
         const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.error ?? 'دریافت اطلاعات فروشگاه ناموفق بود.');
+        if (!response.ok) throw new Error(body.error ?? 'اطلاعات فروشگاه دریافت نشد. اتصال را بررسی کن و دوباره تلاش کن.');
         setData(body);
         setLastUpdated(new Date(body.updatedAt ?? Date.now()));
       } catch (err) {
@@ -175,10 +175,10 @@ export default function AdminPage() {
         return;
       }
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error ?? 'دریافت محصولات ناموفق بود.');
+      if (!response.ok) throw new Error(body.error ?? 'محصولات دریافت نشدند. اتصال را بررسی کن و دوباره تلاش کن.');
       setDbProducts(body.products ?? []);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'دریافت محصولات ناموفق بود.', 'error');
+      notify(err instanceof Error ? err.message : 'محصولات دریافت نشدند. اتصال را بررسی کن و دوباره تلاش کن.', 'error');
     } finally {
       setProductsLoading(false);
     }
@@ -323,14 +323,14 @@ export default function AdminPage() {
         body: JSON.stringify({ username, password }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error ?? 'ورود به پنل مدیریت ناموفق بود.');
+      if (!response.ok) throw new Error(body.error ?? 'ورود به پنل انجام نشد. نام کاربری و رمز عبورت را بررسی کن و دوباره تلاش کن.');
       setAdminUsername(body.username ?? username);
       setAuthState('authenticated');
       await loadDashboard(range);
       void loadProducts();
       notify('خوش آمدی؛ به داشبورد مدیریت منتقل شدی.');
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : 'ورود به پنل مدیریت ناموفق بود.');
+      setLoginError(err instanceof Error ? err.message : 'ورود به پنل انجام نشد. نام کاربری و رمز عبورت را بررسی کن و دوباره تلاش کن.');
     } finally {
       setLoginLoading(false);
     }
@@ -433,12 +433,12 @@ export default function AdminPage() {
         return;
       }
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error ?? 'حذف محصول ناموفق بود.');
+      if (!response.ok) throw new Error(body.error ?? 'حذف محصول انجام نشد. دوباره تلاش کن.');
       notify(`محصول «${product.title}» حذف شد.`);
       await loadProducts();
       void loadDashboard(range);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'حذف محصول ناموفق بود.', 'error');
+      notify(err instanceof Error ? err.message : 'حذف محصول انجام نشد. دوباره تلاش کن.', 'error');
       throw err;
     }
   };
@@ -455,14 +455,14 @@ export default function AdminPage() {
         return;
       }
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error ?? 'تغییر وضعیت محصول ناموفق بود.');
+      if (!response.ok) throw new Error(body.error ?? 'وضعیت محصول تغییر نکرد. دوباره تلاش کن.');
       setDbProducts((current) =>
         current.map((item) => (item.id === product.id ? { ...item, isActive: next } : item))
       );
       notify(next ? 'محصول در فروشگاه فعال شد.' : 'محصول از فروشگاه غیرفعال شد.');
       void loadDashboard(range);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'تغییر وضعیت محصول ناموفق بود.', 'error');
+      notify(err instanceof Error ? err.message : 'وضعیت محصول تغییر نکرد. دوباره تلاش کن.', 'error');
     }
   };
 
@@ -498,7 +498,7 @@ export default function AdminPage() {
         </span>
         <Loader2 size={22} className="admin-spin" aria-hidden="true" />
         <strong>در حال بررسی نشست مدیریت…</strong>
-        <p>لطفاً چند لحظه صبر کن.</p>
+        <p>چند لحظه صبر کن.</p>
       </main>
     );
   }
@@ -584,7 +584,7 @@ export default function AdminPage() {
               <AdminOverviewSkeleton />
             ) : (
               <AdminErrorState
-                message={dashboardError || 'داده‌های داشبورد در دسترس نیست.'}
+                message={dashboardError || 'اطلاعات داشبورد در دسترس نیست. اتصال را بررسی کن و دوباره تلاش کن.'}
                 onRetry={() => void loadDashboard(range)}
               />
             ))}
@@ -865,7 +865,7 @@ export default function AdminPage() {
                   </span>
                   <div>
                     <strong>نشست امن</strong>
-                    <p>نشست مدیریت با کوکی HttpOnly محافظت می‌شود و پس از انقضا، به صفحه ورود بازمی‌گردی.</p>
+                    <p>نشست مدیریت امن نگه داشته می‌شود؛ وقتی مدتش تمام شود، به صفحه ورود برمی‌گردی.</p>
                   </div>
                 </div>
               </div>

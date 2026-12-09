@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'دسته‌بندی با این شناسه یکتا وجود دارد.' }, { status: 409 });
     }
     console.error('Admin category POST failed:', error);
-    return NextResponse.json({ error: 'ثبت دسته‌بندی ناموفق بود.' }, { status: 500 });
+    return NextResponse.json({ error: 'دسته‌بندی ثبت نشد. عنوان را بررسی کن و دوباره تلاش کن.' }, { status: 500 });
   }
 }
 
@@ -189,7 +189,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: 'دسته‌بندی مورد نظر یافت نشد.' }, { status: 404 });
     }
     console.error('Admin category PUT failed:', error);
-    return NextResponse.json({ error: 'به‌روزرسانی دسته‌بندی ناموفق بود.' }, { status: 500 });
+    return NextResponse.json({ error: 'دسته‌بندی به‌روز نشد. دوباره تلاش کن.' }, { status: 500 });
   }
 }
 
@@ -215,7 +215,7 @@ export async function DELETE(req: NextRequest) {
 
     if (categoryWithProducts._count.products > 0) {
       return NextResponse.json(
-        { error: 'نمی‌توان دسته‌بندی با محصول مرتبط حذف کرد. ابتدا محصولات را به دسته‌بندی دیگری منتقل کنید.' },
+        { error: 'این دسته‌بندی محصول دارد و حذف نمی‌شود. اول محصولاتش را به دسته‌بندی دیگری منتقل کن.' },
         { status: 409 }
       );
     }
@@ -227,6 +227,6 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'دسته‌بندی مورد نظر یافت نشد.' }, { status: 404 });
     }
     console.error('Admin category DELETE failed:', error);
-    return NextResponse.json({ error: 'حذف دسته‌بندی ناموفق بود.' }, { status: 500 });
+    return NextResponse.json({ error: 'دسته‌بندی حذف نشد. دوباره تلاش کن.' }, { status: 500 });
   }
 }

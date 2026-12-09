@@ -162,6 +162,7 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
       image: p.image,
       slug: p.slug,
       colorHex: selected.colorHex,
+      colorName: selected.colorName,
       size: selected.size,
     });
   };
@@ -519,6 +520,7 @@ export type CartItem = {
   image: string;
   slug: string;
   colorHex: string;
+  colorName?: string;
   size: string;
 };
 
@@ -617,6 +619,7 @@ export function AddToCartButton({
       image: product.image,
       slug: product.slug,
       colorHex: variant.colorHex,
+      colorName: variant.colorName,
       size: variant.size,
     });
     await new Promise(resolve => setTimeout(resolve, 300));

@@ -30,13 +30,14 @@ export function AdminLogin({
         <span className="admin-brand-icon" aria-hidden="true">
           <LockKeyhole size={23} />
         </span>
-        <span className="mini-label">HAVEN STORE</span>
+        <span className="mini-label">فروشگاه هاون</span>
         <h1>ورود امن به داشبورد</h1>
         <p>برای مدیریت سفارش‌ها، محصولات و مشتریان وارد حساب مدیر شوید.</p>
 
         <label htmlFor="admin-username">نام کاربری</label>
         <input
           id="admin-username"
+          dir="ltr"
           type="text"
           autoComplete="username"
           autoFocus
@@ -82,7 +83,7 @@ export function AdminLogin({
 
         <div className="admin-login-security">
           <ShieldCheck size={15} aria-hidden="true" />
-          <span>ورود با نشست امن و کوکی HttpOnly انجام می‌شود.</span>
+          <span>ورودت امن انجام می‌شود و نشست مدیریت فقط روی همین دستگاه نگه داشته می‌شود.</span>
         </div>
 
         <small>دسترسی این صفحه فقط برای مدیران فروشگاه است و در فهرست موتورهای جستجو قرار نمی‌گیرد.</small>

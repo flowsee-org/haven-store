@@ -91,12 +91,12 @@ export function OrdersTab({
           return;
         }
         const body = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(body.error ?? 'دریافت سفارش‌ها ناموفق بود.');
+        if (!response.ok) throw new Error(body.error ?? 'سفارش‌ها دریافت نشدند. اتصال را بررسی کن و دوباره تلاش کن.');
         setData(body);
         if (body.page && body.page !== page) setPage(body.page);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        setError(err instanceof Error ? err.message : 'دریافت سفارش‌ها ناموفق بود.');
+        setError(err instanceof Error ? err.message : 'سفارش‌ها دریافت نشدند. اتصال را بررسی کن و دوباره تلاش کن.');
       } finally {
         if (!signal?.aborted) setLoading(false);
       }
@@ -142,7 +142,7 @@ export function OrdersTab({
         return;
       }
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error ?? 'دریافت جزئیات سفارش ناموفق بود.');
+      if (!response.ok) throw new Error(body.error ?? 'جزئیات سفارش دریافت نشد. روی سفارش دوباره بزن.');
       const order = body.order;
       setDetailOrder({
         id: order.id,
@@ -169,7 +169,7 @@ export function OrdersTab({
         paymentVerifiedAt: order.paymentVerifiedAt ?? null,
       });
     } catch (err) {
-      setDetailError(err instanceof Error ? err.message : 'دریافت جزئیات سفارش ناموفق بود.');
+      setDetailError(err instanceof Error ? err.message : 'جزئیات سفارش دریافت نشد. روی سفارش دوباره بزن.');
     } finally {
       setDetailLoading(false);
     }
@@ -189,7 +189,7 @@ export function OrdersTab({
         return;
       }
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error ?? 'تغییر وضعیت سفارش ناموفق بود.');
+      if (!response.ok) throw new Error(body.error ?? 'وضعیت سفارش تغییر نکرد. دوباره تلاش کن.');
 
       setData((current) => {
         if (!current) return current;
@@ -219,7 +219,7 @@ export function OrdersTab({
       onOrderUpdated();
       void loadOrders();
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'تغییر وضعیت سفارش ناموفق بود.', 'error');
+      notify(err instanceof Error ? err.message : 'وضعیت سفارش تغییر نکرد. دوباره تلاش کن.', 'error');
     } finally {
       setUpdatingId(null);
     }
@@ -230,7 +230,7 @@ export function OrdersTab({
       await navigator.clipboard.writeText(orderNumber);
       notify('شماره سفارش کپی شد.');
     } catch {
-      notify('کپی شماره سفارش در مرورگر مجاز نیست.', 'error');
+      notify('مرورگر اجازه کپی نداد. شماره سفارش را دستی بردار.', 'error');
     }
   };
 

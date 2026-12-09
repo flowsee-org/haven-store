@@ -18,8 +18,8 @@ export const otpVerifySchema = otpRequestSchema.extend({
 
 /** Admin username/password login. */
 export const adminLoginSchema = z.object({
-  username: z.string().trim().min(1, 'نام کاربری الزامی است.'),
-  password: z.string().min(1, 'رمز عبور الزامی است.'),
+  username: z.string().trim().min(1, 'نام کاربریت را وارد کن.'),
+  password: z.string().min(1, 'رمز عبورت را وارد کن.'),
 });
 
 /** Customer profile — all fields optional except the display name. */

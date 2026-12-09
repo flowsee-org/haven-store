@@ -154,12 +154,16 @@ export function LoginForm() {
     <main id="main" className="section-shell auth-page">
       <div className="auth-card">
         <span className="auth-icon"><UserRound size={23} /></span>
-        <span className="eyebrow">HAVEN ACCOUNT</span>
+        <span className="eyebrow">حساب هاون</span>
         <h1>{step === 'phone' ? 'ورود به حساب هاون' : 'کد تأیید را وارد کن'}</h1>
         <p>
-          {step === 'phone'
-            ? 'با شماره موبایلت وارد شو؛ بدون رمز عبور و فقط با یک کد تأیید.'
-            : `کد ۶ رقمی ارسال‌شده به ${phone} را وارد کن.`}
+          {step === 'phone' ? (
+            'با شماره موبایلت وارد شو؛ بدون رمز عبور و فقط با یک کد تأیید.'
+          ) : (
+            <>
+              کد ۶ رقمی ارسال‌شده به <bdi dir="ltr">{phone}</bdi> را وارد کن.
+            </>
+          )}
         </p>
 
         {step === 'phone' ? (
@@ -245,7 +249,7 @@ export function LoginForm() {
       </div>
 
       <aside className="auth-aside">
-        <span className="eyebrow">WHY HAVEN?</span>
+        <span className="eyebrow">چرا هاون؟</span>
         <h2>خرید راحت، بدون دردسر</h2>
         <ul>
           <li><Truck size={18} /><span><strong>ارسال سریع</strong>سفارش‌ها در ۲۴ ساعت کاری ارسال می‌شوند.</span></li>
@@ -294,7 +298,7 @@ export function AccountView() {
       <main id="main" className="section-shell auth-page">
         <div className="auth-card">
           <span className="auth-icon"><UserRound size={23} /></span>
-          <span className="eyebrow">HAVEN ACCOUNT</span>
+          <span className="eyebrow">حساب هاون</span>
           <h1>هنوز وارد حساب نشدی</h1>
           <p>برای دیدن سفارش‌ها، علاقه‌مندی‌ها و نمایه‌ات وارد حساب شو.</p>
           <Link className="primary-button" href="/login">
@@ -365,7 +369,7 @@ export function AccountView() {
       <header className="account-welcome">
         <span className="profile-avatar"><UserRound size={22} /></span>
         <div>
-          <span className="eyebrow">HAVEN ACCOUNT</span>
+          <span className="eyebrow">حساب هاون</span>
           <h1>سلام، {displayName}</h1>
           <p dir="ltr">{user.phone}</p>
         </div>
@@ -529,7 +533,7 @@ export function AccountView() {
         </section>
       </div>
 
-      <p className="account-security"><ShieldCheck size={14} /> ورودت با کد یکبارمصرف انجام می‌شود؛ رمز عبور لازم نیست.</p>
+      <p className="account-security"><ShieldCheck size={14} /> ورودت با کد یک‌بارمصرف انجام می‌شود؛ رمز عبور لازم نیست.</p>
     </main>
   );
 }

@@ -12,6 +12,21 @@ interface CurrentUser {
   email?: string;
 }
 
+/** Maps English auth errors to Persian [what failed] + [next step] copy. */
+function toPersianSignupError(message?: string): string {
+  const text = (message ?? '').toLowerCase();
+  if (text.includes('already') || text.includes('exists') || text.includes('registered')) {
+    return 'با این ایمیل قبلاً حساب ساخته شده. وارد حسابت شو یا با ایمیل دیگری ثبت‌نام کن.';
+  }
+  if (text.includes('password')) {
+    return 'رمز عبورت کوتاه یا ضعیف است. دست‌کم ۸ کاراکتر بگذار و دوباره تلاش کن.';
+  }
+  if (text.includes('email')) {
+    return 'ایمیل معتبر نیست. عبارت قبل و بعد از ‎@‎ را بررسی کن.';
+  }
+  return 'حسابت ساخته نشد. اطلاعاتت را بررسی کن و دوباره تلاش کن.';
+}
+
 /** Email + password sign-up backed by Neon Auth. */
 export function EmailSignupForm() {
   const [name, setName] = useState('');
@@ -28,7 +43,7 @@ export function EmailSignupForm() {
     try {
       const { error: signUpError } = await authClient.signUp.email({ name, email, password });
       if (signUpError) {
-        setError(signUpError.message ?? 'حسابت ساخته نشد. اطلاعات را بررسی کن و دوباره تلاش کن.');
+        setError(toPersianSignupError(signUpError.message));
         return;
       }
       // Read the authenticated user back from the new session.
@@ -53,7 +68,7 @@ export function EmailSignupForm() {
     <main id="main" className="section-shell auth-page">
       <div className="auth-card">
         <span className="auth-icon"><UserRound size={23} /></span>
-        <span className="eyebrow">HAVEN ACCOUNT</span>
+        <span className="eyebrow">حساب هاون</span>
 
         {user ? (
           <>
@@ -61,11 +76,15 @@ export function EmailSignupForm() {
             <p>از این به بعد با ایمیل و رمز عبورت وارد می‌شوی.</p>
             <div className="account-card">
               <h2><Check size={18} /> حساب تو</h2>
-              <dl className="account-form">
-                <label>نام</label>
-                <p dir="auto">{user.name || '—'}</p>
-                <label>ایمیل</label>
-                <p dir="ltr">{user.email}</p>
+              <dl className="auth-form">
+                <div>
+                  <dt>نام</dt>
+                  <dd dir="auto">{user.name || '—'}</dd>
+                </div>
+                <div>
+                  <dt>ایمیل</dt>
+                  <dd dir="ltr">{user.email}</dd>
+                </div>
               </dl>
             </div>
             <LoadingButton fullWidth type="button" onClick={signOut}>

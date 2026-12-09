@@ -3,6 +3,7 @@ import { verifyAdminCredentials } from '@/lib/auth/admin-credentials';
 import { ADMIN_SESSION_COOKIE, adminSessionCookieOptions, createAdminSessionToken } from '@/lib/auth/session';
 import { adminLoginSchema } from '@/lib/validation/auth';
 import { checkRateLimitAsync, recordFailedAttempt, clearRateLimit } from '@/lib/auth/rate-limit';
+import { toPersianDigits } from '@/lib/iranian/currency';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
   const rateLimit = await checkRateLimitAsync(clientIp);
   if (!rateLimit.allowed) {
     return NextResponse.json(
-      { error: `بیش از حد تلاش کرده‌اید. لطفاً ${rateLimit.retryAfter} ثانیه دیگر امتحان کنید.` },
+      { error: `بیش از حد تلاش کرده‌ای. ${toPersianDigits(String(rateLimit.retryAfter))} ثانیه دیگر دوباره تلاش کن.` },
       { status: 429 }
     );
   }
@@ -32,13 +33,13 @@ export async function POST(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'بدنه درخواست JSON معتبر نیست.' }, { status: 400 });
+    return NextResponse.json({ error: 'ورود انجام نشد. صفحه را تازه کن و دوباره تلاش کن.' }, { status: 400 });
   }
 
   const parsed = adminLoginSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'اطلاعات ورود نامعتبر است.' },
+      { error: parsed.error.issues[0]?.message ?? 'اطلاعات ورود کامل نیست. نام کاربری و رمز عبورت را کامل کن.' },
       { status: 400 }
     );
   }
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
   if (!(await verifyAdminCredentials(parsed.data.username, parsed.data.password))) {
     await recordFailedAttempt(clientIp);
     return NextResponse.json(
-      { error: 'نام کاربری یا رمز عبور اشتباه است.' },
+      { error: 'نام کاربری یا رمز عبورت اشتباه است. دوباره بررسی کن.' },
       { status: 401 }
     );
   }

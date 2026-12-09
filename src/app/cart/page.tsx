@@ -185,7 +185,7 @@ export default function CartView() {
 
       <header className="cart-header">
         <div>
-          <span className="eyebrow">YOUR BAG</span>
+          <span className="eyebrow">سبد خرید تو</span>
           <h1>سبد خرید</h1>
           <p>{totalItems.toLocaleString('fa-IR')} قلم کالا در سبد تو</p>
         </div>
@@ -207,10 +207,10 @@ export default function CartView() {
                 <div className="cart-item-info">
                   <Link href={`/products/${item.slug}`} className="cart-item-name">{item.name}</Link>
                   <div className="cart-item-meta">
-                    <span><i className="cart-color" style={{ background: item.colorHex }} /> رنگ</span>
+                    <span><i className="cart-color" style={{ background: item.colorHex }} /> {item.colorName ? `رنگ: ${item.colorName}` : 'رنگ'}</span>
                     <span>سایز {item.size}</span>
                   </div>
-                  <button type="button" className="cart-remove" onClick={() => removeItem(item.variantId)}>
+                  <button type="button" className="cart-remove" aria-label={`حذف ${item.name} از سبد خرید`} onClick={() => removeItem(item.variantId)}>
                     <Trash2 size={14} />
                     حذف
                   </button>
@@ -220,7 +220,7 @@ export default function CartView() {
                   <div className="qty-stepper">
                     <button
                       type="button"
-                      aria-label="کم کردن تعداد"
+                      aria-label={`کم کردن تعداد ${item.name}`}
                       onClick={() => setQuantity(item.variantId, item.quantity - 1)}
                     >
                       −
@@ -228,7 +228,7 @@ export default function CartView() {
                     <span aria-live="polite">{item.quantity.toLocaleString('fa-IR')}</span>
                     <button
                       type="button"
-                      aria-label="افزایش تعداد"
+                      aria-label={`افزایش تعداد ${item.name}`}
                       onClick={() => setQuantity(item.variantId, item.quantity + 1)}
                     >
                       +
@@ -268,8 +268,9 @@ export default function CartView() {
                 )}
               </label>
               <label>
-                <span>پست الکترونیکی (برای دریافت فیش)</span>
+                <span>ایمیل (برای دریافت رسید خرید)</span>
                 <input
+                  dir="ltr"
                   value={customerEmail}
                   onChange={(event) => {
                     setCustomerEmail(event.target.value);
