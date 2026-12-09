@@ -146,7 +146,7 @@ export function orderConfirmationEmail({
 
           <div class="footer">
             <p>ممنون که از هاون خرید کردی، تیم هاون</p>
-            <p>اگر سوالی داری، به ما ایمیل بزن: hello@haven.example</p>
+            <p>اگر سؤالی داری، به ما ایمیل بزن: <a href="mailto:info@havenwear.ir" style="color:#bc264b;">info@havenwear.ir</a></p>
           </div>
         </div>
       </body>
@@ -193,7 +193,7 @@ export function welcomeEmail({ customerName }: { customerName: string }): EmailO
 
           <div class="footer">
             <p>ممنون که همراه هاونی، تیم هاون</p>
-            <p>hello@haven.example</p>
+            <p><a href="mailto:info@havenwear.ir" style="color:#bc264b;">info@havenwear.ir</a></p>
           </div>
         </div>
       </body>

@@ -277,7 +277,7 @@ function SiteFooter() {
           <h2>با ما در تماس باش</h2>
           <p>هر روز از ۹ تا ۱۸، آماده پاسخگویی هستیم.</p>
           <a href="tel:02100000000">۰۲۱–۰۰۰۰۰۰۰۰</a>
-          <a href="mailto:hello@haven.example">hello@haven.example</a>
+          <a href="mailto:info@havenwear.ir">info@havenwear.ir</a>
           <div className="footer-badges">
             <span><ShieldCheck size={14} /> پرداخت امن</span>
             <span><Truck size={14} /> ارسال سراسری</span>
