@@ -17,7 +17,7 @@ export async function GET(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const authError = requireAdminAuth(_req);
+  const authError = await requireAdminAuth(_req);
   if (authError) return authError;
 
   const { id } = await context.params;
@@ -56,7 +56,7 @@ export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const authError = requireAdminAuth(req);
+  const authError = await requireAdminAuth(req);
   if (authError) return authError;
 
   const { id } = await context.params;

@@ -9,8 +9,9 @@ import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from './session';
  * or the legacy ADMIN_DASHBOARD_TOKEN header (Bearer / x-admin-token).
  * Returns a 401 NextResponse when unauthorized, or null when valid.
  */
-export function requireAdminAuth(request: NextRequest): NextResponse | null {
-  if (verifyAdminSessionToken(request.cookies.get(ADMIN_SESSION_COOKIE)?.value)) {
+export async function requireAdminAuth(request: NextRequest): Promise<NextResponse | null> {
+  const token = request.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+  if (token && (await verifyAdminSessionToken(token))) {
     return null;
   }
 

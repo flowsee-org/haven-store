@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytesHex } from '../crypto.ts';
 import { z } from 'zod';
 
 /**
@@ -40,7 +40,7 @@ export function slugifyProductTitle(title: string, explicitSlug?: string): strin
     return explicitClean;
   }
   const base = normalizeSlugSegment(title) || 'product';
-  const suffix = randomBytes(3).toString('hex');
+  const suffix = randomBytesHex(3);
   return `${base}-${suffix}`;
 }
 

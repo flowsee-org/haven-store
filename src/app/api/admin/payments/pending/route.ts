@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
  * Includes receipt details so the admin can review proof of transfer.
  */
 export async function GET(request: NextRequest) {
-  const authError = requireAdminAuth(request);
+  const authError = await requireAdminAuth(request);
   if (authError) return authError;
 
   try {

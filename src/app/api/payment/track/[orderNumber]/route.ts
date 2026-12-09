@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isDatabaseConfigured } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,10 @@ export async function GET(
   }
 
   try {
+    if (!isDatabaseConfigured()) {
+      return NextResponse.json({ error: 'سفارش یافت نشد.' }, { status: 404 });
+    }
+
     const order = await prisma.order.findUnique({
       where: { orderNumber: orderNumber.trim() },
       select: {

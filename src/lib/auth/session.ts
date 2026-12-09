@@ -1,11 +1,12 @@
 /**
  * Stateless signed session cookies for the customer panel.
  *
- * Uses Node's built-in HMAC-SHA256 (no external JWT dependency). The payload
- * is signed — not encrypted — so it must only contain non-sensitive claims.
+ * Uses HMAC-SHA256 via the Web Crypto API (works on Cloudflare Workers and
+ * Node.js). The payload is signed — not encrypted — so it must only contain
+ * non-sensitive claims.
  */
 
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { hmacSha256Base64urlAsync, safeEqual } from '../crypto.ts';
 
 export const SESSION_COOKIE = 'haven-session';
 export const SESSION_MAX_AGE_SECONDS = Number(process.env.JWT_ACCESS_EXPIRATION_SECONDS ?? 900);
@@ -31,14 +32,14 @@ function getSecret(): string {
   return secret;
 }
 
-function sign(payload: string): string {
-  return createHmac('sha256', getSecret()).update(payload).digest('base64url');
+async function sign(payload: string): Promise<string> {
+  return hmacSha256Base64urlAsync(getSecret(), payload);
 }
 
-export function createSessionToken(
+export async function createSessionToken(
   input: { phone: string; name?: string },
   maxAgeSeconds: number = SESSION_MAX_AGE_SECONDS
-): string {
+): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const claims: SessionClaims = {
     phone: input.phone,
@@ -47,18 +48,18 @@ export function createSessionToken(
     exp: now + maxAgeSeconds,
   };
   const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
-  return `${payload}.${sign(payload)}`;
+  const signature = await sign(payload);
+  return `${payload}.${signature}`;
 }
 
-export function verifySessionToken(token: string | undefined | null): SessionClaims | null {
+export async function verifySessionToken(token: string | undefined | null): Promise<SessionClaims | null> {
   if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
 
   const [payload, signature] = parts;
-  const expected = Buffer.from(sign(payload));
-  const provided = Buffer.from(signature);
-  if (expected.length !== provided.length || !timingSafeEqual(expected, provided)) return null;
+  const expected = await sign(payload);
+  if (!safeEqual(expected, signature)) return null;
 
   try {
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as SessionClaims;
@@ -87,10 +88,10 @@ export interface AdminSessionClaims {
 }
 
 /** Creates an admin session token (8 hours by default). */
-export function createAdminSessionToken(
+export async function createAdminSessionToken(
   username: string,
   maxAgeSeconds: number = ADMIN_SESSION_MAX_AGE_SECONDS
-): string {
+): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const claims: AdminSessionClaims = {
     kind: 'admin',
@@ -99,18 +100,18 @@ export function createAdminSessionToken(
     exp: now + maxAgeSeconds,
   };
   const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
-  return `${payload}.${sign(payload)}`;
+  const signature = await sign(payload);
+  return `${payload}.${signature}`;
 }
 
-export function verifyAdminSessionToken(token: string | undefined | null): AdminSessionClaims | null {
+export async function verifyAdminSessionToken(token: string | undefined | null): Promise<AdminSessionClaims | null> {
   if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
 
   const [payload, signature] = parts;
-  const expected = Buffer.from(sign(payload));
-  const provided = Buffer.from(signature);
-  if (expected.length !== provided.length || !timingSafeEqual(expected, provided)) return null;
+  const expected = await sign(payload);
+  if (!safeEqual(expected, signature)) return null;
 
   try {
     const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as AdminSessionClaims;

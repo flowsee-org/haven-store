@@ -4,9 +4,12 @@
  * Database-backed implementation using Prisma's OtpSession model so OTP
  * codes work across server instances. Falls back to an in-memory store
  * only when DATABASE_URL is not configured (preview mode).
+ *
+ * Uses Web Crypto API (crypto.getRandomValues, HMAC-SHA256) so it works
+ * on Cloudflare Workers and Node.js.
  */
 
-import { randomInt, createHmac } from 'node:crypto';
+import { hmacSha256Base64urlAsync, randomInt } from '../crypto.ts';
 
 let prismaModule: typeof import('@/lib/prisma') | null = null;
 
@@ -44,10 +47,8 @@ export type OtpIssueResult =
 
 export type OtpVerifyResult = { ok: true } | { ok: false; reason: OtpFailureReason };
 
-function hashCode(code: string): string {
-  return createHmac('sha256', process.env.OTP_HASH_SECRET || 'otp-hash-secret-change-me')
-    .update(code)
-    .digest('hex');
+async function hashCode(code: string): Promise<string> {
+  return hmacSha256Base64urlAsync(process.env.OTP_HASH_SECRET || 'otp-hash-secret-change-me', code);
 }
 
 const globalForOtp = globalThis as unknown as { havenOtpStore?: Map<string, OtpMemoryRecord> };
@@ -62,7 +63,7 @@ export function resetOtpStore(): void {
 }
 
 function generateCode(): string {
-  return randomInt(0, 1_000_000).toString().padStart(6, '0');
+  return randomInt(1_000_000).toString().padStart(6, '0');
 }
 
 /** Issues a fresh 6-digit code for a phone number, honoring the resend cooldown. */
@@ -100,7 +101,7 @@ export async function issueOtp(phone: string): Promise<OtpIssueResult> {
   }
 
   const code = generateCode();
-  const codeHash = hashCode(code);
+  const codeHash = await hashCode(code);
   const expiresAt = new Date(now + OTP_TTL_SECONDS * 1000);
 
   if (existing) {
@@ -174,7 +175,7 @@ export async function verifyOtp(phone: string, code: string): Promise<OtpVerifyR
     return { ok: false, reason: 'TOO_MANY_ATTEMPTS' };
   }
 
-  const codeHash = hashCode(code);
+  const codeHash = await hashCode(code);
   if (codeHash !== record.codeHash) {
     await db.otpSession.update({
       where: { id: record.id },

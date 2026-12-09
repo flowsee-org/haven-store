@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytesHex } from '@/lib/crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { mergeOrderItems, orderPayloadSchema } from '@/lib/validation/order';
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   const { customerName, customerEmail, customerPhone, address, postalCode } = parsed.data;
   const items = mergeOrderItems(parsed.data.items);
-  const orderNumber = `HVN-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`;
+  const orderNumber = `HVN-${Date.now().toString(36).toUpperCase()}-${randomBytesHex(2)}`;
 
   try {
     let financials: { finalPayableToman: bigint } = { finalPayableToman: 0n };

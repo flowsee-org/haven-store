@@ -1,23 +1,13 @@
 /**
  * Email service for Haven store.
  *
- * Uses Resend (free tier: 100 emails/day) for transactional emails:
- * - Order confirmations
- * - Welcome emails
- * - Password reset (future)
+ * Uses Resend via direct REST API calls (fetch) so it works on Cloudflare
+ * Workers without the `resend` npm package (which relies on Node.js APIs).
+ *
+ * Free tier: 100 emails/day.
  *
  * If RESEND_API_KEY is not set, emails are logged to console (dev mode).
  */
-
-import { Resend } from 'resend';
-
-let resend: Resend | null = null;
-
-function getResend(): Resend | null {
-  if (!process.env.RESEND_API_KEY) return null;
-  if (!resend) resend = new Resend(process.env.RESEND_API_KEY);
-  return resend;
-}
 
 export interface EmailOptions {
   to: string;
@@ -27,15 +17,16 @@ export interface EmailOptions {
 }
 
 /**
- * Sends a transactional email. Falls back to console.log in dev mode
- * when RESEND_API_KEY is not configured.
+ * Sends a transactional email via Resend REST API (fetch).
+ * Falls back to console.log in dev mode when RESEND_API_KEY is not configured.
  */
 export async function sendEmail(options: EmailOptions): Promise<{ success: boolean; error?: string }> {
   const { to, subject, html, text } = options;
 
+  const apiKey = process.env.RESEND_API_KEY;
+
   // Dev mode: log email instead of sending
-  const resendClient = getResend();
-  if (!resendClient) {
+  if (!apiKey) {
     console.log(
       `[EMAIL DEV MODE] To: ${to}\nSubject: ${subject}\nHTML:\n${html}\n---\n`
     );
@@ -43,17 +34,37 @@ export async function sendEmail(options: EmailOptions): Promise<{ success: boole
   }
 
   try {
-    const data = await resendClient.emails.send({
-      from: process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev',
-      to,
-      subject,
-      html,
-      text,
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev',
+        to,
+        subject,
+        html,
+        text,
+      }),
     });
-    return { success: true, error: data.error ? String(data.error) : undefined };
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data?.message || `Resend API error: ${response.status}`,
+      };
+    }
+
+    return { success: true, error: undefined };
   } catch (error) {
     console.error('Resend email failed:', error);
-    return { success: false, error: error instanceof Error ? error.message : 'Unknown email error' };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown email error',
+    };
   }
 }
 

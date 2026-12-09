@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
  * Intended to be called by a cron job (e.g. every 15 minutes) or on demand.
  */
 export async function POST(req: NextRequest) {
-  const authError = requireAdminAuth(req);
+  const authError = await requireAdminAuth(req);
   if (authError) return authError;
 
   try {

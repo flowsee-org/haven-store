@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 
 /** Lets the admin UI restore a session after a page reload. */
 export async function GET(req: NextRequest) {
-  const claims = verifyAdminSessionToken(req.cookies.get(ADMIN_SESSION_COOKIE)?.value);
+  const claims = await verifyAdminSessionToken(req.cookies.get(ADMIN_SESSION_COOKIE)?.value);
   return NextResponse.json({
     authenticated: Boolean(claims),
     username: claims?.username ?? null,

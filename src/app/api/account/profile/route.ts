@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 /** Validates and stores (in the signed session) the customer's display profile. */
 export async function PUT(req: NextRequest) {
-  const claims = verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  const claims = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
   if (!claims) {
     return NextResponse.json({ error: 'برای ویرایش نمایه، ابتدا وارد شوید.' }, { status: 401 });
   }
@@ -29,7 +29,7 @@ export async function PUT(req: NextRequest) {
   const response = NextResponse.json({ profile: parsed.data });
   response.cookies.set(
     SESSION_COOKIE,
-    createSessionToken({ phone: claims.phone, name: parsed.data.name }),
+    await createSessionToken({ phone: claims.phone, name: parsed.data.name }),
     sessionCookieOptions()
   );
   return response;

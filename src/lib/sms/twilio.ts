@@ -1,7 +1,9 @@
 /**
  * SMS service for Haven store.
  *
- * Supports Twilio (free trial available) for sending OTP codes.
+ * Supports Twilio via direct REST API calls (fetch) so it works on Cloudflare
+ * Workers without the `twilio` npm package (which relies on Node.js APIs).
+ *
  * If no SMS provider is configured, falls back to console logging
  * (development mode) so OTP codes are still visible for testing.
  *
@@ -10,30 +12,14 @@
  * - For Iranian numbers (09XX), you'll need a paid Iranian gateway (Kavenegar, SMS IR, Faraz)
  */
 
-import twilio from 'twilio';
-
 export interface SmsOptions {
   to: string; // Iranian mobile: 09121234567
   message: string;
 }
 
-type TwilioClient = ReturnType<typeof twilio>;
-
-let twilioClient: TwilioClient | null = null;
-
-function getTwilioClient() {
-  if (!process.env.TWILIO_ACCOUNT_SID || !process.env.TWILIO_AUTH_TOKEN) return null;
-  if (!twilioClient) {
-    twilioClient = twilio(
-      process.env.TWILIO_ACCOUNT_SID,
-      process.env.TWILIO_AUTH_TOKEN
-    );
-  }
-  return twilioClient;
-}
-
 /**
- * Sends an SMS message. Falls back to console.log in dev mode.
+ * Sends an SMS message via Twilio REST API (fetch).
+ * Falls back to console.log in dev mode.
  */
 export async function sendSms(options: SmsOptions): Promise<{
   success: boolean;
@@ -45,9 +31,11 @@ export async function sendSms(options: SmsOptions): Promise<{
   // Normalize Iranian phone to E.164 for Twilio
   const e164 = to.startsWith('+98') ? to : to.startsWith('09') ? `+98${to.slice(1)}` : to;
 
+  const accountSid = process.env.TWILIO_ACCOUNT_SID;
+  const authToken = process.env.TWILIO_AUTH_TOKEN;
+
   // Dev mode: log SMS instead of sending
-  const client = getTwilioClient();
-  if (!client) {
+  if (!accountSid || !authToken) {
     console.log(
       `[SMS DEV MODE] To: ${to} (${e164})\nMessage: ${message}\n---\n`
     );
@@ -58,12 +46,34 @@ export async function sendSms(options: SmsOptions): Promise<{
 
   try {
     const from = process.env.TWILIO_PHONE_NUMBER || '+1234567890';
-    const result = await client.messages.create({
-      body: message,
-      from,
-      to: e164,
-    });
-    return { success: true, error: result.errorMessage ? String(result.errorMessage) : undefined };
+    const auth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+
+    const response = await fetch(
+      `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Basic ${auth}`,
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: new URLSearchParams({
+          Body: message,
+          From: from,
+          To: e164,
+        }).toString(),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data?.message || `Twilio API error: ${response.status}`,
+      };
+    }
+
+    return { success: true, error: data.error_message ? String(data.error_message) : undefined };
   } catch (error) {
     console.error('Twilio SMS failed:', error);
     return {

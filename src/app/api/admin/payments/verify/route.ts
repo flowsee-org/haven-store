@@ -23,7 +23,7 @@ const verifyPaymentSchema = z.object({
  * Sends instant SMS/Email notification to customer (feature 4).
  */
 export async function POST(req: NextRequest) {
-  const authError = requireAdminAuth(req);
+  const authError = await requireAdminAuth(req);
   if (authError) return authError;
 
   let body: unknown;

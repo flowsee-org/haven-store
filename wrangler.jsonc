@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schemas.cloudflare.com/workers/v3/config.json",
+  "name": "haven-store",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": ".open-next/worker.js",
+  "assets": {
+    "directory": ".open-next/assets",
+    "not_found_handling": "single-page-application"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "HAVEN_RATE_LIMIT_KV",
+      "id": "55de03429fe64900a34a177927d422d5",
+      "preview_id": "0e9cdf5348d04d0ab5ab780e825bfec1"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

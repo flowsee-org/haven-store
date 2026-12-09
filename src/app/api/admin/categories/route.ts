@@ -40,8 +40,8 @@ function toCategoryJson(category: {
   };
 }
 
-export async function GET() {
-  const authError = requireAdminAuth(new NextRequest('http://localhost/api/admin/categories'));
+export async function GET(req: NextRequest) {
+  const authError = await requireAdminAuth(req);
   if (authError) return authError;
 
   try {
@@ -67,7 +67,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const authError = requireAdminAuth(req);
+  const authError = await requireAdminAuth(req);
   if (authError) return authError;
 
   let body: unknown;
@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const authError = requireAdminAuth(req);
+  const authError = await requireAdminAuth(req);
   if (authError) return authError;
 
   const { searchParams } = new URL(req.url);
@@ -194,7 +194,7 @@ export async function PUT(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const authError = requireAdminAuth(req);
+  const authError = await requireAdminAuth(req);
   if (authError) return authError;
 
   const { searchParams } = new URL(req.url);

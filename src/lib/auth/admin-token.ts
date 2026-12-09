@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { safeEqual } from '../crypto.ts';
 
 export interface HeaderGetter {
   get(name: string): string | null;
@@ -20,6 +20,7 @@ export function extractAdminToken(headers: HeaderGetter): string {
 
 /**
  * Constant-time token comparison using UTF-8 buffers.
+ * Works on Cloudflare Workers and Node.js.
  */
 export function isAdminTokenValid(
   provided: string,
@@ -28,10 +29,5 @@ export function isAdminTokenValid(
   if (!expected || !provided) {
     return false;
   }
-  const expectedBuffer = Buffer.from(expected, 'utf8');
-  const providedBuffer = Buffer.from(provided, 'utf8');
-  return (
-    expectedBuffer.length === providedBuffer.length &&
-    timingSafeEqual(expectedBuffer, providedBuffer)
-  );
+  return safeEqual(expected, provided);
 }

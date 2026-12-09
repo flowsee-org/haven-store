@@ -35,7 +35,7 @@ type RecentOrderRow = {
 };
 
 export async function GET(request: NextRequest) {
-  const authError = requireAdminAuth(request);
+  const authError = await requireAdminAuth(request);
   if (authError) return authError;
 
   const rangeDays = parseRangeDays(request.nextUrl.searchParams.get('range'));

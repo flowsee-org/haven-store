@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyAdminCredentials } from '@/lib/auth/admin-credentials';
 import { ADMIN_SESSION_COOKIE, adminSessionCookieOptions, createAdminSessionToken } from '@/lib/auth/session';
 import { adminLoginSchema } from '@/lib/validation/auth';
-import { checkRateLimit, recordFailedAttempt } from '@/lib/auth/rate-limit';
+import { checkRateLimitAsync, recordFailedAttempt, clearRateLimit } from '@/lib/auth/rate-limit';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,10 +20,10 @@ function getClientIp(req: NextRequest): string {
 export async function POST(req: NextRequest) {
   const clientIp = getClientIp(req);
 
-  const rateLimit = checkRateLimit(clientIp);
+  const rateLimit = await checkRateLimitAsync(clientIp);
   if (!rateLimit.allowed) {
     return NextResponse.json(
-      { error: `بیش از حد تلاش किए است. لطفاً ${rateLimit.retryAfter} ثانیه دیگر امتحان کنید.` },
+      { error: `بیش از حد تلاش کرده‌اید. لطفاً ${rateLimit.retryAfter} ثانیه دیگر امتحان کنید.` },
       { status: 429 }
     );
   }
@@ -43,8 +43,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (!verifyAdminCredentials(parsed.data.username, parsed.data.password)) {
-    recordFailedAttempt(clientIp);
+  if (!(await verifyAdminCredentials(parsed.data.username, parsed.data.password))) {
+    await recordFailedAttempt(clientIp);
     return NextResponse.json(
       { error: 'نام کاربری یا رمز عبور اشتباه است.' },
       { status: 401 }
@@ -52,13 +52,12 @@ export async function POST(req: NextRequest) {
   }
 
   // Successful login clears any prior rate limit for this IP
-  const { clearRateLimit } = await import('@/lib/auth/rate-limit');
-  clearRateLimit(clientIp);
+  await clearRateLimit(clientIp);
 
   const response = NextResponse.json({ ok: true, username: parsed.data.username.trim() });
   response.cookies.set(
     ADMIN_SESSION_COOKIE,
-    createAdminSessionToken(parsed.data.username.trim()),
+    await createAdminSessionToken(parsed.data.username.trim()),
     adminSessionCookieOptions()
   );
   return response;

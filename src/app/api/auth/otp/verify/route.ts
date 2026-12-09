@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: failureMessages[result.reason] }, { status: 400 });
   }
 
-  const token = createSessionToken({ phone: parsed.data.phone });
+  const token = await createSessionToken({ phone: parsed.data.phone });
   const response = NextResponse.json({
     user: { phone: parsed.data.phone, name: '' },
   });

@@ -24,6 +24,13 @@
 # Vercel
 .vercel
 
+# Cloudflare OpenNext build output
+.open-next/
+.wrangler/
+
+# Cloudflare config (runtime)
+.dev.vars
+
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts

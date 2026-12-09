@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytesHex } from '@/lib/crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { processCardPayment } from '@/lib/payments/card';
@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Generate a unique payment reference for this order.
-    const paymentReference = `HVN-${Date.now().toString(36).toUpperCase()}-${randomBytes(2).toString('hex').toUpperCase()}`;
+    const paymentReference = `HVN-${Date.now().toString(36).toUpperCase()}-${randomBytesHex(2)}`;
 
     // Payment deadline.
     const paymentExpiredAt = new Date(Date.now() + PAYMENT_EXPIRY_MINUTES * 60 * 1000);
