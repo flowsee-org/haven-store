@@ -179,7 +179,7 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
           <button
             type="button"
             className="quick-add"
-            aria-label={`افزودن ${p.name} به سبد خرید`}
+            aria-label={`افزودن سریع ${p.name}، رنگ ${selected.colorName}، سایز ${selected.size} به سبد خرید`}
             onClick={addQuick}
           >
             <ShoppingBag size={17} />
@@ -198,7 +198,7 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
         {rating.count > 0 ? (
           <div className="product-rating">
             <StarRating rating={rating.average} size={12} />
-            <span>{rating.average.toFixed(1)}</span>
+            <span>{toPersianDigits(rating.average.toFixed(1))}</span>
             <span>({toPersianDigits(rating.count)})</span>
           </div>
         ) : (
@@ -293,10 +293,15 @@ export function Catalog({
   }, [source, cat, pat, onlySaved, saved, term, sort]);
 
   const activeFilters = useMemo(() => [
-    cat ? { label: cat, clear: () => setCat('') } : null,
+    cat
+      ? {
+          label: categoryOptions.find((item) => item.slug === cat || item.title === cat)?.title ?? cat,
+          clear: () => setCat(''),
+        }
+      : null,
     pat ? { label: pat, clear: () => setPat('') } : null,
-    term ? { label: `«${term}»`, clear: () => setTerm('') } : null,
-  ].filter(Boolean) as Array<{ label: string; clear: () => void }>, [cat, pat, term]);
+    term ? { label: `جستجو: «${term}»`, clear: () => setTerm('') } : null,
+  ].filter(Boolean) as Array<{ label: string; clear: () => void }>, [cat, pat, term, categoryOptions]);
 
   const reset = useCallback(() => {
     setTerm('');
@@ -331,14 +336,14 @@ export function Catalog({
             id="catalog-search"
             value={term}
             onChange={(event) => setTerm(event.target.value)}
-            placeholder="نام، رنگ یا طرح"
+            placeholder="نام محصول، رنگ یا طرح را بنویس…"
           />
         </div>
 
         <fieldset>
           <legend>دسته‌بندی</legend>
           <div className="filter-chips">
-            <button type="button" className={!cat ? 'is-active' : ''} onClick={() => setCat('')}>همه</button>
+            <button type="button" className={!cat ? 'is-active' : ''} onClick={() => setCat('')}>همه دسته‌ها</button>
             {categoryOptions.map((item) => (
               <button
                 key={item.slug}
@@ -358,7 +363,7 @@ export function Catalog({
         <fieldset>
           <legend>طرح لباس</legend>
           <div className="filter-chips">
-            <button type="button" className={!pat ? 'is-active' : ''} onClick={() => setPat('')}>همه</button>
+            <button type="button" className={!pat ? 'is-active' : ''} onClick={() => setPat('')}>همه طرح‌ها</button>
             {patternOptions.map((item) => (
               <button key={item} type="button" className={pat === item ? 'is-active' : ''} onClick={() => setPat(item)}>
                 {item}
@@ -383,7 +388,7 @@ export function Catalog({
             {activeFilters.length > 0 && (
               <div className="active-filters">
                 {activeFilters.map((filter) => (
-                  <button key={filter.label} type="button" onClick={filter.clear}>
+                  <button key={filter.label} type="button" aria-label={`حذف فیلتر ${filter.label}`} onClick={filter.clear}>
                     {filter.label}
                     <X size={12} />
                   </button>
@@ -421,7 +426,7 @@ export function Catalog({
             <label className="sort-select">
               <span>مرتب‌سازی</span>
               <select value={sort} onChange={(event) => handleSortChange(event.target.value)}>
-                <option value="default">پیشنهاد هاون</option>
+                <option value="default">چیدمان فروشگاه</option>
                 <option value="name">نام محصول</option>
                 <option value="price-asc">ارزان‌ترین</option>
                 <option value="price-desc">گران‌ترین</option>
@@ -443,8 +448,10 @@ export function Catalog({
             <h2>{onlySaved ? 'هنوز انتخابی اینجا نیست' : 'محصولی پیدا نشد'}</h2>
             <p>
               {onlySaved
-                ? 'با زدن قلب روی محصولات، انتخاب‌های دلخواهت را اینجا نگه دار.'
-                : 'عبارت دیگری جستجو کن یا فیلترها را تغییر بده.'}
+                ? 'روی قلب هر محصول بزن تا مدل‌های دلخواهت اینجا ذخیره شوند.'
+                : term
+                  ? `برای «${term}» نتیجه‌ای پیدا نکردیم. عبارت دیگری بنویس یا فیلترها را عوض کن.`
+                  : 'عبارت دیگری جستجو کن یا فیلترها را تغییر بده.'}
             </p>
             <Link href="/products" className="primary-button">
               دیدن همه محصولات
@@ -491,7 +498,7 @@ export function ProductGallery({ product: p }: { product: HavenProduct }) {
             <button
               key={src}
               type="button"
-              aria-label={`نمای ${toPersianDigits(imageIndex + 1)} محصول`}
+              aria-label={`دیدن عکس ${toPersianDigits(imageIndex + 1)} از ${p.name}`}
               aria-pressed={index === imageIndex}
               onClick={() => setIndex(imageIndex)}
             >

@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error('Search failed:', error);
     return NextResponse.json(
-      { error: 'خطا در جستجوی محصولات.' },
+      { error: 'جستجو انجام نشد. اتصالت را بررسی کن و دوباره تلاش کن.' },
       { status: 500 }
     );
   }

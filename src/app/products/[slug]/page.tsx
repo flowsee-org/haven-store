@@ -18,8 +18,8 @@ export async function generateMetadata({
   const product = await getProductBySlug(slug);
   if (!product) {
     return {
-      title: 'محصول یافت نشد',
-      description: 'محصول مورد نظر در هاون یافت نشد.',
+      title: 'این محصول پیدا نشد',
+      description: 'این محصول در هاون پیدا نشد. از فروشگاه مدل‌های مشابه را ببین.',
       robots: { index: false, follow: false },
     };
   }
@@ -59,6 +59,10 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
   const related = await getRelatedProducts(product.slug, 4);
   const stockTotal = product.variants?.reduce((sum, variant) => sum + (variant.stock ?? 0), 0) ?? 0;
   const hasPrice = (product.price ?? 0) > 0;
+  const sizeAdvice =
+    product.category === 'شلوار'
+      ? 'دور کمر و باسنت را بدون کشش اندازه بگیر. اگر بین دو سایز هستی، سایز بزرگ‌تر را انتخاب کن.'
+      : 'دور سینه و شانه‌هایت را بدون کشش اندازه بگیر. اگر بین دو سایز هستی، سایز بزرگ‌تر را انتخاب کن.';
   const siteOrigin = process.env.APP_URL ?? 'http://localhost:3000';
 
   const productJsonLd = {
@@ -105,7 +109,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
           <ProductGallery key={product.slug} product={product} />
 
           <section className="detail-copy">
-            <span className="eyebrow">HAVEN · {product.badge}</span>
+            <span className="eyebrow">هاون · {product.badge === 'New' ? 'جدید' : product.badge}</span>
             <h1>{product.name}</h1>
 
             <div className="detail-meta">
@@ -126,12 +130,12 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
               ) : hasPrice ? (
                 <>
                   <strong>این محصول فعلاً ناموجود است</strong>
-                  <p>می‌توانی مدل‌های مشابه را ببینی یا بعداً دوباره سر بزنی.</p>
+                  <p>مدل‌های مشابه را پایین‌تر ببین یا بعداً دوباره برگرد.</p>
                 </>
               ) : (
                 <>
                   <strong>به‌زودی قابل سفارش</strong>
-                  <p>قیمت و موجودی این محصول در حال تکمیل است.</p>
+                  <p>قیمت و موجودی‌اش هنوز مشخص نیست؛ بعداً دوباره سر بزن.</p>
                 </>
               )}
             </div>
@@ -149,7 +153,7 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
             <div className="detail-accordions">
               <details open>
                 <summary>راهنمای انتخاب سایز</summary>
-                <p>برای انتخاب درست، دور کمر و باسنت را اندازه بگیر و با جدول سایز مقایسه کن. اگر بین دو سایز هستی، سایز بزرگ‌تر را انتخاب کن.</p>
+                <p>{sizeAdvice}</p>
               </details>
               <details>
                 <summary>جنس و نگهداری</summary>
@@ -169,10 +173,10 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
           <section className="product-section related-section">
             <div className="section-heading">
               <div>
-                <span className="eyebrow">YOU MAY ALSO LIKE</span>
+                <span className="eyebrow">ادامه کالکشن</span>
                 <h2>این مدل‌ها را هم ببین</h2>
               </div>
-              <Link href="/products">همه محصولات <ArrowLeft size={15} /></Link>
+              <Link href="/products">دیدن همه محصولات <ArrowLeft size={15} /></Link>
             </div>
             <div className="product-grid">
               {related.map((item) => (

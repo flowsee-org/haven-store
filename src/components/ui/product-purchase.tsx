@@ -27,7 +27,8 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
   const price = (product.price ?? 0) + (variant?.priceDiff ?? 0);
   const availableStock = variant?.stock ?? 0;
   const showPrice = (product.price ?? 0) > 0;
-  const priceLine = showPrice ? formatToman(price) : 'به‌زودی';
+  const priceLine = showPrice ? formatToman(price) : 'قیمت به‌زودی';
+  const selectedColorName = variants.find((variant) => variant.colorHex === colorHex)?.colorName;
   const maxQuantity = Math.max(1, Math.min(20, availableStock || 1));
 
   const selectColor = (nextColor: string) => {
@@ -44,7 +45,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
       <div className="purchase-options">
         {colors.length > 0 && (
           <div className="option-group">
-            <span className="option-label">رنگ</span>
+            <span className="option-label">رنگ{selectedColorName ? `: ${selectedColorName}` : ''}</span>
             <div className="color-options">
               {colors.map((color) => {
                 const colorName = variants.find((variant) => variant.colorHex === color)?.colorName;
@@ -67,7 +68,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
 
         {sizesForColor.length > 0 && (
           <div className="option-group">
-            <span className="option-label">سایز</span>
+            <span className="option-label">سایز{size ? `: ${size}` : ''}</span>
             <div className="size-options">
               {sizesForColor.map((item) => {
                 const optionVariant = variants.find(
@@ -79,7 +80,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
                     key={item}
                     type="button"
                     className={`size-option ${size === item ? 'is-selected' : ''} ${outOfStock ? 'is-disabled' : ''}`}
-                    aria-label={`انتخاب سایز ${item}`}
+                    aria-label={outOfStock ? `سایز ${item}، ناموجود` : `انتخاب سایز ${item}`}
                     aria-pressed={size === item}
                     disabled={outOfStock}
                     onClick={() => {
@@ -112,7 +113,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
             <div className="qty-stepper" role="group" aria-label="تعداد">
               <button
                 type="button"
-                aria-label="کم کردن تعداد"
+                aria-label="کم کردن تعداد محصول"
                 onClick={() => setQuantity((current) => Math.max(1, current - 1))}
               >
                 <Minus size={15} />
@@ -120,7 +121,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
               <span aria-live="polite">{toPersianDigits(quantity)}</span>
               <button
                 type="button"
-                aria-label="افزایش تعداد"
+                aria-label="افزایش تعداد محصول"
                 onClick={() => setQuantity((current) => Math.min(maxQuantity, current + 1))}
               >
                 <Plus size={15} />
@@ -141,7 +142,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
         <div className="mobile-buy-copy">
           <span>قیمت</span>
           <strong>{priceLine}</strong>
-          {variant && availableStock > 0 && <small>موجود: {toPersianDigits(availableStock)} عدد</small>}
+          {variant && availableStock > 0 && <small>موجود · {toPersianDigits(availableStock)} عدد</small>}
         </div>
         <AddToCartButton
           product={product}

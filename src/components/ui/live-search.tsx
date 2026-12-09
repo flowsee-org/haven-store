@@ -23,7 +23,7 @@ interface LiveSearchBoxProps {
   autoFocus?: boolean;
 }
 
-export function LiveSearchBox({ placeholder = 'جستجوی محصولات…', autoFocus = false }: LiveSearchBoxProps) {
+export function LiveSearchBox({ placeholder = 'نام محصول، رنگ یا طرح را جستجو کن…', autoFocus = false }: LiveSearchBoxProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -142,7 +142,7 @@ export function LiveSearchBox({ placeholder = 'جستجوی محصولات…', 
           </button>
         ) : null}
         <button type="button" className="live-search-submit" onClick={submit}>
-          جستجو
+          جستجو کن
         </button>
       </div>
 

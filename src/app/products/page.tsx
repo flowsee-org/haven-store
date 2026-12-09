@@ -24,18 +24,18 @@ export async function generateMetadata({
     : query
       ? `نتایج جستجو برای ${query}`
       : category
-        ? `محصولات ${category}`
+        ? `مدل‌های ${category} زنانه`
         : pattern
-          ? `محصولات ${pattern}`
+          ? `مدل‌های طرح ${pattern}`
           : 'لباس زنانه، به سبک تو';
 
   const description = isSaved
-    ? 'انتخاب‌های دلخواهت را در علاقه‌مندی‌های هاون نگه دار و همیشه کنار هم بگذار.'
+    ? 'مدل‌هایی که با قلب ذخیره کرده‌ای، اینجا کنار هم هستند.'
     : category
-      ? `شلوارها، تیشرت‌ها و بلوزهای ${category} زنانه به سبک روزمره هاون.`
+      ? `مدل‌های ${category} زنانه هاون، با قیمت و موجودی به‌روز.`
       : pattern
-        ? `مدل‌های ${pattern} دلخواهت را در هاون ببین و کالکشن را گشت بزن.`
-        : 'لباس زنانه، به سبک تو؛ شلوار راحتی، تیشرت و بلوز روزمره با عکس‌های واقعی محصولات.';
+        ? `مدل‌های ${pattern} هاون را ببین؛ برای ست‌کردن با لباس‌های روزمره‌ات.`
+        : 'لباس روزمره زنانه، به سبک تو؛ شلوار راحت، تی‌شرت و بلوز با عکس‌های واقعی محصولات.';
 
   return {
     title,
@@ -59,27 +59,27 @@ export default async function ProductsPage({
   const category = get('category');
   const pattern = get('pattern');
 
+  const activeCategory = categories.find((item) => item.slug === category || item.title === category);
+
   const heading = isSaved
     ? 'علاقه‌مندی‌های من'
     : query
       ? `نتایج جستجو برای «${query}»`
       : category
-        ? `${(categories.find((item) => item.slug === category || item.title === category)?.title ?? category)} زنانه`
+        ? `${activeCategory?.title ?? category} زنانه`
         : pattern
           ? `مدل‌های ${pattern}`
           : 'لباس زنانه، به سبک تو';
 
   const description = isSaved
-    ? 'انتخاب‌هایی که ذخیره کرده‌ای، همه در یک جا.'
+    ? 'مدل‌هایی که ذخیره کرده‌ای، اینجا کنار هم هستند.'
     : query
-      ? 'نتیجه‌های جستجو را ببین و فیلترها را دقیق‌تر کن.'
+      ? 'اگر چیزی پیدا نکردی، عبارت دیگری بنویس یا فیلترها را عوض کن.'
       : category
-        ? `تمام مدل‌های ${category} که برای روزمره‌ات انتخاب کردیم.`
+        ? `مدل‌های ${activeCategory?.title ?? category} برای روزهای معمولی‌ات؛ قیمت و موجودی به‌روز است.`
         : pattern
-          ? `طرح ${pattern}، همیشه خوش‌گل و دوستانه.`
+          ? `مدل‌های ${pattern} هاون؛ ساده برای ست‌کردن با لباس‌های روزمره‌ات.`
           : 'طرح‌ها و رنگ‌ها را ببین و انتخاب‌های دلخواهت را کنار هم بگذار.';
-
-  const activeCategory = categories.find((item) => item.slug === category || item.title === category);
 
   return (
     <main id="main" className="section-shell catalog-page">
@@ -102,7 +102,7 @@ export default async function ProductsPage({
         {query && (
           <>
             <span>/</span>
-            <span>جستجو</span>
+            <span>نتایج جستجو</span>
           </>
         )}
         {isSaved && (
@@ -117,7 +117,7 @@ export default async function ProductsPage({
         <div className="catalog-hero-copy">
           <span className="eyebrow">
             {isSaved ? <Sparkles size={14} /> : category ? <BadgeCheck size={14} /> : pattern ? <Sparkles size={14} /> : <Search size={14} />}
-            {isSaved ? 'انتخاب‌های تو' : category ? `دسته‌بندی ${category}` : pattern ? `طرح ${pattern}` : 'کالکشن روزمره'}
+            {isSaved ? 'انتخاب‌های تو' : category ? `دسته‌بندی ${activeCategory?.title ?? category}` : pattern ? `طرح ${pattern}` : 'کالکشن روزمره'}
           </span>
           <h1>{heading}</h1>
           <p>{description}</p>
