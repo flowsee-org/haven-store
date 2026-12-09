@@ -1,54 +1,89 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 
 /**
- * Global page loader that appears on every client-side navigation.
+ * Global page loader that appears on client-side navigation.
  *
- * Strategy:
- * 1. A global click listener captures clicks on all `<a>` / `<Link>` elements
- *    and sets the loading state *before* the navigation begins, so the user
- *    sees instant feedback.
- * 2. A `usePathname` effect clears the loader once the new route has mounted.
- * 3. `popstate` (browser back/forward) and `hashchange` (admin tabs) are also
- *    covered.
- *
- * Placed once in the root layout so it covers the entire storefront and admin
- * panel — no per-page changes required.
+ * A navigation can change the pathname, only the query string, or neither
+ * (same-page links, hash-only links, prevented clicks). The loader therefore:
+ * 1. Ignores clicks that stay on the current pathname + query.
+ * 2. Clears when either the pathname or the search params change.
+ * 3. Always clears itself after a failsafe timeout, so it can never lock
+ *    the page behind the overlay.
  */
-export function GlobalPageLoader() {
+function PageLoaderInner() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState(0);
-  const mountedRef = useRef(false);
+  const previousRouteKeyRef = useRef<string | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTimers = useCallback(() => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    if (safetyTimerRef.current) {
+      clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
+  }, []);
+
+  const finishLoading = useCallback(() => {
+    if (safetyTimerRef.current) {
+      clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
+    setProgress(100);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => {
+      setIsLoading(false);
+      setProgress(0);
+      hideTimerRef.current = null;
+    }, 180);
+  }, []);
 
   const startLoading = useCallback(() => {
-    if (!mountedRef.current) return;
-    setIsLoading(true);
+    clearTimers();
     setProgress(0);
-  }, []);
+    setIsLoading(true);
+    // Failsafe: if the route never changes (prevented click, failed
+    // navigation, same-page target), the loader still cannot get stuck.
+    safetyTimerRef.current = setTimeout(finishLoading, 3000);
+  }, [clearTimers, finishLoading]);
 
-  const stopLoading = useCallback(() => {
-    setProgress(100);
-    setTimeout(() => setIsLoading(false), 250);
-  }, []);
-
-  // 1. Global click listener — shows the loader the instant a link is clicked.
+  // 1. Global click listener — instant feedback for real navigations only.
   useEffect(() => {
-    mountedRef.current = true;
-
     const handleClick = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      const link = target.closest('a');
+      if (event.defaultPrevented) return;
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+
+      const target = event.target as HTMLElement | null;
+      const link = target?.closest?.('a');
       if (!link) return;
-      // Ignore external links, mailto/tel, and anchor-only links.
-      const href = link.getAttribute('href');
-      if (!href || href.startsWith('http') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
-      if (href.startsWith('#') && !href.includes('?')) return;
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+      if (link.hasAttribute('download')) return;
       if (link.getAttribute('target') === '_blank') return;
+
+      const href = link.getAttribute('href');
+      if (!href) return;
+
+      let url: URL;
+      try {
+        url = new URL(href, window.location.href);
+      } catch {
+        return;
+      }
+
+      if (url.origin !== window.location.origin) return;
+
+      // Same pathname + query (includes hash-only and exact same-page links):
+      // there is no route change to wait for, so never show the loader.
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
 
       startLoading();
     };
@@ -57,42 +92,40 @@ export function GlobalPageLoader() {
     return () => document.removeEventListener('click', handleClick, { capture: true });
   }, [startLoading]);
 
-  // 2. Clear loader once the new route has finished mounting.
+  // 2. Clear the loader once the route (path or query) has actually changed.
+  const routeKey = `${pathname ?? ''}?${searchParams?.toString() ?? ''}`;
   useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
+    if (previousRouteKeyRef.current === null) {
+      previousRouteKeyRef.current = routeKey;
       return;
     }
-    stopLoading();
-  }, [pathname, stopLoading]);
+    if (previousRouteKeyRef.current !== routeKey) {
+      previousRouteKeyRef.current = routeKey;
+      finishLoading();
+    }
+  }, [routeKey, finishLoading]);
 
   // 3. Browser back / forward.
   useEffect(() => {
     const handlePopState = () => {
-      setIsLoading(true);
-      setProgress(0);
-      stopLoading();
+      const currentKey = `${window.location.pathname}?${window.location.search.replace(/^\?/, '')}`;
+      if (previousRouteKeyRef.current !== null && previousRouteKeyRef.current === currentKey) return;
+      startLoading();
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [stopLoading]);
+  }, [startLoading]);
 
-  // 4. Admin tab navigation (hash-only changes).
-  useEffect(() => {
-    const handleHashChange = () => {
-      setIsLoading(true);
-      setProgress(0);
-      setTimeout(stopLoading, 400);
-    };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [stopLoading]);
+  // Never leave timers running after unmount.
+  useEffect(() => clearTimers, [clearTimers]);
 
   if (!isLoading) return null;
 
   return (
     <div
       className="global-page-loader"
+      role="status"
+      aria-label="در حال بارگذاری صفحه"
       style={{
         position: 'fixed',
         inset: 0,
@@ -126,5 +159,13 @@ export function GlobalPageLoader() {
         }}
       />
     </div>
+  );
+}
+
+export function GlobalPageLoader() {
+  return (
+    <Suspense fallback={null}>
+      <PageLoaderInner />
+    </Suspense>
   );
 }
