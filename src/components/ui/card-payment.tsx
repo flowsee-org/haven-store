@@ -120,7 +120,7 @@ export function CardPaymentSection({
             پرداخت تأیید شد
           </p>
           <p style={{ margin: 0, fontSize: '13px', color: '#15803d' }}>
-            سفارشت با موفقیت پرداخت شد و در حال پردازشه.
+            سفارشت با موفقیت پرداخت شد و در حال آماده‌سازی است.
           </p>
         </div>
       )}

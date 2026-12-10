@@ -292,7 +292,7 @@ export default function PaymentTrackingPage() {
             <CheckCircle2 size={40} style={{ color: '#16a34a', marginBottom: '1rem' }} />
             <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '20px', color: '#15803d' }}>پرداخت تأیید شد</h2>
             <p style={{ margin: '0 0 1rem 0', color: '#15803d', fontSize: '14px' }}>
-              سفارشت با موفقیت پرداخت شد و در حال پردازشه.
+              سفارشت با موفقیت پرداخت شد و در حال آماده‌سازی است.
             </p>
             {order.paidAt && (
               <p style={{ margin: 0, fontSize: '12px', color: '#15803d' }}>
