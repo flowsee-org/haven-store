@@ -100,7 +100,6 @@ export function EmailSignupForm() {
                 <span>نام</span>
                 <input
                   id="signup-name"
-                  dir="auto"
                   autoComplete="name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
