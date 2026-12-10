@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, BadgeCheck, Filter, Grid, List, RotateCcw, Search, ShieldCheck, Sparkles, Truck } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Filter, Grid, List, Search, Sparkles } from 'lucide-react';
 import { Catalog } from '@/components/ui/retail-client';
 import { getCatalogProducts, getCategories } from '@/lib/storefront';
 import type { Metadata } from 'next';
@@ -128,32 +128,6 @@ export default async function ProductsPage({
           </div>
         )}
       </header>
-
-      {!isSaved && !query && (
-        <div className="catalog-trust" aria-label="خدمات هاون">
-          <div className="trust-item">
-            <span className="trust-icon"><Truck size={18} /></span>
-            <div>
-              <strong>ارسال سریع</strong>
-              <span>۲۴ ساعت کاری</span>
-            </div>
-          </div>
-          <div className="trust-item">
-            <span className="trust-icon"><RotateCcw size={18} /></span>
-            <div>
-              <strong>تعویض آسان</strong>
-              <span>تا ۷ روز</span>
-            </div>
-          </div>
-          <div className="trust-item">
-            <span className="trust-icon"><ShieldCheck size={18} /></span>
-            <div>
-              <strong>خرید امن</strong>
-              <span>پرداخت مطمئن</span>
-            </div>
-          </div>
-        </div>
-      )}
 
       <Catalog
         query={query}

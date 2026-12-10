@@ -6,7 +6,6 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Heart,
-  Instagram,
   LayoutDashboard,
   Menu,
   RotateCcw,
@@ -118,7 +117,7 @@ function SiteHeader() {
             <Menu size={22} />
           </button>
 
-          <Link href="/" className="wordmark" aria-label="هاون، صفحه اصلی">
+          <Link href="/" className="wordmark" aria-label="haven، هاون، لباس روزمره، به سبک خودت، صفحه اصلی">
             haven
             <span>لباس روزمره، به سبک خودت</span>
           </Link>
@@ -254,9 +253,6 @@ function SiteFooter() {
         <div className="footer-brand">
           <Link className="wordmark" href="/">haven</Link>
           <p>لباس‌های روزمره با رنگ‌های آرام و طرح‌های دوست‌داشتنی؛ برای روزهایی که راحتی را انتخاب می‌کنی.</p>
-          <a className="footer-social" href="https://instagram.com" target="_blank" rel="noreferrer">
-            <Instagram size={17} /> اینستاگرام هاون
-          </a>
         </div>
 
         <div>
@@ -275,8 +271,7 @@ function SiteFooter() {
 
         <div className="footer-contact">
           <h2>با ما در تماس باش</h2>
-          <p>هر روز از ۹ تا ۱۸، آماده پاسخگویی هستیم.</p>
-          <a href="tel:02100000000">۰۲۱–۰۰۰۰۰۰۰۰</a>
+          <p>برای سؤال یا پیگیری سفارش، به ایمیل ما بنویس.</p>
           <a href="mailto:info@havenwear.ir">info@havenwear.ir</a>
           <div className="footer-badges">
             <span><ShieldCheck size={14} /> پرداخت امن</span>

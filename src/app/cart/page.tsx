@@ -129,7 +129,7 @@ export default function CartView() {
 
   if (placedOrder) {
     return (
-      <div className="section-shell page-shell">
+      <main id="main" className="section-shell page-shell">
         <div className="order-success">
           <span className="success-icon"><CheckCircle2 size={34} /></span>
           <span className="eyebrow">سفارش ثبت شد</span>
@@ -149,13 +149,13 @@ export default function CartView() {
             </Link>
           )}
         </div>
-      </div>
+      </main>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="section-shell page-shell">
+      <main id="main" className="section-shell page-shell">
         <nav className="breadcrumb" aria-label="مسیر صفحه">
           <Link href="/">هاون</Link>
           <span>/</span>
@@ -171,12 +171,12 @@ export default function CartView() {
           </Link>
           <Link className="text-link" href="/products?saved=1">دیدن علاقه‌مندی‌ها</Link>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="section-shell page-shell cart-page">
+    <main id="main" className="section-shell page-shell cart-page">
       <nav className="breadcrumb" aria-label="مسیر صفحه">
         <Link href="/">هاون</Link>
         <span>/</span>
@@ -411,6 +411,6 @@ export default function CartView() {
           </ul>
         </aside>
       </div>
-    </div>
+    </main>
   );
 }

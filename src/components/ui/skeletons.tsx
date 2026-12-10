@@ -218,24 +218,10 @@ export function HeroSkeleton() {
           <Skeleton className="h-12 w-40 rounded-full" />
           <Skeleton className="h-12 w-36 rounded-full" />
         </div>
-        <ul className="hero-benefits">
-          {[1, 2, 3].map((i) => (
-            <li key={i}>
-              <Skeleton className="w-5 h-5 rounded-full" />
-              <div>
-                <Skeleton className="h-4 w-20 rounded" />
-                <Skeleton className="h-3 w-16 rounded" />
-              </div>
-            </li>
-          ))}
-        </ul>
       </div>
       <div className="hero-media">
         <div className="hero-main-image">
           <Skeleton className="w-full h-full" />
-        </div>
-        <div className="hero-small-image">
-          <Skeleton className="w-full aspect-[3/4]" />
         </div>
       </div>
     </section>

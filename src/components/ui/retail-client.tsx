@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, type CSSProperties } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
@@ -218,7 +218,7 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
                   key={color}
                   type="button"
                   className="swatch"
-                  style={{ background: color }}
+                  style={{ '--swatch-color': color } as CSSProperties}
                   aria-label={colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}
                   aria-pressed={selectedColor === color}
                   onClick={() => setSelectedColor(color)}

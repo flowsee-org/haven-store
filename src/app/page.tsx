@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, BadgeCheck, RotateCcw, Sparkles, Truck } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { ProductCard } from '@/components/ui/store-shell';
 import { getCatalogProducts, getCategories } from '@/lib/storefront';
 import { toPersianDigits } from '@/lib/iranian/currency';
@@ -12,12 +12,6 @@ export const metadata: Metadata = {
   description:
     'شلوارهای راحت، تی‌شرت و بلوز زنانه؛ مجموعه روزمره هاون با عکس‌های واقعی محصولات.',
 };
-
-const benefits = [
-  { icon: Truck, title: 'ارسال سریع', text: '۲۴ ساعت کاری' },
-  { icon: RotateCcw, title: 'تعویض آسان', text: 'تا ۷ روز' },
-  { icon: BadgeCheck, title: 'پارچه دست‌چین', text: 'برای پوشیدن هر روز' },
-];
 
 /** Copy and imagery used only when the live category row has no description or image. */
 const categoryFallbacks: Record<string, { description: string; image: string }> = {
@@ -40,9 +34,6 @@ export default async function HomePage() {
     products.find((product) => product.slug === 'pink-stripe-pants') ??
     products.find((product) => product.image === '/images/products/pink-edited.webp') ??
     featured[0];
-  const heroSideProduct =
-    products.find((product) => product.slug !== heroProduct?.slug && product.image === '/images/products/yellow-edited.webp') ??
-    products.find((product) => product.slug !== heroProduct?.slug);
   const plaidProduct = products.find((product) => product.badge === 'چهارخانه');
   const heroCategory =
     categories.find((category) => category.slug === 'شلوار' || category.title === 'شلوار') ?? categories[0];
@@ -70,7 +61,7 @@ export default async function HomePage() {
     <main id="main" className="home">
       <section className="section-shell hero">
         <div className="hero-copy">
-          <span className="eyebrow"><Sparkles size={14} /> کالکشن روزمره هاون</span>
+          <span className="eyebrow">کالکشن روزمره هاون</span>
           <h1 className="font-rokh">حال خوب، از همین سادگی‌ها.</h1>
           <p>شلوارهای راحت، تیشرت‌های ساده و بلوزهای سبک؛ با راه‌راه‌ها و چهارخانه‌های دوست‌داشتنی.</p>
           <div className="hero-actions">
@@ -83,14 +74,6 @@ export default async function HomePage() {
             </Link>
             <Link href="/products" className="ghost-button">همه محصولات</Link>
           </div>
-          <ul className="hero-benefits">
-            {benefits.map(({ icon: Icon, title, text }) => (
-              <li key={title}>
-                <Icon size={17} />
-                <span><strong>{title}</strong><small>{text}</small></span>
-              </li>
-            ))}
-          </ul>
         </div>
 
         <div className="hero-media">
@@ -103,32 +86,14 @@ export default async function HomePage() {
               height={400}
             />
           </div>
-          <div className="hero-small-image">
-            <Image
-              src={heroSideProduct?.image || '/images/products/yellow-edited.webp'}
-              alt={heroSideProduct?.name ?? ''}
-              width={300}
-              height={400}
-            />
-          </div>
-          {heroProduct && (
-            <div className="hero-floating-card">
-              <span>از کالکشن هاون</span>
-              <strong>{heroProduct.name}</strong>
-              <Link href={`/products/${heroProduct.slug}`} aria-label={`دیدن ${heroProduct.name}`}>دیدن محصول <ArrowLeft size={14} /></Link>
-            </div>
-          )}
-          <span className="hero-sticker">نرم و روشن<br />مثل یک صبح آرام</span>
         </div>
       </section>
 
       <section className="section-shell category-section" aria-labelledby="category-title">
         <div className="section-heading compact">
           <div>
-            <span className="eyebrow">خرید بر اساس سلیقه</span>
             <h2 id="category-title">دنبال چه چیزی می‌گردی؟</h2>
           </div>
-          <Link href="/products">دیدن همه محصولات <ArrowLeft size={15} /></Link>
         </div>
         <div className="category-cards">
           {categoryCards.map((category) => (
@@ -148,7 +113,6 @@ export default async function HomePage() {
       <section className="section-shell product-section">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">از کالکشن هاون</span>
             <h2>مدل‌های تازه کالکشن</h2>
             <p>مدل‌های فعلی هاون، با قیمت و موجودی به‌روز.</p>
           </div>
@@ -164,7 +128,6 @@ export default async function HomePage() {
       {plaidProduct && (
         <section className="section-shell promo-banner">
           <div className="promo-copy">
-            <span className="eyebrow">طرح چهارخانه</span>
             <h2 className="font-rokh">چهارخانه، همیشه دوست‌داشتنی.</h2>
             <p>برای ست‌کردن با بالاپوش‌های ساده هاون؛ برای روزهای معمولی هم تازگی دارد.</p>
             <Link href="/products?pattern=چهارخانه" className="light-button">
@@ -182,11 +145,9 @@ export default async function HomePage() {
         <section className="section-shell product-section">
           <div className="section-heading">
             <div>
-              <span className="eyebrow">ادامه کالکشن</span>
               <h2>مدل‌های بیشتر هاون</h2>
               <p>بقیه مدل‌های فعلی کالکشن؛ راحت‌تر پیداشان کن.</p>
             </div>
-            <Link href="/products">دیدن همه محصولات <ArrowLeft size={15} /></Link>
           </div>
           <div className="product-grid">
             {rest.map((product) => (
@@ -198,7 +159,6 @@ export default async function HomePage() {
 
       <section className="section-shell home-cta">
         <div>
-          <span className="eyebrow">هر روز با هاون</span>
           <h2>لباس‌های روزمره، با حال‌وهوای تو</h2>
           <p>از رنگ‌های آرام تا طرح‌های پرانرژی؛ انتخاب کن، کنار هم بچین و سبک خودت را بساز.</p>
         </div>
