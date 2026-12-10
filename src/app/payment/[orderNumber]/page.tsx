@@ -1,40 +1,171 @@
-import { notFound } from 'next/navigation';
-import { Clock, CreditCard, CheckCircle2, AlertCircle, Upload, Copy } from 'lucide-react';
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { Clock, CreditCard, CheckCircle2, AlertCircle, Upload, Copy, Loader2 } from 'lucide-react';
 import { formatToman } from '@/lib/iranian/currency';
 import { ReceiptUpload } from '@/components/ui/receipt-upload';
 
-interface TrackingPageProps {
-  params: Promise<{ orderNumber: string }>;
+interface OrderView {
+  orderNumber: string;
+  status: string;
+  isPaid?: boolean;
+  isExpired?: boolean;
+  paymentMethod: string;
+  totalAmount: number;
+  paymentReference?: string | null;
+  merchantCardPan?: string | null;
+  merchantBankName?: string | null;
+  receiptUrl?: string | null;
+  receiptReference?: string | null;
+  paymentExpiredAt?: string | null;
+  paidAt?: string | null;
 }
 
-export default async function PaymentTrackingPage({
-  params,
-}: TrackingPageProps) {
-  const { orderNumber } = await params;
+function formatInstant(value: string | null | undefined) {
+  if (!value) return '';
+  try {
+    return new Date(value).toLocaleString('fa-IR', {
+      timeZone: 'Asia/Tehran',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
 
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3000'}/api/payment/track/${encodeURIComponent(orderNumber)}`,
-    { cache: 'no-store' }
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable */
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      style={{ background: 'none', border: '1px solid var(--line, #e5e7eb)', borderRadius: '6px', padding: '0.4rem', cursor: 'pointer', color: 'var(--muted, #777b85)' }}
+      title={label}
+      aria-label={label}
+    >
+      <Copy size={14} />
+      {copied && <span role="status" style={{ fontSize: '11px', marginLeft: '0.4rem', color: '#15803d' }}>کپی شد</span>}
+    </button>
   );
+}
 
-  if (!res.ok) {
-    notFound();
+export default function PaymentTrackingPage() {
+  const params = useParams<{ orderNumber: string }>();
+  const orderNumber = params?.orderNumber ?? '';
+
+  const [order, setOrder] = useState<OrderView | null>(null);
+  const [state, setState] = useState<'loading' | 'ready' | 'not-found' | 'error'>('loading');
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setState('loading');
+    try {
+      const res = await fetch(`/api/payment/track/${encodeURIComponent(orderNumber)}`, {
+        cache: 'no-store',
+        signal,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 404) {
+        setOrder(null);
+        setState('not-found');
+        return;
+      }
+      if (!res.ok) throw new Error(body.error ?? 'نتوانستیم وضعیت پرداختت رو بگیریم. دوباره تلاش کن.');
+      if (!body.order) {
+        setOrder(null);
+        setState('not-found');
+        return;
+      }
+      setOrder(body.order as OrderView);
+      setState('ready');
+    } catch {
+      if (signal?.aborted) return;
+      setOrder(null);
+      setState('error');
+    }
+  }, [orderNumber]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
+
+  const isPaid = order?.status === 'PAID' || Boolean(order?.isPaid);
+  const isExpired = Boolean(order?.isExpired);
+  const canUploadReceipt = Boolean(order) && !isPaid && !isExpired && order!.paymentMethod === 'CARD_TO_CARD';
+  const maskedCard = order?.merchantCardPan ?? null;
+  const bankName = order?.merchantBankName || 'بانک تجارت';
+
+  if (state === 'loading') {
+    return (
+      <main className="section-shell page-shell" style={{ maxWidth: '600px', margin: '0 auto' }}>
+        <nav className="breadcrumb" aria-label="مسیر صفحه">
+          <Link href="/">هاون</Link>
+          <span>/</span>
+          <span>پیگیری پرداخت</span>
+        </nav>
+        <div style={{ display: 'grid', placeItems: 'center', gap: '0.75rem', padding: '4rem 1rem', color: 'var(--muted, #777b85)' }}>
+          <Loader2 size={26} className="spinner" aria-hidden="true" />
+          <p style={{ margin: 0, fontSize: '14px' }}>در حال دریافت وضعیت سفارش…</p>
+        </div>
+      </main>
+    );
   }
 
-  const body = await res.json();
-  const order = body.order;
-
-  if (!order) {
-    notFound();
+  if (state === 'error') {
+    return (
+      <main className="section-shell page-shell" style={{ maxWidth: '600px', margin: '0 auto' }}>
+        <nav className="breadcrumb" aria-label="مسیر صفحه">
+          <Link href="/">هاون</Link>
+          <span>/</span>
+          <span>پیگیری پرداخت</span>
+        </nav>
+        <div style={{ display: 'grid', placeItems: 'center', gap: '0.75rem', padding: '3rem 1rem', textAlign: 'center' }}>
+          <AlertCircle size={32} style={{ color: '#b91c1c' }} aria-hidden="true" />
+          <h1 style={{ margin: 0, fontSize: '18px' }}>ارتباط با سرور برقرار نشد</h1>
+          <p style={{ margin: 0, color: 'var(--muted, #777b85)', fontSize: '14px' }}>
+            وضعیت پرداختت را نتوانستیم بگیریم. دوباره تلاش کن یا چند دقیقه بعد برگرد.
+          </p>
+          <button type="button" className="primary-button" onClick={() => void load()}>تلاش دوباره</button>
+        </div>
+      </main>
+    );
   }
 
-  const isPaid = order.status === 'PAID';
-  const isExpired = order.isExpired;
-  const canUploadReceipt = !isPaid && !isExpired && order.paymentMethod === 'CARD_TO_CARD';
-
-  const maskedCard = order.merchantCardPan;
-  const bankName = order.merchantBankName || 'بانک تجارت';
+  if (state === 'not-found' || !order) {
+    return (
+      <main className="section-shell page-shell" style={{ maxWidth: '600px', margin: '0 auto' }}>
+        <nav className="breadcrumb" aria-label="مسیر صفحه">
+          <Link href="/">هاون</Link>
+          <span>/</span>
+          <span>پیگیری پرداخت</span>
+        </nav>
+        <div style={{ display: 'grid', placeItems: 'center', gap: '0.75rem', padding: '3rem 1rem', textAlign: 'center' }}>
+          <AlertCircle size={32} style={{ color: '#b91c1c' }} aria-hidden="true" />
+          <h1 style={{ margin: 0, fontSize: '18px' }}>سفارشی پیدا نشد</h1>
+          <p style={{ margin: 0, color: 'var(--muted, #777b85)', fontSize: '14px' }}>
+            شماره سفارش <bdi dir="ltr">{orderNumber}</bdi> در سیستم یافت نشد. لطفاً شماره سفارش را چک کن یا دوباره صادرش کن.
+          </p>
+          <Link className="primary-button" href="/products">بازدید از فروشگاه</Link>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="section-shell page-shell" style={{ maxWidth: '600px', margin: '0 auto' }}>
@@ -74,17 +205,11 @@ export default async function PaymentTrackingPage({
             <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: 'var(--muted, #777b85)' }}>وضعیت سفارش</p>
             <span style={{ fontWeight: 600, fontSize: '15px', color: isPaid ? '#15803d' : isExpired ? '#b91c1c' : '#a16207' }}>
               {isPaid ? (
-                <>
-                  <span aria-hidden="true">✅</span> پرداخت‌شده و در حال آماده‌سازی
-                </>
+                <><span aria-hidden="true">✅</span> پرداخت‌شده و در حال آماده‌سازی</>
               ) : isExpired ? (
-                <>
-                  <span aria-hidden="true">⏳</span> مهلت پرداخت به پایان رسیده
-                </>
+                <><span aria-hidden="true">⏳</span> مهلت پرداخت به پایان رسیده</>
               ) : (
-                <>
-                  <span aria-hidden="true">⏳</span> در انتظار تأیید پرداخت
-                </>
+                <><span aria-hidden="true">⏳</span> در انتظار تأیید پرداخت</>
               )}
             </span>
           </div>
@@ -101,21 +226,12 @@ export default async function PaymentTrackingPage({
               <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: 'var(--muted, #777b85)' }}>شماره مرجع پرداخت</p>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                 <span style={{ fontFamily: 'monospace', fontSize: '13px', color: 'var(--ink, #1f2430)' }}>{order.paymentReference}</span>
-                <button
-                  type="button"
-                  onClick={() => navigator.clipboard.writeText(order.paymentReference)}
-                  style={{ background: 'none', border: '1px solid var(--line, #e5e7eb)', borderRadius: '6px', padding: '0.4rem', cursor: 'pointer', color: 'var(--muted, #777b85)' }}
-                  title="کپی شماره مرجع"
-                  aria-label="کپی شماره مرجع"
-                >
-                  <Copy size={14} />
-                </button>
+                <CopyButton text={order.paymentReference} label="کپی شماره مرجع" />
               </div>
             </div>
           )}
         </div>
 
-        {/* Merchant card details for payment */}
         {!isPaid && order.paymentMethod === 'CARD_TO_CARD' && (
           <section style={{ marginBottom: '1.5rem' }}>
             <h2 style={{ fontSize: '16px', margin: '0 0 0.75rem 0', color: 'var(--ink, #1f2430)' }}>
@@ -127,37 +243,18 @@ export default async function PaymentTrackingPage({
               </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'monospace', fontSize: '16px', color: '#991b1b', fontWeight: 600, letterSpacing: '0.05em' }}>
                 <span>{maskedCard}</span>
-                <button
-                  type="button"
-                  onClick={() => navigator.clipboard.writeText(maskedCard.replace(/\D/g, ''))}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#991b1b' }}
-                  title="کپی شماره کارت"
-                  aria-label="کپی شماره کارت"
-                >
-                  <Copy size={14} />
-                </button>
               </div>
               {order.paymentExpiredAt && (
                 <p style={{ margin: '0.75rem 0 0 0', fontSize: '12px', color: '#b91c1c' }}>
                   <Clock size={14} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
                   مهلت پرداخت تا{' '}
-                  <span style={{ fontWeight: 600 }}>
-                    {new Date(order.paymentExpiredAt).toLocaleString('fa-IR', {
-                      timeZone: 'Asia/Tehran',
-                      year: 'numeric',
-                      month: '2-digit',
-                      day: '2-digit',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
+                  <span style={{ fontWeight: 600 }}>{formatInstant(order.paymentExpiredAt)}</span>
                 </p>
               )}
             </div>
           </section>
         )}
 
-        {/* Receipt upload section */}
         {canUploadReceipt && (
           <section style={{ marginBottom: '1.5rem' }}>
             <h2 style={{ fontSize: '16px', margin: '0 0 0.75rem 0', color: 'var(--ink, #1f2430)' }}>
@@ -171,14 +268,11 @@ export default async function PaymentTrackingPage({
               amountToman={order.totalAmount}
               merchantCardPan={maskedCard ?? undefined}
               paymentExpiredAt={order.paymentExpiredAt ?? undefined}
-              onUploaded={() => {
-                window.location.reload();
-              }}
+              onUploaded={() => void load()}
             />
           </section>
         )}
 
-        {/* Receipt already uploaded */}
         {order.receiptUrl && !isPaid && (
           <section style={{ marginBottom: '1.5rem', padding: '1rem', borderRadius: '10px', background: '#fffbeb', border: '1px solid #fcd34d' }}>
             <p style={{ margin: 0, fontSize: '13px', color: '#a16207' }}>
@@ -193,7 +287,6 @@ export default async function PaymentTrackingPage({
           </section>
         )}
 
-        {/* Paid confirmation */}
         {isPaid && (
           <section style={{ padding: '1.5rem', borderRadius: '16px', background: '#f0fdf4', border: '1px solid #bbf7d0', textAlign: 'center' }}>
             <CheckCircle2 size={40} style={{ color: '#16a34a', marginBottom: '1rem' }} />
@@ -204,20 +297,12 @@ export default async function PaymentTrackingPage({
             {order.paidAt && (
               <p style={{ margin: 0, fontSize: '12px', color: '#15803d' }}>
                 زمان تأیید:{' '}
-                {new Date(order.paidAt).toLocaleString('fa-IR', {
-                  timeZone: 'Asia/Tehran',
-                  year: 'numeric',
-                  month: '2-digit',
-                  day: '2-digit',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                {formatInstant(order.paidAt)}
               </p>
             )}
           </section>
         )}
 
-        {/* Expired notice */}
         {isExpired && !isPaid && (
           <section style={{ padding: '1.5rem', borderRadius: '16px', background: '#fef2f2', border: '1px solid #fecaca', textAlign: 'center' }}>
             <AlertCircle size={40} style={{ color: '#b91c1c', marginBottom: '1rem' }} />
@@ -235,10 +320,7 @@ export default async function PaymentTrackingPage({
         )}
 
         <div style={{ marginTop: '2rem', textAlign: 'center' }}>
-          <Link
-            href="/products"
-            style={{ color: 'var(--accent, #bc264b)', textDecoration: 'none', fontSize: '14px' }}
-          >
+          <Link href="/products" style={{ color: 'var(--accent, #bc264b)', textDecoration: 'none', fontSize: '14px' }}>
             بازدید از فروشگاه →
           </Link>
         </div>
