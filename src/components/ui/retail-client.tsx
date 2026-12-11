@@ -147,7 +147,7 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
   const quickVariant = availableVariants[0];
   const basePrice = p.price ?? 0;
   const [selectedColor, setSelectedColor] = useState<string | null>(quickVariant?.colorHex ?? null);
-  const selected = availableVariants.find((variant) => variant.colorHex === selectedColor) ?? quickVariant;
+  const selected = availableVariants.find((variant) => variant.colorHex === selectedColor);
   const displayPrice = basePrice > 0 && selected ? basePrice + (selected.priceDiff ?? 0) : 0;
   const hasPrice = displayPrice > 0;
   const isNew = p.badge === 'جدید' || p.badge === 'New';
@@ -177,14 +177,16 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
         {!isNew && <span className="product-badge">{p.badge}</span>}
         <Favorite slug={p.slug} />
         {!hasPrice ? null : quickVariant ? (
-          <button
-            type="button"
-            className="quick-add"
-            aria-label={`افزودن سریع ${p.name}، رنگ ${selected.colorName}، سایز ${selected.size} به سبد خرید`}
-            onClick={addQuick}
-          >
-            <ShoppingBag size={17} />
-          </button>
+          selected ? (
+            <button
+              type="button"
+              className="quick-add"
+              aria-label={`افزودن سریع ${p.name}، رنگ ${selected.colorName}، سایز ${selected.size} به سبد خرید`}
+              onClick={addQuick}
+            >
+              <ShoppingBag size={17} />
+            </button>
+          ) : null
         ) : (
           <span className="sold-out-badge">ناموجود</span>
         )}
@@ -213,14 +215,16 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
           <div className="swatches" role="group" aria-label="رنگ‌های محصول">
             {p.color.slice(0, 4).map((color) => {
               const colorName = p.variants?.find((variant) => variant.colorHex === color)?.colorName;
+              const inStock = availableVariants.some((variant) => variant.colorHex === color);
               return (
                 <button
                   key={color}
                   type="button"
                   className="swatch"
                   style={{ '--swatch-color': color } as CSSProperties}
-                  aria-label={colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}
+                  aria-label={`${colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}${inStock ? '' : '، ناموجود'}`}
                   aria-pressed={selectedColor === color}
+                  disabled={!inStock}
                   onClick={() => setSelectedColor(color)}
                 />
               );
@@ -344,12 +348,13 @@ export function Catalog({
         <fieldset>
           <legend>دسته‌بندی</legend>
           <div className="filter-chips">
-            <button type="button" className={!cat ? 'is-active' : ''} onClick={() => setCat('')}>همه دسته‌ها</button>
+            <button type="button" className={!cat ? 'is-active' : ''} aria-pressed={!cat} onClick={() => setCat('')}>همه دسته‌ها</button>
             {categoryOptions.map((item) => (
               <button
                 key={item.slug}
                 type="button"
                 className={cat === item.slug ? 'is-active' : ''}
+                aria-pressed={cat === item.slug}
                 onClick={() => setCat(item.slug)}
               >
                 {item.title}
@@ -364,9 +369,9 @@ export function Catalog({
         <fieldset>
           <legend>طرح لباس</legend>
           <div className="filter-chips">
-            <button type="button" className={!pat ? 'is-active' : ''} onClick={() => setPat('')}>همه طرح‌ها</button>
+            <button type="button" className={!pat ? 'is-active' : ''} aria-pressed={!pat} onClick={() => setPat('')}>همه طرح‌ها</button>
             {patternOptions.map((item) => (
-              <button key={item} type="button" className={pat === item ? 'is-active' : ''} onClick={() => setPat(item)}>
+              <button key={item} type="button" className={pat === item ? 'is-active' : ''} aria-pressed={pat === item} onClick={() => setPat(item)}>
                 {item}
               </button>
             ))}
@@ -385,7 +390,7 @@ export function Catalog({
       <section className="catalog-results">
         <div className="catalog-toolbar">
           <div className="catalog-toolbar-info">
-            <strong>{toPersianDigits(visible.length)} محصول</strong>
+            <strong role="status" aria-live="polite">{toPersianDigits(visible.length)} محصول</strong>
             {activeFilters.length > 0 && (
               <div className="active-filters">
                 {activeFilters.map((filter) => (
@@ -606,7 +611,12 @@ export function AddToCartButton({
     : product.variants?.find(
       (variant) => (!colorHex || variant.colorHex === colorHex) && (!size || variant.size === size)
     );
-  const variant = resolved && resolved.stock > 0 ? resolved : product.variants?.find((item) => item.stock > 0) ?? undefined;
+  // When the shopper picked a specific variant, only that variant may be added.
+  const variant = resolved && resolved.stock > 0
+    ? resolved
+    : variantId
+      ? undefined
+      : product.variants?.find((item) => item.stock > 0) ?? undefined;
 
   const handleClick = async () => {
     if (!variant || loading) return;

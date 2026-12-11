@@ -13,6 +13,11 @@ import { isValidIranianMobile } from '@/lib/iranian/phone-number';
 import { orderStatusLabel, orderStatusTone, type OrderStatus } from '@/lib/admin/order-status';
 import { products as previewProducts } from '@/lib/mock-products';
 
+interface FavoriteProduct {
+  slug: string;
+  title: string;
+}
+
 export interface SessionUser {
   phone: string;
   name: string;
@@ -268,6 +273,7 @@ export function AccountView() {
   const { user, loading, logout } = useSession();
   const { orders } = useOrderHistory();
   const { saved } = useSaved();
+  const [liveProducts, setLiveProducts] = useState<FavoriteProduct[] | null>(null);
   const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [profileMessage, setProfileMessage] = useState('');
   const [profileMessageIsError, setProfileMessageIsError] = useState(false);
@@ -275,6 +281,22 @@ export function AccountView() {
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [addressDraft, setAddressDraft] = useState<Address>(emptyAddress);
   const [addressError, setAddressError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/products', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { products: [] }))
+      .then((body) => {
+        if (cancelled) return;
+        const list = Array.isArray(body?.products) ? body.products : [];
+        setLiveProducts(list.map((item: { slug?: string; title?: string; name?: string }) => ({
+          slug: item.slug ?? '',
+          title: item.title ?? item.name ?? '',
+        })));
+      })
+      .catch(() => { if (!cancelled) setLiveProducts([]); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     if (!user) return;
@@ -361,7 +383,11 @@ export function AccountView() {
     window.localStorage.setItem(ADDRESSES_KEY, JSON.stringify(next));
   };
 
-  const savedProducts = previewProducts.filter((product) => saved.includes(product.slug));
+  const favoriteSource =
+    liveProducts && liveProducts.length > 0
+      ? liveProducts
+      : previewProducts.map((product) => ({ slug: product.slug, title: product.name }));
+  const savedProducts = favoriteSource.filter((product) => saved.includes(product.slug));
   const displayName = profile.name || user.name || 'همراه هاون';
 
   return (
@@ -476,7 +502,7 @@ export function AccountView() {
             <ul className="account-saved-list">
               {savedProducts.slice(0, 5).map((product) => (
                 <li key={product.slug}>
-                  <Link href={`/products/${product.slug}`}>{product.name}</Link>
+                  <Link href={`/products/${product.slug}`}>{product.title}</Link>
                 </li>
               ))}
             </ul>

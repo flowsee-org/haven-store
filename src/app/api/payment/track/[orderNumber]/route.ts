@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isDatabaseConfigured } from '@/lib/catalog';
+import { formatShetabCard } from '@/lib/iranian/shetab';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,7 +10,8 @@ export const dynamic = 'force-dynamic';
  *
  * Public payment tracking endpoint. Customers can check their order payment
  * status without logging in. Returns order status, payment details, and
- * whether a receipt has been uploaded.
+ * whether a receipt has been uploaded. PII (name, phone, email) is never
+ * included, and the merchant card is returned masked.
  */
 export async function GET(
   _req: NextRequest,
@@ -30,9 +32,6 @@ export async function GET(
       where: { orderNumber: orderNumber.trim() },
       select: {
         orderNumber: true,
-        customerName: true,
-        customerPhone: true,
-        customerEmail: true,
         totalAmount: true,
         status: true,
         paymentMethod: true,
@@ -45,15 +44,6 @@ export async function GET(
         paidAt: true,
         paymentVerifiedAt: true,
         createdAt: true,
-        items: {
-          select: {
-            title: true,
-            colorName: true,
-            size: true,
-            quantity: true,
-            unitPrice: true,
-          },
-        },
       },
     });
 
@@ -68,16 +58,15 @@ export async function GET(
     return NextResponse.json({
       order: {
         orderNumber: order.orderNumber,
-        customerName: order.customerName,
-        customerPhone: order.customerPhone,
-        customerEmail: order.customerEmail,
         totalAmount: order.totalAmount,
         status: order.status,
         isPaid,
         isExpired,
         paymentMethod: order.paymentMethod,
         paymentReference: order.paymentReference,
-        merchantCardPan: order.merchantCardPan,
+        merchantCardPan: order.merchantCardPan
+          ? formatShetabCard(order.merchantCardPan, true)
+          : null,
         merchantBankName: order.merchantBankName,
         receiptUrl: order.receiptUrl,
         receiptReference: order.receiptReference,
@@ -85,7 +74,6 @@ export async function GET(
         paidAt: order.paidAt,
         paymentVerifiedAt: order.paymentVerifiedAt,
         createdAt: order.createdAt,
-        items: order.items,
       },
     });
   } catch (error) {

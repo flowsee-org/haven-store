@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -49,6 +49,49 @@ function Count({ value }: { value: number }) {
   return <b className="count-badge">{value.toLocaleString('fa-IR')}</b>;
 }
 
+type NavItem = { label: string; href: string; category?: string };
+
+/** Renders the store nav; `activeCategory` comes from the URL so the current section is marked. */
+function NavLinks({ items, activeCategory, saved = false, mobile = false }: { items: NavItem[]; activeCategory: string | null; saved?: boolean; mobile?: boolean }) {
+  const pathname = usePathname();
+  return (
+    <>
+      {items.map((item) => {
+        const active = item.category
+          ? pathname === '/products' && activeCategory === item.category
+          : item.href === '/products'
+            ? pathname === '/products' && !activeCategory && !saved
+            : pathname === item.href;
+        const className = active ? 'is-active' : '';
+        const current = active ? ('page' as const) : undefined;
+        return mobile ? (
+          <Link key={item.href} href={item.href} className={className} aria-current={current}>
+            {item.label}
+            <ArrowLeft size={15} />
+          </Link>
+        ) : (
+          <Link key={item.href} href={item.href} className={className} aria-current={current}>
+            {item.label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+/** Reads the query string in an effect-safe way so static pages can render the nav without a suspense error. */
+function ActiveNavLinks({ items, mobile = false }: { items: NavItem[]; mobile?: boolean }) {
+  const searchParams = useSearchParams();
+  return (
+    <NavLinks
+      items={items}
+      activeCategory={searchParams.get('category')}
+      saved={searchParams.get('saved') === '1'}
+      mobile={mobile}
+    />
+  );
+}
+
 function SiteHeader() {
   const pathname = usePathname();
   const { items } = useCart();
@@ -74,26 +117,16 @@ function SiteHeader() {
   }, []);
 
   const navSource = categories.length > 0 ? categories : fallbackCategories;
-  const navItems = [
+  const navItems: NavItem[] = [
     { label: 'همه محصولات', href: '/products' },
     ...navSource
       .filter((category) => category.isActive)
       .map((category) => ({
         label: category.title,
         href: `/products?category=${encodeURIComponent(category.slug)}`,
+        category: category.slug,
       })),
     { label: 'درباره هاون', href: '/about' },
-  ];
-
-  const shopSource = categories.length > 0 ? categories : fallbackCategories;
-  const shopLinks = [
-    { label: 'همه محصولات', href: '/products' },
-    ...shopSource
-      .filter((category) => category.isActive)
-      .map((category) => ({
-        label: category.title,
-        href: `/products?category=${encodeURIComponent(category.slug)}`,
-      })),
   ];
 
   return (
@@ -160,11 +193,9 @@ function SiteHeader() {
         </div>
 
         <nav className="section-shell retail-nav" aria-label="دسته‌بندی محصولات">
-          {navItems.map((item) => (
-            <Link key={item.href} href={item.href}>
-              {item.label}
-            </Link>
-          ))}
+          <Suspense fallback={<NavLinks items={navItems} activeCategory={null} />}>
+            <ActiveNavLinks items={navItems} />
+          </Suspense>
         </nav>
       </header>
 
@@ -200,12 +231,9 @@ function SiteHeader() {
               </button>
             </div>
             <nav aria-label="منوی موبایل">
-              {navItems.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  {item.label}
-                  <ArrowLeft size={15} />
-                </Link>
-              ))}
+              <Suspense fallback={<NavLinks items={navItems} activeCategory={null} mobile />}>
+                <ActiveNavLinks items={navItems} mobile />
+              </Suspense>
             </nav>
             <div className="mobile-menu-actions">
               <Link href="/account"><UserRound size={18} /> حساب من</Link>

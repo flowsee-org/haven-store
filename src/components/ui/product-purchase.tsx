@@ -14,16 +14,17 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
   const variants = product.variants ?? [];
   const colors = Array.from(new Set(variants.map((variant) => variant.colorHex).filter(Boolean)));
   const [colorHex, setColorHex] = useState<string | null>(colors[0] ?? null);
-  const sizesForColor = Array.from(
-    new Set(variants.filter((variant) => !colorHex || variant.colorHex === colorHex).map((variant) => variant.size).filter(Boolean))
+  const colorVariants = variants.filter((variant) => !colorHex || variant.colorHex === colorHex);
+  const sizesForColor = Array.from(new Set(colorVariants.map((variant) => variant.size).filter(Boolean)));
+  const [size, setSize] = useState<string | null>(
+    (colorVariants.find((variant) => variant.stock > 0) ?? colorVariants[0])?.size ?? null
   );
-  const [size, setSize] = useState<string | null>(sizesForColor[0] ?? null);
   const [quantity, setQuantity] = useState(1);
 
-  const variant =
-    variants.find((item) => (!colorHex || item.colorHex === colorHex) && (!size || item.size === size)) ??
-    variants.find((item) => item.stock > 0) ??
-    variants[0];
+  // Keep the selection honest: never fall back to another size or colour behind the shopper's back.
+  const variant = variants.find(
+    (item) => (!colorHex || item.colorHex === colorHex) && (!size || item.size === size)
+  );
   const price = (product.price ?? 0) + (variant?.priceDiff ?? 0);
   const availableStock = variant?.stock ?? 0;
   const showPrice = (product.price ?? 0) > 0;
@@ -33,10 +34,12 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
 
   const selectColor = (nextColor: string) => {
     setColorHex(nextColor);
-    const nextSizes = Array.from(
-      new Set(variants.filter((variant) => variant.colorHex === nextColor).map((variant) => variant.size).filter(Boolean))
-    );
-    if (!nextSizes.includes(size ?? '')) setSize(nextSizes[0] ?? null);
+    const nextVariants = variants.filter((variant) => variant.colorHex === nextColor);
+    const nextSizes = nextVariants.map((variant) => variant.size).filter(Boolean);
+    if (!nextSizes.includes(size ?? '')) {
+      const firstAvailable = nextVariants.find((variant) => variant.stock > 0) ?? nextVariants[0];
+      setSize(firstAvailable?.size ?? null);
+    }
     setQuantity(1);
   };
 

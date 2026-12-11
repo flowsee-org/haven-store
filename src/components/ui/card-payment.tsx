@@ -120,7 +120,7 @@ export function CardPaymentSection({
             پرداخت تأیید شد
           </p>
           <p style={{ margin: 0, fontSize: '13px', color: '#15803d' }}>
-            سفارشت با موفقیت پرداخت شد و در حال پردازشه.
+            سفارشت با موفقیت پرداخت شد و در حال آماده‌سازی است.
           </p>
         </div>
       )}
@@ -184,15 +184,6 @@ export function CardPaymentSection({
               </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'monospace', fontSize: '15px', color: '#991b1b' }}>
                 <span style={{ letterSpacing: '0.05em' }}>{merchantCardPan}</span>
-                <button
-                  type="button"
-                  onClick={() => navigator.clipboard.writeText(merchantCardPan.replace(/\D/g, ''))}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
-                  title="کپی شماره کارت"
-                  aria-label="کپی شماره کارت"
-                >
-                  <CopyIcon size={14} />
-                </button>
               </div>
             </div>
           )}

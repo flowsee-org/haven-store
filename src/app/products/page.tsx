@@ -60,6 +60,13 @@ export default async function ProductsPage({
   const pattern = get('pattern');
 
   const activeCategory = categories.find((item) => item.slug === category || item.title === category);
+  const categoryProducts = category
+    ? catalogProducts.filter((item) => item.categorySlug === category || item.category === (activeCategory?.title ?? category))
+    : catalogProducts;
+  const heroImage =
+    activeCategory?.image ??
+    (!isSaved && !query && !pattern ? categoryProducts[0]?.image : null) ??
+    null;
 
   const heading = isSaved
     ? 'علاقه‌مندی‌های من'
@@ -113,7 +120,7 @@ export default async function ProductsPage({
         )}
       </nav>
 
-      <header className="page-intro catalog-hero">
+      <header className={`page-intro catalog-hero${heroImage ? '' : ' catalog-hero--solo'}`}>
         <div className="catalog-hero-copy">
           <span className="eyebrow">
             {isSaved ? <Sparkles size={14} /> : category ? <BadgeCheck size={14} /> : pattern ? <Sparkles size={14} /> : <Search size={14} />}
@@ -122,9 +129,9 @@ export default async function ProductsPage({
           <h1>{heading}</h1>
           <p>{description}</p>
         </div>
-        {activeCategory && activeCategory.image && (
+        {heroImage && (
           <div className="catalog-hero-image" aria-hidden="true">
-            <Image src={activeCategory.image} alt="" fill sizes="100%" />
+            <Image src={heroImage} alt="" fill sizes="320px" />
           </div>
         )}
       </header>
