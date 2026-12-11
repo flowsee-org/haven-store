@@ -5,12 +5,16 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  BadgeCheck,
+  ChevronDown,
+  ChevronUp,
+  CreditCard,
+  Headset,
   Heart,
   LayoutDashboard,
   Menu,
   RotateCcw,
   Search,
-  ShieldCheck,
   ShoppingBag,
   Truck,
   UserRound,
@@ -23,10 +27,14 @@ export { ProductCard };
 export { photo, products } from '@/lib/mock-products';
 export { LiveSearchBox };
 
+const supportEmail = 'info@havenwear.ir';
+
 const trustPoints = [
-  { icon: Truck, title: 'ارسال سریع', text: 'ارسال سفارش‌ها در ۲۴ ساعت کاری' },
-  { icon: RotateCcw, title: '۷ روز مهلت تعویض', text: 'اگر سایز نبود، راحت عوض کن' },
-  { icon: ShieldCheck, title: 'خرید امن', text: 'پرداخت امن و ضمانت اصالت کالا' },
+  { icon: Truck, title: 'ارسال سریع', href: '/about' },
+  { icon: CreditCard, title: 'پرداخت امن', href: '/cart' },
+  { icon: Headset, title: 'پاسخگویی سریع', href: `mailto:${supportEmail}` },
+  { icon: RotateCcw, title: '۷ روز مهلت تعویض', href: '/about' },
+  { icon: BadgeCheck, title: 'ضمانت اصالت کالا', href: '/about' },
 ];
 
 const fallbackCategories = [
@@ -36,16 +44,6 @@ const fallbackCategories = [
   { slug: 'چهارخانه', title: 'چهارخانه', description: 'طرح همیشگی', image: '/images/products/plaid-edited.webp', isActive: true, sortOrder: 4 },
   { slug: 'راه‌راه', title: 'راه‌راه', description: 'خط‌های دوست‌داشتنی', image: '/images/products/yellow-edited.webp', isActive: true, sortOrder: 5 },
 ];
-const footerLinks = {
-  help: [
-    { label: 'درباره هاون', href: '/about' },
-    { label: 'حساب من', href: '/account' },
-    { label: 'پیگیری سفارش', href: '/account' },
-    { label: 'علاقه‌مندی‌ها', href: '/products?saved=1' },
-    { label: 'سبد خرید', href: '/cart' },
-  ],
-};
-
 function Count({ value }: { value: number }) {
   if (!value) return null;
   return <b className="count-badge">{value.toLocaleString('fa-IR')}</b>;
@@ -222,6 +220,43 @@ function SiteHeader() {
   );
 }
 
+/** One footer column: a heading that becomes an accordion on mobile (open on desktop). */
+function FooterGroup({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="site-footer-col" data-open={open}>
+      <h2 className="site-footer-title">
+        <button
+          type="button"
+          className="site-footer-toggle"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>{title}</span>
+          <ChevronDown size={18} aria-hidden="true" />
+        </button>
+      </h2>
+      <div id={id} className="site-footer-body">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function FooterNewsletter() {
+  return (
+    <div className="site-footer-newsletter">
+      <p>با ثبت ایمیل، از جدیدترین تخفیف‌ها باخبر شو</p>
+      <div className="site-footer-newsletter-row">
+        <label className="sr-only" htmlFor="footer-email">ایمیل شما</label>
+        <input id="footer-email" type="email" placeholder="ایمیل شما" autoComplete="email" />
+        <Link className="site-footer-submit" href="/signup">ثبت</Link>
+      </div>
+    </div>
+  );
+}
+
 function SiteFooter() {
   const { categories } = useStoreCategories();
   const navSource = categories.length > 0 ? categories : fallbackCategories;
@@ -235,52 +270,71 @@ function SiteFooter() {
       })),
   ];
 
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
   return (
     <footer className="site-footer">
-      <div className="section-shell footer-trust">
-        {trustPoints.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="trust-item">
-            <span className="trust-icon"><Icon size={20} /></span>
-            <div>
-              <strong>{title}</strong>
-              <p>{text}</p>
-            </div>
+      <div className="section-shell site-footer-top">
+        <Link className="wordmark site-footer-logo" href="/">haven</Link>
+        <button type="button" className="site-footer-totop" onClick={scrollToTop}>
+          <ChevronUp size={16} aria-hidden="true" /> بازگشت به بالا
+        </button>
+      </div>
+
+      <div className="section-shell">
+        <p className="site-footer-support site-footer-desktop-support">
+          <span>پاسخگوی شما هستیم</span>
+          <span className="site-footer-sep" aria-hidden="true">|</span>
+          <span>
+            ایمیل پشتیبانی: <a dir="ltr" href={`mailto:${supportEmail}`}>{supportEmail}</a>
+          </span>
+        </p>
+        <div className="site-footer-mobile-support">
+          <span className="site-footer-support-icon"><Headset size={20} aria-hidden="true" /></span>
+          <div>
+            <strong>تماس با پشتیبانی</strong>
+            <span>پاسخگوی شما هستیم</span>
           </div>
+          <a className="site-footer-pill" href={`mailto:${supportEmail}`}>ایمیل</a>
+        </div>
+      </div>
+
+      <div className="section-shell site-footer-features">
+        {trustPoints.map(({ icon: Icon, title, href }) => (
+          <Link key={title} href={href} className="site-footer-feature">
+            <span className="site-footer-feature-icon"><Icon size={22} aria-hidden="true" /></span>
+            <span>{title}</span>
+          </Link>
         ))}
       </div>
 
-      <div className="section-shell footer-grid">
-        <div className="footer-brand">
-          <Link className="wordmark" href="/">haven</Link>
-          <p>لباس‌های روزمره با رنگ‌های آرام و طرح‌های دوست‌داشتنی؛ برای روزهایی که راحتی را انتخاب می‌کنی.</p>
-        </div>
-
-        <div>
-          <h2>گشت‌وگذار در هاون</h2>
+      <div className="section-shell site-footer-cols">
+        <FooterGroup id="footer-shop" title="خرید از هاون">
           {shopLinks.map((item) => (
             <Link key={item.href} href={item.href}>{item.label}</Link>
           ))}
-        </div>
+        </FooterGroup>
 
-        <div>
-          <h2>خدمات مشتریان</h2>
-          {footerLinks.help.map((item) => (
-            <Link key={item.label} href={item.href}>{item.label}</Link>
-          ))}
-        </div>
+        <FooterGroup id="footer-help" title="خدمات مشتریان">
+          <Link href="/about">درباره هاون</Link>
+          <Link href="/account">حساب من</Link>
+          <Link href="/products?saved=1">علاقه‌مندی‌ها</Link>
+          <Link href="/cart">سبد خرید</Link>
+        </FooterGroup>
 
-        <div className="footer-contact">
-          <h2>با ما در تماس باش</h2>
-          <p>برای سؤال یا پیگیری سفارش، به ایمیل ما بنویس.</p>
-          <a href="mailto:info@havenwear.ir">info@havenwear.ir</a>
-          <div className="footer-badges">
-            <span><ShieldCheck size={14} /> پرداخت امن</span>
-            <span><Truck size={14} /> ارسال سراسری</span>
-          </div>
-        </div>
+        <FooterGroup id="footer-guide" title="راهنمای خرید">
+          <Link href="/signup">ثبت‌نام</Link>
+          <Link href="/login">ورود به حساب</Link>
+          <Link href="/account">پیگیری سفارش</Link>
+          <Link href="/about">ارسال و تحویل</Link>
+        </FooterGroup>
+
+        <FooterGroup id="footer-newsletter" title="همراه ما باشید!">
+          <FooterNewsletter />
+        </FooterGroup>
       </div>
 
-      <div className="section-shell footer-bottom">
+      <div className="section-shell site-footer-bottom">
         <p>© {new Date().toLocaleDateString('fa-IR', { year: 'numeric' })} هاون · همه حقوق محفوظ است.</p>
         <Link href="/admin" className="admin-link"><LayoutDashboard size={14} /> ورود مدیریت</Link>
       </div>

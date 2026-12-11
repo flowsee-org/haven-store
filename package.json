@@ -22,8 +22,7 @@
     "db:status": "sh scripts/local-db.sh status",
     "db:setup": "sh scripts/local-db.sh start && prisma migrate dev --name init",
     "db:seed": "node prisma/seed.mjs",
-    "admin:hash": "node scripts/admin-password.mjs",
-    "deploy": "wrangler pages deploy .next --project-name haven-store"
+    "admin:hash": "node scripts/admin-password.mjs"
   },
   "dependencies": {
     "@neon/auth": "^0.8.2",
@@ -42,8 +41,6 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@cloudflare/next-on-pages": "^1.13.0",
-    "@opennextjs/cloudflare": "^1.20.20",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.9.0",
     "@types/react": "^18.3.12",
@@ -54,8 +51,7 @@
     "postcss": "^8.4.49",
     "prisma": "^5.22.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.6.3",
-    "wrangler": "^4.172.0"
+    "typescript": "^5.6.3"
   },
   "engines": {
     "node": ">=20.0.0"

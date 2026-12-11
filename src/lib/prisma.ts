@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
 
@@ -10,14 +10,26 @@ const globalForPrisma = globalThis as unknown as { prisma: PrismaClient };
  * - Lazy connection establishment
  * - Proper error handling for serverless cold starts
  */
-const baseClient = new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
-  datasources: {
-    db: {
-      url: process.env.DATABASE_URL,
-    },
-  },
-});
+
+/**
+ * Builds PrismaClient options. The `datasources` override is only passed when
+ * DATABASE_URL is set: constructing the client with an explicit `undefined`
+ * url throws a PrismaClientConstructorValidationError, which breaks `next
+ * build` while it imports route modules to collect page data (there is no
+ * database during a container build). When omitted, Prisma defers url
+ * resolution to the schema's `env("DATABASE_URL")` until first connect.
+ */
+function prismaClientOptions(): PrismaClientOptions {
+  const log: Prisma.LogLevel[] =
+    process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'];
+  const url = process.env.DATABASE_URL;
+  if (!url) return { log };
+  return { log, datasources: { db: { url } } };
+}
+
+type PrismaClientOptions = NonNullable<ConstructorParameters<typeof PrismaClient>[0]>;
+
+const baseClient = new PrismaClient(prismaClientOptions());
 
 /**
  * Prisma Client optimized for serverless environments.
