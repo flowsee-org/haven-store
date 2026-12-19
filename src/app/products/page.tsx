@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, BadgeCheck, Filter, Grid, List, Search, Sparkles } from 'lucide-react';
 import { Catalog } from '@/components/ui/retail-client';
-import { getCatalogProducts, getCategories } from '@/lib/storefront';
+import { categoryHref, getCatalogProducts, getCategories, patternHref, storePatterns } from '@/lib/storefront';
 import type { Metadata } from 'next';
 
 export const revalidate = 300; // ISR: regenerate every 5 minutes
@@ -83,10 +83,10 @@ export default async function ProductsPage({
     : query
       ? 'اگر چیزی پیدا نکردی، عبارت دیگری بنویس یا فیلترها را عوض کن.'
       : category
-        ? `مدل‌های ${activeCategory?.title ?? category} برای روزهای معمولی‌ات؛ قیمت و موجودی به‌روز است.`
+        ? `مدل‌های ${activeCategory?.title ?? category} هاون با قیمت و موجودی به‌روز.`
         : pattern
           ? `مدل‌های ${pattern} هاون؛ ساده برای ست‌کردن با لباس‌های روزمره‌ات.`
-          : 'طرح‌ها و رنگ‌ها را ببین و انتخاب‌های دلخواهت را کنار هم بگذار.';
+          : 'دسته‌بندی یا طرح مورد نظرت را انتخاب کن.';
 
   return (
     <main id="main" className="section-shell catalog-page">
@@ -124,7 +124,7 @@ export default async function ProductsPage({
         <div className="catalog-hero-copy">
           <span className="eyebrow">
             {isSaved ? <Sparkles size={14} /> : category ? <BadgeCheck size={14} /> : pattern ? <Sparkles size={14} /> : <Search size={14} />}
-            {isSaved ? 'انتخاب‌های تو' : category ? `دسته‌بندی ${activeCategory?.title ?? category}` : pattern ? `طرح ${pattern}` : 'کالکشن روزمره'}
+            {isSaved ? 'انتخاب‌های تو' : category ? `دسته‌بندی ${activeCategory?.title ?? category}` : pattern ? `طرح ${pattern}` : 'فروشگاه هاون'}
           </span>
           <h1>{heading}</h1>
           <p>{description}</p>
@@ -135,6 +135,31 @@ export default async function ProductsPage({
           </div>
         )}
       </header>
+
+      {(!isSaved && !query && (
+        <div className="ds-chips" aria-label="دسته‌بندی‌ها">
+          <Link href="/products" aria-current={category || pattern ? undefined : 'true'}>همه</Link>
+          {categories.map((item) => (
+            <Link
+              key={item.slug}
+              href={categoryHref(item.slug)}
+              aria-current={category === item.slug || category === item.title ? 'true' : undefined}
+            >
+              {item.title}
+            </Link>
+          ))}
+          {storePatterns.map((item) => (
+            <Link
+              key={item}
+              href={patternHref(item)}
+              aria-current={pattern === item ? 'true' : undefined}
+              className="ds-chips-pattern"
+            >
+              {item}
+            </Link>
+          ))}
+        </div>
+      ))}
 
       <Catalog
         query={query}

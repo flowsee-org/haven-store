@@ -2,171 +2,150 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
+import { HomeBanner } from '@/components/ui/home-banner';
+import { HomeReveal } from '@/components/ui/home-reveal';
 import { ProductCard } from '@/components/ui/store-shell';
-import { getCatalogProducts, getCategories } from '@/lib/storefront';
-import { toPersianDigits } from '@/lib/iranian/currency';
+import {
+  categoryHref,
+  categoryImage,
+  getCatalogProducts,
+  getCategories,
+  patternHref,
+  patternImage,
+  storePatterns,
+} from '@/lib/storefront';
+import { formatToman } from '@/lib/iranian/currency';
 
-export const revalidate = 60; // ISR: regenerate every 60 seconds
+export const revalidate = 60;
 
 export const metadata: Metadata = {
-  description:
-    'شلوارهای راحت، تی‌شرت و بلوز زنانه؛ مجموعه روزمره هاون با عکس‌های واقعی محصولات.',
-};
-
-/** Copy and imagery used only when the live category row has no description or image. */
-const categoryFallbacks: Record<string, { description: string; image: string }> = {
-  شلوار: { description: 'راحت و روزمره', image: '/images/products/pink-edited.webp' },
-  تیشرت: { description: 'ساده و خنک', image: '/images/products/7557.webp' },
-  بلوز: { description: 'سبک و آزاد', image: '/images/products/7561.webp' },
-  چهارخانه: { description: 'طرح همیشگی', image: '/images/products/plaid-edited.webp' },
-  راه‌راه: { description: 'خط‌های دوست‌داشتنی', image: '/images/products/yellow-edited.webp' },
+  description: 'هاون؛ شلوار، تیشرت، بلوز و ست‌های روزمره. عکس نزدیک، جنس پارچه و سایزبندی هر مدل.',
 };
 
 export default async function HomePage() {
-  const products = await getCatalogProducts();
-  const categories = await getCategories();
-  const priced = products.filter((product) => (product.price ?? 0) > 0);
-  const featured = (priced.length >= 4 ? priced : products).slice(0, 4);
-  const rest = products.filter((product) => !featured.some((item) => item.slug === product.slug)).slice(0, 4);
+  const [products, categories] = await Promise.all([getCatalogProducts(), getCategories()]);
 
-  // Keep the hero tied to a product that actually exists in the live catalog.
-  const heroProduct =
-    products.find((product) => product.slug === 'pink-stripe-pants') ??
-    products.find((product) => product.image === '/images/products/pink-edited.webp') ??
-    featured[0];
-  const plaidProduct = products.find((product) => product.badge === 'چهارخانه');
-  const heroCategory =
-    categories.find((category) => category.slug === 'شلوار' || category.title === 'شلوار') ?? categories[0];
+  const bannerSlides = products
+    .filter((product) => product.image)
+    .slice(0, 3)
+    .map((product) => ({
+      slug: product.slug,
+      name: product.name,
+      image: product.image,
+      category: product.category,
+    }));
 
-  const categoryCards = categories.map((category) => {
-    const productImage = products.find(
-      (product) => product.categorySlug === category.slug || product.category === category.title
-    )?.image;
+  const collection = products.slice(0, 4);
+  const moreProducts = products.slice(4, 10);
+  const plaidProduct = products.find((product) => product.slug === 'black-plaid-pants') ||
+    products.find((product) => product.badge === 'چهارخانه');
+
+  // Each tile shows the photo of a real, active product from its own category.
+  const categoryCards = categories
+    .filter((category) => category.isActive)
+    .map((category) => {
+      const ownProduct = products.find(
+        (product) =>
+          product.image && (product.categorySlug === category.slug || product.category === category.title)
+      );
+      return {
+        ...category,
+        image: ownProduct?.image || category.image || categoryImage(category.slug, category.title),
+        href: categoryHref(category.slug),
+      };
+    });
+
+  const patternCards = storePatterns.map((pattern) => {
+    const ownProduct = products.find((product) => product.image && product.badge === pattern);
     return {
-      ...category,
-      description:
-        category.description ||
-        (category.productCount > 0 ? `${toPersianDigits(category.productCount)} مدل` : null) ||
-        categoryFallbacks[category.slug]?.description ||
-        'از کالکشن هاون',
-      image:
-        category.image ||
-        productImage ||
-        categoryFallbacks[category.slug]?.image ||
-        '/images/products/pink-edited.webp',
+      slug: `pattern-${pattern}`,
+      title: pattern,
+      caption: ownProduct?.name ?? null,
+      image: ownProduct?.image || patternImage(pattern),
+      href: patternHref(pattern),
     };
   });
 
+  const plaidPrice = plaidProduct?.price ?? 0;
+
   return (
     <main id="main" className="home">
-      <section className="section-shell hero">
-        <div className="hero-copy">
-          <span className="eyebrow">کالکشن روزمره هاون</span>
-          <h1 className="font-rokh">حال خوب، از همین سادگی‌ها.</h1>
-          <p>شلوارهای راحت، تیشرت‌های ساده و بلوزهای سبک؛ با راه‌راه‌ها و چهارخانه‌های دوست‌داشتنی.</p>
-          <div className="hero-actions">
-            <Link
-              href={heroCategory ? `/products?category=${encodeURIComponent(heroCategory.slug)}` : '/products'}
-              className="primary-button"
-            >
-              دیدن کالکشن {heroCategory?.title ?? 'هاون'}
-              <ArrowLeft size={17} />
-            </Link>
-            <Link href="/products" className="ghost-button">همه محصولات</Link>
-          </div>
-        </div>
+      <h1 className="sr-only">هاون، فروشگاه پوشاک روزمره</h1>
+      {bannerSlides.length > 0 && <HomeBanner slides={bannerSlides} />}
 
-        <div className="hero-media">
-          <div className="hero-main-image">
-            <Image
-              src={heroProduct?.image || '/images/products/pink-edited.webp'}
-              alt={heroProduct?.name ?? 'لباس روزمره هاون'}
-              priority
-              width={600}
-              height={400}
-            />
+      <section className="ds-section" aria-labelledby="category-title">
+        <HomeReveal className="section-shell home-reveal-block">
+          <div className="section-heading compact">
+            <div><h2 id="category-title">دسته‌بندی‌ها</h2></div>
+            <Link href="/products">همه محصولات <ArrowLeft size={15} aria-hidden="true" /></Link>
           </div>
-        </div>
+          <div className="ds-circles">
+            {categoryCards.map((category) => (
+              <Link key={category.slug} href={category.href} className="ds-circle">
+                <span className="ds-circle-img">
+                  {category.image ? <Image src={category.image} alt="" fill sizes="104px" /> : null}
+                </span>
+                <span>{category.title}</span>
+              </Link>
+            ))}
+          </div>
+        </HomeReveal>
       </section>
 
-      <section className="section-shell category-section" aria-labelledby="category-title">
-        <div className="section-heading compact">
-          <div>
-            <h2 id="category-title">دنبال چه چیزی می‌گردی؟</h2>
-          </div>
-        </div>
-        <div className="category-cards">
-          {categoryCards.map((category) => (
-            <Link key={category.slug} href={`/products?category=${encodeURIComponent(category.slug)}`} className="category-card">
-              <Image src={category.image || '/images/products/pink-edited.webp'} alt="" fill sizes="100%" />
-              <span className="category-card-overlay" />
-              <span className="category-card-copy">
-                <strong>{category.title}</strong>
-                <small>{category.description}</small>
+      {collection.length > 0 && (
+        <section className="ds-section home-collection" aria-labelledby="collection-title">
+          <HomeReveal className="section-shell home-reveal-block">
+            <div className="section-heading">
+              <div><h2 id="collection-title">جدیدترین محصولات</h2><p>عکس نزدیک، جنس پارچه و سایزهای موجود هر مدل.</p></div>
+              <Link href="/products">مشاهده همه <ArrowLeft size={15} aria-hidden="true" /></Link>
+            </div>
+            <div className="ds-grid">{collection.map((product) => <ProductCard key={product.slug} product={product} />)}</div>
+          </HomeReveal>
+        </section>
+      )}
+
+      <section className="home-edit section-shell" aria-labelledby="pattern-title">
+        <div className="section-heading"><div><h2 id="pattern-title">بر اساس طرح</h2></div></div>
+        <div className="home-edit-grid">
+          {patternCards.filter((pattern) => pattern.image).map((pattern) => (
+            <Link href={pattern.href} className="home-edit-tile" key={pattern.slug}>
+              <Image src={pattern.image as string} alt="" fill sizes="(max-width: 700px) 50vw, 33vw" />
+              <span>
+                <small>{pattern.caption ?? 'طرح لباس'}</small>
+                <strong>{pattern.title}</strong>
+                <span>دیدن این طرح‌ها <ArrowLeft size={14} aria-hidden="true" /></span>
               </span>
-              <span className="category-card-arrow"><ArrowLeft size={16} /></span>
             </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="section-shell product-section">
-        <div className="section-heading">
-          <div>
-            <h2>مدل‌های تازه کالکشن</h2>
-            <p>مدل‌های فعلی هاون، با قیمت و موجودی به‌روز.</p>
-          </div>
-          <Link href="/products">دیدن همه محصولات <ArrowLeft size={15} /></Link>
-        </div>
-        <div className="product-grid">
-          {featured.map((product) => (
-            <ProductCard key={product.slug} product={product} />
           ))}
         </div>
       </section>
 
       {plaidProduct && (
-        <section className="section-shell promo-banner">
+        <HomeReveal as="section" className="section-shell promo-banner" delay={0.05}>
           <div className="promo-copy">
-            <h2 className="font-rokh">چهارخانه، همیشه دوست‌داشتنی.</h2>
-            <p>برای ست‌کردن با بالاپوش‌های ساده هاون؛ برای روزهای معمولی هم تازگی دارد.</p>
-            <Link href="/products?pattern=چهارخانه" className="light-button">
-              دیدن مدل‌های چهارخانه
-              <ArrowLeft size={16} />
-            </Link>
+            <span className="home-kicker">پیشنهاد هاون</span>
+            <h2>{plaidProduct.name}</h2>
+            {plaidProduct.tag ? <p>{plaidProduct.tag}</p> : null}
+            {plaidPrice > 0 ? <p>{formatToman(plaidPrice)}</p> : null}
+            <Link href={`/products/${plaidProduct.slug}`} className="light-button">دیدن محصول <ArrowLeft size={16} aria-hidden="true" /></Link>
           </div>
-          <div className="promo-image">
-            <Image src={plaidProduct.image || '/images/products/plaid-edited.webp'} alt={plaidProduct.name} width={400} height={340} />
-          </div>
+          <div className="promo-image"><Image src={plaidProduct.image} alt={plaidProduct.name} width={600} height={500} /></div>
+        </HomeReveal>
+      )}
+
+      {moreProducts.length > 0 && (
+        <section className="ds-deal" aria-labelledby="more-title">
+          <HomeReveal className="section-shell home-reveal-block">
+            <div className="section-heading"><div><h2 id="more-title">محصولات بیشتر</h2></div><Link href="/products">دیدن همه <ArrowLeft size={15} aria-hidden="true" /></Link></div>
+            <div className="ds-rail">{moreProducts.map((product) => <ProductCard key={product.slug} product={product} />)}</div>
+          </HomeReveal>
         </section>
       )}
 
-      {rest.length > 0 && (
-        <section className="section-shell product-section">
-          <div className="section-heading">
-            <div>
-              <h2>مدل‌های بیشتر هاون</h2>
-              <p>بقیه مدل‌های فعلی کالکشن؛ راحت‌تر پیداشان کن.</p>
-            </div>
-          </div>
-          <div className="product-grid">
-            {rest.map((product) => (
-              <ProductCard key={product.slug} product={product} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="section-shell home-cta">
-        <div>
-          <h2>لباس‌های روزمره، با حال‌وهوای تو</h2>
-          <p>از رنگ‌های آرام تا طرح‌های پرانرژی؛ انتخاب کن، کنار هم بچین و سبک خودت را بساز.</p>
-        </div>
-        <Link href="/products" className="primary-button">
-          گشت‌وگذار در فروشگاه
-          <ArrowLeft size={16} />
-        </Link>
-      </section>
+      <HomeReveal as="section" className="section-shell home-cta">
+        <div><h2>هاون چه می‌فروشد؟</h2><p>شلوار، تیشرت، بلوز و ست‌های روزمره؛ برای هر مدل عکس نزدیک از پارچه، جنس و سایزهای موجود را می‌بینی.</p></div>
+        <Link href="/about" className="ghost-button">درباره هاون <ArrowLeft size={16} aria-hidden="true" /></Link>
+      </HomeReveal>
     </main>
   );
 }

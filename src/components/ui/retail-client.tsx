@@ -116,9 +116,10 @@ const EMPTY_CARD_RATING = { count: 0, average: 0 };
 
 /** Client-side fallback category chips when no server taxonomy is provided. */
 const storeCategoryFallback: StoreCategorySummary[] = [
-  { slug: 'شلوار', title: 'شلوار', isActive: true, sortOrder: 1 },
-  { slug: 'تیشرت', title: 'تیشرت', isActive: true, sortOrder: 2 },
-  { slug: 'بلوز', title: 'بلوز', isActive: true, sortOrder: 3 },
+  { slug: 'pants', title: 'شلوار', isActive: true, sortOrder: 1 },
+  { slug: 'tees', title: 'تیشرت', isActive: true, sortOrder: 2 },
+  { slug: 'tops', title: 'بلوز', isActive: true, sortOrder: 3 },
+  { slug: 'sets', title: 'ست', isActive: true, sortOrder: 4 },
 ];
 
 /** Reads review stats from localStorage after mount (zero-init avoids hydration mismatch). */
@@ -142,54 +143,50 @@ function useReviewStats(slug: string) {
 
 export function ProductCard({ product: p }: { product: HavenProduct }) {
   const rating = useReviewStats(p.slug);
-  const { addItem } = useCart();
   const availableVariants = (p.variants ?? []).filter((variant) => variant.stock > 0);
+  // Only this product's own photos are used; when one fails the next shot in its
+  // gallery is tried, and if all fail the tile stays empty instead of showing
+  // another product's photo.
+  const gallery = [p.image, ...p.gallery].filter(Boolean);
+  const [imageIndex, setImageIndex] = useState(0);
+  const imageSrc = gallery[imageIndex];
+  useEffect(() => {
+    setImageIndex(0);
+  }, [p.slug]);
   const quickVariant = availableVariants[0];
   const basePrice = p.price ?? 0;
   const [selectedColor, setSelectedColor] = useState<string | null>(quickVariant?.colorHex ?? null);
   const selected = availableVariants.find((variant) => variant.colorHex === selectedColor);
-  const displayPrice = basePrice > 0 && selected ? basePrice + (selected.priceDiff ?? 0) : 0;
+  const displayPrice = basePrice > 0 && selected ? basePrice + (selected.priceDiff ?? 0) : basePrice;
   const hasPrice = displayPrice > 0;
   const isNew = p.badge === 'جدید' || p.badge === 'New';
-
-  const addQuick = () => {
-    if (!selected) return;
-    addItem({
-      variantId: selected.id,
-      quantity: 1,
-      unitPrice: basePrice + (selected.priceDiff ?? 0),
-      name: p.name,
-      image: p.image,
-      slug: p.slug,
-      colorHex: selected.colorHex,
-      colorName: selected.colorName,
-      size: selected.size,
-    });
-  };
+  const oldPrice = p.oldPrice && hasPrice && p.oldPrice > displayPrice ? p.oldPrice : null;
+  const off = oldPrice ? Math.round(((oldPrice - displayPrice) / oldPrice) * 100) : 0;
 
   return (
     <article className="product-card">
       <div className="product-image">
         <Link href={`/products/${p.slug}`} className="product-image-link" aria-label={p.name}>
-          <Image src={p.image} alt={p.name} loading="lazy" fill sizes="100%" />
+          {imageSrc ? (
+            <Image
+              src={imageSrc}
+              alt={p.name}
+              loading="lazy"
+              fill
+              sizes="(max-width: 700px) 50vw, 25vw"
+              onError={() => setImageIndex((current) => current + 1)}
+            />
+          ) : null}
         </Link>
         {isNew && <span className="product-badge product-badge--new"><Tag size={10} /> جدید</span>}
         {!isNew && <span className="product-badge">{p.badge}</span>}
+        {off > 0 && <span className="product-off">{toPersianDigits(String(off))}٪</span>}
         <Favorite slug={p.slug} />
-        {!hasPrice ? null : quickVariant ? (
-          selected ? (
-            <button
-              type="button"
-              className="quick-add"
-              aria-label={`افزودن سریع ${p.name}، رنگ ${selected.colorName}، سایز ${selected.size} به سبد خرید`}
-              onClick={addQuick}
-            >
-              <ShoppingBag size={17} />
-            </button>
-          ) : null
-        ) : (
-          <span className="sold-out-badge">ناموجود</span>
-        )}
+        {quickVariant && hasPrice ? (
+          <Link href={`/products/${p.slug}`} className="quick-add" aria-label={`انتخاب سایز و مشاهده ${p.name}`}>
+            <ShoppingBag size={17} aria-hidden="true" />
+          </Link>
+        ) : !quickVariant ? <span className="sold-out-badge">ناموجود</span> : null}
       </div>
 
       <div className="product-info">
@@ -198,19 +195,25 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
           <Link href={`/products/${p.slug}`}>{p.name}</Link>
         </h3>
 
+        {p.tag ? <p className="product-subtle">{p.tag}</p> : null}
         {rating.count > 0 ? (
           <div className="product-rating">
             <StarRating rating={rating.average} size={12} />
             <span>{toPersianDigits(rating.average.toFixed(1))}</span>
             <span>({toPersianDigits(rating.count)})</span>
           </div>
-        ) : (
-          <p className="product-subtle">راحتی برای هر روز</p>
-        )}
+        ) : null}
 
         <div className="product-bottom">
           <div className={`product-price ${hasPrice ? '' : 'is-soon'}`}>
-            {hasPrice ? <strong>{formatToman(displayPrice)}</strong> : <span>قیمت به‌زودی</span>}
+            {hasPrice ? (
+              <>
+                <strong>{formatToman(displayPrice)}</strong>
+                {oldPrice ? <del>{formatToman(oldPrice)}</del> : null}
+              </>
+            ) : (
+              <span>قیمت به‌زودی</span>
+            )}
           </div>
           <div className="swatches" role="group" aria-label="رنگ‌های محصول">
             {p.color.slice(0, 4).map((color) => {

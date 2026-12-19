@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Upload, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
+import { Upload, CheckCircle2, Clock, Receipt } from 'lucide-react';
 import { LoadingButton } from '@/components/ui/loading-button';
+import { FieldError, FormAlert, focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
 import { formatToman } from '@/lib/iranian/currency';
+import { toAsciiDigits } from '@/lib/iranian/national-code';
 
 interface ReceiptUploadProps {
   orderNumber: string;
@@ -12,6 +14,10 @@ interface ReceiptUploadProps {
   paymentExpiredAt?: string;
   onUploaded?: () => void;
 }
+
+type ReceiptField = 'receiptUrl' | 'receiptReference';
+
+const RECEIPT_URL_PATTERN = /^https?:\/\/[^\s.]+\.[^\s]{2,}$/i;
 
 export function ReceiptUpload({
   orderNumber,
@@ -25,37 +31,53 @@ export function ReceiptUpload({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [uploaded, setUploaded] = useState(false);
+  const { errors, setAll, clearError } = useFieldErrors<ReceiptField>();
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSubmitting(true);
-    setError('');
+    const form = event.currentTarget;
 
-    if (!receiptUrl || !receiptReference) {
-      setError('لینک فیش و شماره پیگیری رو وارد کن.');
-      setSubmitting(false);
+    const next: Partial<Record<ReceiptField, string>> = {};
+    const url = receiptUrl.trim();
+    const reference = toAsciiDigits(receiptReference).replace(/\D/g, '');
+
+    if (!url) next.receiptUrl = 'لینک فیش را وارد کن.';
+    else if (!RECEIPT_URL_PATTERN.test(url)) {
+      next.receiptUrl = 'لینک فیش باید کامل باشد و با https:// شروع شود.';
+    }
+
+    if (!reference) next.receiptReference = 'شماره پیگیری بانکی را وارد کن.';
+    else if (reference.length < 6) next.receiptReference = 'شماره پیگیری باید دست‌کم ۶ رقم باشد.';
+    else if (reference.length > 24) next.receiptReference = 'شماره پیگیری حداکثر ۲۴ رقم است.';
+
+    if (Object.keys(next).length > 0) {
+      setAll(next);
+      setError('');
+      focusFirstInvalid(form);
       return;
     }
+
+    setAll({});
+    setSubmitting(true);
+    setError('');
 
     try {
       const res = await fetch('/api/payments/receipt', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderNumber, receiptUrl, receiptReference }),
+        body: JSON.stringify({ orderNumber, receiptUrl: url, receiptReference: reference }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.error || 'فیش پرداختت آپلود نشد. دوباره تلاش کن.');
-        setSubmitting(false);
+        setError(body.error || 'فیش پرداختت ثبت نشد. دوباره تلاش کن.');
         return;
       }
       setUploaded(true);
       onUploaded?.();
     } catch {
-      setError('نتوانستیم به سرور وصل شویم. دوباره تلاش کن.');
-      setSubmitting(false);
+      setError('نتوانستیم به سرور وصل شویم. اتصالت را بررسی کن و دوباره تلاش کن.');
     } finally {
-      if (!uploaded) setSubmitting(false);
+      setSubmitting(false);
     }
   };
 
@@ -72,147 +94,93 @@ export function ReceiptUpload({
 
   if (uploaded) {
     return (
-      <div role="status" style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--ink, #1f2430)' }}>
-        <CheckCircle2 size={32} aria-hidden="true" style={{ color: '#16a34a', marginBottom: '0.5rem' }} />
-        <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '18px' }}>فیش پرداخت آپلود شد</h2>
-        <p style={{ margin: 0, fontSize: '14px', color: 'var(--muted, #777b85)' }}>
-          فیشت دریافت شد و بعد از بررسی تیم هاون، سفارشت تأیید می‌شه.
-        </p>
+      <div className="receipt-done" role="status">
+        <CheckCircle2 size={30} aria-hidden="true" />
+        <h3>فیش پرداخت ثبت شد</h3>
+        <p>فیشت دریافت شد؛ بعد از بررسی تیم هاون، سفارشت تأیید می‌شود.</p>
       </div>
     );
   }
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '520px',
-        borderRadius: '16px',
-        border: '1px solid var(--line, #e5e7eb)',
-        background: 'linear-gradient(145deg, var(--canvas, #fff), var(--surface-muted, #f7f5f2))',
-        padding: '1.5rem',
-        display: 'grid',
-        gap: '1rem',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-        <span
-          style={{
-            width: '38px',
-            height: '38px',
-            borderRadius: '12px',
-            display: 'grid',
-            placeItems: 'center',
-            background: 'var(--accent, #bc264b)',
-            color: '#fff',
-          }}
-        >
-          <Upload size={18} />
-        </span>
+    <div className="receipt-card">
+      <div className="pay-card-head">
+        <span className="pay-card-icon"><Upload size={18} aria-hidden="true" /></span>
         <div>
-          <h2 style={{ margin: 0, fontSize: '16px' }}>آپلود فیش پرداخت</h2>
-          <p style={{ margin: 0, fontSize: '11px', color: 'var(--muted, #777b85)' }}>
-            بعد از واریز، لینک فیش و شماره پیگیری بانکی رو اینجا آپلود کن.
-          </p>
+          <h2>ثبت فیش پرداخت</h2>
+          <p>بعد از واریز، لینک فیش و شماره پیگیری را اینجا ثبت کن.</p>
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.9rem 1rem', borderRadius: '10px', background: 'var(--surface-muted, #f7f5f2)', border: '1px solid var(--line, #e5e7eb)' }}>
-        <span style={{ fontSize: '12px', color: 'var(--muted, #777b85)' }}>مبلغ قابل پرداخت</span>
-        <strong style={{ fontSize: '18px', color: 'var(--ink, #1f2430)' }}>
-          {formatToman(amountToman)}
-        </strong>
+      <div className="pay-amount">
+        <span>مبلغ قابل پرداخت</span>
+        <strong>{formatToman(amountToman)}</strong>
       </div>
 
       {merchantCardPan && (
-        <div style={{ padding: '0.9rem 1rem', borderRadius: '10px', background: '#fef3f4', border: '1px solid #fecaca' }}>
-          <p style={{ margin: '0 0 0.5rem 0', fontSize: '12px', color: '#991b1b', fontWeight: 'bold' }}>
-            شماره کارت مقصد
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontFamily: 'monospace', fontSize: '15px', color: '#991b1b' }}>
-            <span style={{ letterSpacing: '0.05em' }}>{merchantCardPan}</span>
-          </div>
+        <div className="pay-destination">
+          <h3><Receipt size={14} aria-hidden="true" /> شماره کارت مقصد</h3>
+          <p className="pay-pan">{merchantCardPan}</p>
         </div>
       )}
 
       {expiryLabel && (
-        <p style={{ margin: 0, fontSize: '11px', color: '#b91c1c', textAlign: 'center' }}>
-          <Clock size={12} style={{ verticalAlign: 'middle', marginRight: '4px' }} />
+        <p className="pay-expiry">
+          <Clock size={12} aria-hidden="true" />
           {expiryLabel}
         </p>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.8rem' }}>
-        <div>
-          <label
-            htmlFor="receipt-url"
-            style={{ display: 'block', fontSize: '12px', marginBottom: '0.3rem', color: 'var(--ink, #1f2430)' }}
-          >
-            لینک فیش پرداخت
-          </label>
+      <form className="pay-form" onSubmit={handleSubmit} noValidate>
+        <div className="pay-field">
+          <label htmlFor="receipt-url">لینک فیش پرداخت</label>
           <input
             id="receipt-url"
+            dir="ltr"
+            inputMode="url"
             value={receiptUrl}
-            onChange={(e) => setReceiptUrl(e.target.value)}
-            placeholder="لینک آپلود شده فیش (مثلاً گوگل درایو، عکسابر و ...) "
-            required
-            style={{
-              width: '100%',
-              padding: '0.6rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid var(--line, #e5e7eb)',
-              fontSize: '13px',
-              background: 'var(--canvas, #fff)',
-              color: 'var(--text, #4b5160)',
+            onChange={(event) => {
+              setReceiptUrl(event.target.value);
+              clearError('receiptUrl');
             }}
+            placeholder="https://example.com/receipt.jpg"
+            aria-invalid={Boolean(errors.receiptUrl) || undefined}
+            aria-describedby={errors.receiptUrl ? 'receipt-url-error' : undefined}
           />
+          <FieldError id="receipt-url-error">{errors.receiptUrl}</FieldError>
         </div>
-        <div>
-          <label
-            htmlFor="receipt-reference"
-            style={{ display: 'block', fontSize: '12px', marginBottom: '0.3rem', color: 'var(--ink, #1f2430)' }}
-          >
-            شماره پیگیری مرجع از بانک
-          </label>
+
+        <div className="pay-field">
+          <label htmlFor="receipt-reference">شماره پیگیری بانکی</label>
           <input
             id="receipt-reference"
             inputMode="numeric"
             dir="ltr"
             value={receiptReference}
-            onChange={(e) => setReceiptReference(e.target.value)}
-            placeholder="شماره پیگیری ۱۶ رقمی از فیش"
-            required
-            style={{
-              width: '100%',
-              padding: '0.6rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid var(--line, #e5e7eb)',
-              fontSize: '13px',
-              background: 'var(--canvas, #fff)',
-              color: 'var(--text, #4b5160)',
+            onChange={(event) => {
+              setReceiptReference(event.target.value);
+              clearError('receiptReference');
             }}
+            placeholder="شماره پیگیری روی فیش"
+            aria-invalid={Boolean(errors.receiptReference) || undefined}
+            aria-describedby={errors.receiptReference ? 'receipt-reference-error' : undefined}
           />
+          <FieldError id="receipt-reference-error">{errors.receiptReference}</FieldError>
         </div>
 
-        {error && (
-          <div role="alert" style={{ margin: 0, fontSize: '12px', color: '#b91c1c', background: '#fef2f2', padding: '0.6rem', borderRadius: '6px' }}>
-            <AlertCircle size={14} aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }} />
-            {error}
-          </div>
-        )}
+        <FormAlert>{error}</FormAlert>
 
         <LoadingButton
           fullWidth
-          disabled={submitting || !receiptUrl || !receiptReference}
+          disabled={submitting}
           loading={submitting}
-          loadingText="در حال آپلود..."
+          loadingText="در حال ثبت فیش..."
           type="submit"
           rightIcon={<Upload size={16} />}
         >
-          آپلود فیش و تأیید درخواست پرداخت
+          ثبت فیش و تأیید درخواست پرداخت
         </LoadingButton>
       </form>
     </div>
   );
 }
-

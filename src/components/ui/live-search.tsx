@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Search, X } from 'lucide-react';
+import { formatToman } from '@/lib/iranian/currency';
 
 const DEBOUNCE_MS = 220;
 const MAX_DROPDOWN_RESULTS = 6;
@@ -106,8 +107,6 @@ export function LiveSearchBox({ placeholder = 'نام محصول، رنگ یا �
     [results, highlighted, clearResults, router, submit]
   );
 
-  const toMoney = (amount: number) => new Intl.NumberFormat('fa-IR').format(Math.round(amount));
-
   return (
     <div className="live-search">
       <div className="live-search-wrapper">
@@ -165,7 +164,7 @@ export function LiveSearchBox({ placeholder = 'نام محصول، رنگ یا �
               {result.image ? <Image src={result.image} alt="" width={48} height={60} /> : <span className="search-result-placeholder" />}
               <span className="search-result-copy">
                 <strong>{result.name}</strong>
-                <small>{result.category}{result.price ? ` · ${toMoney(result.price)} تومان` : ''}</small>
+                <small>{result.category}{result.price ? ` · قیمت پایه ${formatToman(result.price)}` : ''}</small>
               </span>
               <ArrowLeft size={14} />
             </button>

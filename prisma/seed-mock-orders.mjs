@@ -24,14 +24,18 @@ const now = Date.now();
 const twoHoursAgo = new Date(now - 2 * 60 * 60 * 1000);
 const twoHoursFromNow = new Date(now + 2 * 60 * 60 * 1000);
 
+// All customer details below are obvious placeholders (names start with
+// «کاربر آزمایشی», phones are 090000000XX and emails use example.invalid) so
+// nothing here can be mistaken for a real person's name, phone or address.
+// The placeholder card numbers are all zeros and are not valid PANs.
 const DEMO_ORDERS = [
   {
     orderNumber: 'DEMO-PAID-2026',
-    customerName: 'الهام محمدی',
-    customerPhone: '09121234567',
-    customerEmail: 'demo.alham@example.com',
-    address: 'تهران، خیابان ولیعصر، پلاک ۱۰۰',
-    postalCode: '1234567890',
+    customerName: 'کاربر آزمایشی ۱',
+    customerPhone: '09000000001',
+    customerEmail: 'demo-order-1@example.invalid',
+    address: 'تهران، نشانی آزمایشی، پلاک ۱',
+    postalCode: '0000000001',
     status: 'PAID',
     paymentMethod: 'CARD_TO_CARD',
     paidAt: twoHoursAgo,
@@ -46,15 +50,15 @@ const DEMO_ORDERS = [
   },
   {
     orderNumber: 'DEMO-PENDING-2026',
-    customerName: 'سارا محمدی',
-    customerPhone: '09301112233',
-    customerEmail: 'demo.sara@example.com',
-    address: 'تهران، خیابان ولیعصر، پلاک ۵۰',
-    postalCode: '1987654321',
+    customerName: 'کاربر آزمایشی ۲',
+    customerPhone: '09000000002',
+    customerEmail: 'demo-order-2@example.invalid',
+    address: 'تهران، نشانی آزمایشی، پلاک ۲',
+    postalCode: '0000000002',
     status: 'PENDING_PAYMENT',
     paymentMethod: 'CARD_TO_CARD',
     paymentReference: 'DEMO-REF-PENDING-2026',
-    merchantCardPan: '2259183344556677',
+    merchantCardPan: '0000000000000000',
     merchantBankName: 'بانک تجارت',
     paymentExpiredAt: twoHoursFromNow,
     totalAmount: 800000,
@@ -64,15 +68,15 @@ const DEMO_ORDERS = [
   },
   {
     orderNumber: 'DEMO-EXPIRED-2026',
-    customerName: 'نیما احمدی',
-    customerPhone: '09123334455',
-    customerEmail: 'demo.nima@example.com',
-    address: 'اصفهان، خیابان چهار باغ، کوچه ۱۲',
-    postalCode: '8158158158',
+    customerName: 'کاربر آزمایشی ۳',
+    customerPhone: '09000000003',
+    customerEmail: 'demo-order-3@example.invalid',
+    address: 'تهران، نشانی آزمایشی، پلاک ۳',
+    postalCode: '0000000003',
     status: 'PENDING_PAYMENT',
     paymentMethod: 'CARD_TO_CARD',
     paymentReference: 'DEMO-REF-EXPIRED-2026',
-    merchantCardPan: '2259183344556677',
+    merchantCardPan: '0000000000000000',
     merchantBankName: 'بانک تجارت',
     paymentExpiredAt: twoHoursAgo,
     totalAmount: 580000,

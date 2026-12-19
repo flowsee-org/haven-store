@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Send, ThumbsUp } from 'lucide-react';
 import { StarRating } from '@/components/ui/star-rating';
+import { FieldError, FormAlert, focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
 import { toPersianDigits } from '@/lib/iranian/currency';
 import {
   addReview,
@@ -56,6 +57,7 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const formRef = useRef<HTMLFormElement>(null);
+  const { errors, setAll, clearError } = useFieldErrors<'author' | 'title' | 'comment'>();
 
   useEffect(() => {
     setReviews(getReviews(productSlug));
@@ -66,25 +68,45 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
     if (open) formRef.current?.focus();
   }, [open]);
 
-  const handleAddReview = (event: React.FormEvent) => {
+  const handleAddReview = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const form = event.currentTarget;
     setSubmitError('');
-    if (!author.trim() || !title.trim() || !comment.trim()) {
-      setSubmitError('نام، عنوان و متن نظر را کامل کن.');
+
+    const next: Partial<Record<'author' | 'title' | 'comment', string>> = {};
+    const cleanAuthor = author.trim();
+    const cleanTitle = title.trim();
+    const cleanComment = comment.trim();
+
+    if (!cleanAuthor) next.author = 'نام نمایشی را وارد کن.';
+    else if (cleanAuthor.length < 2) next.author = 'نام نمایشی باید دست‌کم ۲ حرف باشد.';
+
+    if (!cleanTitle) next.title = 'عنوان نظر را وارد کن.';
+    else if (cleanTitle.length < 3) next.title = 'عنوان نظر خیلی کوتاه است.';
+
+    if (!cleanComment) next.comment = 'متن نظر را بنویس.';
+    else if (cleanComment.length < 10) next.comment = 'متن نظر باید دست‌کم ۱۰ حرف باشد.';
+
+    if (Object.keys(next).length > 0) {
+      setAll(next);
+      focusFirstInvalid(form);
       return;
     }
+
     if (rating < 1 || rating > 5) {
       setSubmitError('امتیازت را انتخاب کن.');
       return;
     }
+
+    setAll({});
     setSubmitting(true);
     try {
       addReview({
         productSlug,
-        author: author.trim(),
+        author: cleanAuthor,
         rating,
-        title: title.trim(),
-        comment: comment.trim(),
+        title: cleanTitle,
+        comment: cleanComment,
         verifiedPurchase: verified,
       });
       setOpen(false);
@@ -125,29 +147,39 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
       {open && (
         <div className="review-form" style={{ marginTop: '16px', border: '1px solid var(--line, #e5e7eb)', borderRadius: '10px', padding: '18px', background: 'var(--surface, #fff)' }}>
           <h3 style={{ margin: '0 0 14px', fontSize: '15px', color: 'var(--ink, #1f2430)' }}>نظر جدیدت</h3>
-          <form ref={formRef} onSubmit={handleAddReview} style={{ display: 'grid', gap: '12px' }}>
+          <form ref={formRef} onSubmit={handleAddReview} style={{ display: 'grid', gap: '12px' }} noValidate>
             <div style={{ display: 'grid', gap: '8px' }}>
               <label htmlFor="review-author" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>نام نمایشی</label>
               <input
                 id="review-author"
                 autoFocus
-                required
                 value={author}
-                onChange={(e) => setAuthor(e.target.value)}
+                onChange={(e) => {
+                  setAuthor(e.target.value);
+                  clearError('author');
+                }}
                 placeholder="مثلاً: سارا محمدی"
-                style={{ padding: '9px 11px', borderRadius: '8px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)' }}
+                aria-invalid={Boolean(errors.author) || undefined}
+                aria-describedby={errors.author ? 'review-author-error' : undefined}
+                style={{ padding: '9px 11px', borderRadius: '6px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)' }}
               />
+              <FieldError id="review-author-error">{errors.author}</FieldError>
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
               <label htmlFor="review-title" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>عنوان نظر</label>
               <input
                 id="review-title"
-                required
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  clearError('title');
+                }}
                 placeholder="مثلاً: پارچه خیلی نرم بود"
-                style={{ padding: '9px 11px', borderRadius: '8px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)' }}
+                aria-invalid={Boolean(errors.title) || undefined}
+                aria-describedby={errors.title ? 'review-title-error' : undefined}
+                style={{ padding: '9px 11px', borderRadius: '6px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)' }}
               />
+              <FieldError id="review-title-error">{errors.title}</FieldError>
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
               <label style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>امتیازت (۱ تا ۵)</label>
@@ -193,22 +225,23 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
               <label htmlFor="review-comment" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>متن نظر</label>
               <textarea
                 id="review-comment"
-                required
                 rows={5}
                 value={comment}
-                onChange={(e) => setComment(e.target.value)}
+                onChange={(e) => {
+                  setComment(e.target.value);
+                  clearError('comment');
+                }}
                 placeholder="درباره کیفیت، تن‌خور و رنگش بنویس…"
-                style={{ padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)', resize: 'vertical', minHeight: 110 }}
+                aria-invalid={Boolean(errors.comment) || undefined}
+                aria-describedby={errors.comment ? 'review-comment-error' : undefined}
+                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)', resize: 'vertical', minHeight: 110 }}
               />
+              <FieldError id="review-comment-error">{errors.comment}</FieldError>
               <span style={{ fontSize: '11px', color: 'var(--muted, #777b85)' }}>
                 خواندنش حدوداً {toPersianDigits(estimateReadMinutes(comment))} دقیقه وقت می‌برد.
               </span>
             </div>
-            {submitError && (
-              <div role="alert" style={{ padding: '9px 11px', borderRadius: '7px', background: 'var(--accent-soft, #fcf0f3)', color: 'var(--accent-strong, #9d1f3e)', fontSize: '11.5px', lineHeight: 1.8 }}>
-                {submitError}
-              </div>
-            )}
+            <FormAlert>{submitError}</FormAlert>
             <button
               type="submit"
               className="primary-button"

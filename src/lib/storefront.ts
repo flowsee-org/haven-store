@@ -19,56 +19,82 @@ export interface StoreCategory {
  */
 export const storeCategories: StoreCategory[] = [
   {
-    id: 'cat-shalvar',
-    slug: 'شلوار',
+    id: 'cat-pants',
+    slug: 'pants',
     title: 'شلوار',
-    description: 'راحت و روزمره',
-    image: '/images/products/pink-edited.webp',
+    description: 'آزاد و راحت',
+    image: '/images/products/7533.webp',
     isActive: true,
     sortOrder: 1,
-    productCount: fallbackProducts.filter((product) => product.category === 'شلوار').length,
+    productCount: fallbackProducts.filter((product) => product.categorySlug === 'pants').length,
   },
   {
-    id: 'cat-tshirt',
-    slug: 'تیشرت',
+    id: 'cat-tees',
+    slug: 'tees',
     title: 'تیشرت',
     description: 'ساده و خنک',
-    image: '/images/products/7557.webp',
+    image: '/images/products/7552.webp',
     isActive: true,
     sortOrder: 2,
-    productCount: fallbackProducts.filter((product) => product.category === 'تیشرت').length,
+    productCount: fallbackProducts.filter((product) => product.categorySlug === 'tees').length,
   },
   {
-    id: 'cat-bluz',
-    slug: 'بلوز',
+    id: 'cat-tops',
+    slug: 'tops',
     title: 'بلوز',
     description: 'سبک و آزاد',
     image: '/images/products/7561.webp',
     isActive: true,
     sortOrder: 3,
-    productCount: fallbackProducts.filter((product) => product.category === 'بلوز').length,
+    productCount: fallbackProducts.filter((product) => product.categorySlug === 'tops').length,
   },
   {
-    id: 'cat-chaharikhane',
-    slug: 'چهارخانه',
-    title: 'چهارخانه',
-    description: 'طرح همیشگی',
-    image: '/images/products/plaid-edited.webp',
+    id: 'cat-sets',
+    slug: 'sets',
+    title: 'ست',
+    description: 'هماهنگ و آماده',
+    image: '/images/products/7565.webp',
     isActive: true,
     sortOrder: 4,
-    productCount: fallbackProducts.filter((product) => product.badge === 'چهارخانه').length,
-  },
-  {
-    id: 'cat-rahrahane',
-    slug: 'راه‌راه',
-    title: 'راه‌راه',
-    description: 'خط‌های دوست‌داشتنی',
-    image: '/images/products/yellow-edited.webp',
-    isActive: true,
-    sortOrder: 5,
-    productCount: fallbackProducts.filter((product) => product.badge === 'راه‌راه').length,
+    productCount: fallbackProducts.filter((product) => product.categorySlug === 'sets').length,
   },
 ];
+
+/** Pattern filters sit beside the categories, not inside the taxonomy. */
+export const storePatterns = ['چهارخانه', 'راه‌راه', 'ساده'] as const;
+
+/**
+ * Photo that belongs to a category. Matches the preview taxonomy by slug or by
+ * Persian title, because seeded rows use the title as their slug, so a
+ * category never borrows the photo of an unrelated category.
+ */
+export function categoryImage(slug: string, title?: string | null): string | null {
+  const preview = storeCategories.find(
+    (category) => category.slug === slug || (title ? category.title === title : false)
+  );
+  if (preview?.image) return preview.image;
+  const product = fallbackProducts.find(
+    (item) =>
+      item.categorySlug === slug ||
+      item.category === slug ||
+      (title ? item.category === title : false)
+  );
+  return product?.image ?? null;
+}
+
+/** Photo for a pattern filter, taken from a real product that carries that pattern. */
+export function patternImage(pattern: string): string | null {
+  return fallbackProducts.find((product) => product.badge === pattern)?.image ?? null;
+}
+
+/** Category links always carry the stable slug, never the Persian title. */
+export function categoryHref(slug: string): string {
+  return `/products?category=${encodeURIComponent(slug)}`;
+}
+
+export function patternHref(pattern: string): string {
+  return `/products?pattern=${encodeURIComponent(pattern)}`;
+}
 
 type DatabaseProduct = {
   slug: string;

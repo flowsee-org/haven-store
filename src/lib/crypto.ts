@@ -250,5 +250,9 @@ async function importNodeCrypto() {
   if (typeof process === 'undefined' || !process.versions?.node) {
     throw new Error('node:crypto is not available on this platform');
   }
-  return await import('node:crypto');
+  // Eval hides the `node:` specifier from the bundler (webpack/rollup can't
+  // statically analyze the `node:` scheme and fail the build otherwise).
+  // This branch only runs in Node.js, where the import always succeeds.
+  const nodeImport = new Function("specifier", "return import(specifier);");
+  return await nodeImport("node:crypto");
 }
