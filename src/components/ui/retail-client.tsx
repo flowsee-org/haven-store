@@ -2,26 +2,29 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useEffect, useState, useMemo, useCallback, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Heart,
+  Plus,
   Search,
-  ShoppingBag,
   SlidersHorizontal,
   X,
   Grid,
   List,
   Loader2,
-  Tag,
 } from 'lucide-react';
 import { products, type HavenProduct } from '@/lib/mock-products';
 import { getReviewStats } from '@/lib/reviews';
 import { formatToman, toPersianDigits } from '@/lib/iranian/currency';
 import { StarRating } from '@/components/ui/star-rating';
 import { AddToCartButton as LoadingAddToCartButton } from '@/components/ui/loading-button';
+import { Button as VibeButton } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 
 function readSaved(): string[] {
   try {
@@ -100,15 +103,16 @@ export function Favorite({ slug }: { slug: string }) {
   const { saved, toggle } = useSaved();
   const active = saved.includes(slug);
   return (
-    <button
-      type="button"
+    <VibeButton
+      variant="ghost"
+      size="icon"
       className={`favorite ${active ? 'is-saved' : ''}`}
       aria-label={active ? 'حذف از علاقه‌مندی‌ها' : 'ذخیره در علاقه‌مندی‌ها'}
       aria-pressed={active}
       onClick={() => toggle(slug)}
     >
       <Heart size={18} fill={active ? 'currentColor' : 'none'} />
-    </button>
+    </VibeButton>
   );
 }
 
@@ -150,18 +154,16 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
   const gallery = [p.image, ...p.gallery].filter(Boolean);
   const [imageIndex, setImageIndex] = useState(0);
   const imageSrc = gallery[imageIndex];
+  const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => {
     setImageIndex(0);
   }, [p.slug]);
-  const quickVariant = availableVariants[0];
   const basePrice = p.price ?? 0;
-  const [selectedColor, setSelectedColor] = useState<string | null>(quickVariant?.colorHex ?? null);
-  const selected = availableVariants.find((variant) => variant.colorHex === selectedColor);
-  const displayPrice = basePrice > 0 && selected ? basePrice + (selected.priceDiff ?? 0) : basePrice;
-  const hasPrice = displayPrice > 0;
+  const hasPrice = basePrice > 0;
+  const soldOut = hasPrice && availableVariants.length === 0;
   const isNew = p.badge === 'جدید' || p.badge === 'New';
-  const oldPrice = p.oldPrice && hasPrice && p.oldPrice > displayPrice ? p.oldPrice : null;
-  const off = oldPrice ? Math.round(((oldPrice - displayPrice) / oldPrice) * 100) : 0;
+  const oldPrice = p.oldPrice && hasPrice && p.oldPrice > basePrice ? p.oldPrice : null;
+  const off = oldPrice ? Math.round(((oldPrice - basePrice) / oldPrice) * 100) : 0;
 
   return (
     <article className="product-card">
@@ -178,24 +180,22 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
             />
           ) : null}
         </Link>
-        {isNew && <span className="product-badge product-badge--new"><Tag size={10} /> جدید</span>}
-        {!isNew && <span className="product-badge">{p.badge}</span>}
-        {off > 0 && <span className="product-off">{toPersianDigits(String(off))}٪</span>}
+        {isNew ? (
+          <span className="product-badge product-badge--new">جدید</span>
+        ) : p.badge ? (
+          <span className="product-badge">{p.badge}</span>
+        ) : null}
+        {off > 0 && <span className="product-off">{toPersianDigits(off)}٪</span>}
+        {soldOut && <span className="sold-out-badge">ناموجود</span>}
         <Favorite slug={p.slug} />
-        {quickVariant && hasPrice ? (
-          <Link href={`/products/${p.slug}`} className="quick-add" aria-label={`انتخاب سایز و مشاهده ${p.name}`}>
-            <ShoppingBag size={17} aria-hidden="true" />
-          </Link>
-        ) : !quickVariant ? <span className="sold-out-badge">ناموجود</span> : null}
       </div>
 
       <div className="product-info">
-        <span className="product-category">{p.category} زنانه</span>
+        <span className="product-category">{p.category}</span>
         <h3>
           <Link href={`/products/${p.slug}`}>{p.name}</Link>
         </h3>
 
-        {p.tag ? <p className="product-subtle">{p.tag}</p> : null}
         {rating.count > 0 ? (
           <div className="product-rating">
             <StarRating rating={rating.average} size={12} />
@@ -208,34 +208,192 @@ export function ProductCard({ product: p }: { product: HavenProduct }) {
           <div className={`product-price ${hasPrice ? '' : 'is-soon'}`}>
             {hasPrice ? (
               <>
-                <strong>{formatToman(displayPrice)}</strong>
+                <strong>{formatToman(basePrice)}</strong>
                 {oldPrice ? <del>{formatToman(oldPrice)}</del> : null}
               </>
             ) : (
               <span>قیمت به‌زودی</span>
             )}
           </div>
-          <div className="swatches" role="group" aria-label="رنگ‌های محصول">
-            {p.color.slice(0, 4).map((color) => {
-              const colorName = p.variants?.find((variant) => variant.colorHex === color)?.colorName;
-              const inStock = availableVariants.some((variant) => variant.colorHex === color);
-              return (
-                <button
-                  key={color}
-                  type="button"
-                  className="swatch"
-                  style={{ '--swatch-color': color } as CSSProperties}
-                  aria-label={`${colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}${inStock ? '' : '، ناموجود'}`}
-                  aria-pressed={selectedColor === color}
-                  disabled={!inStock}
-                  onClick={() => setSelectedColor(color)}
-                />
-              );
-            })}
-          </div>
+          {hasPrice && !soldOut ? (
+            <VibeButton
+              variant="ghost"
+              size="icon"
+              className="card-add"
+              aria-label={`خرید سریع ${p.name}`}
+              onClick={() => setSheetOpen(true)}
+            >
+              <Plus size={17} aria-hidden="true" />
+            </VibeButton>
+          ) : null}
         </div>
       </div>
+
+      {sheetOpen && <QuickAddSheet product={p} onClose={() => setSheetOpen(false)} />}
     </article>
+  );
+}
+
+/** Tells every shell on the page that something was just added to the cart. */
+export function notifyCartAdded(name: string) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('haven-cart-added', { detail: { name } }));
+}
+
+/**
+ * Quick add sheet: pick the colour and size and drop the item into the cart
+ * without leaving the listing. Rendered into the document body so no card
+ * transform can trap the fixed overlay.
+ */
+export function QuickAddSheet({ product: p, onClose }: { product: HavenProduct; onClose: () => void }) {
+  const { addItem } = useCart();
+  const variants = p.variants ?? [];
+  const colors = Array.from(new Set(variants.map((variant) => variant.colorHex).filter(Boolean)));
+  const [colorHex, setColorHex] = useState<string | null>(colors[0] ?? null);
+  const colorVariants = variants.filter((variant) => !colorHex || variant.colorHex === colorHex);
+  const sizes = Array.from(new Set(colorVariants.map((variant) => variant.size).filter(Boolean)));
+  const [size, setSize] = useState<string | null>(
+    (colorVariants.find((variant) => variant.stock > 0) ?? colorVariants[0])?.size ?? null
+  );
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [onClose]);
+
+  const variant = variants.find(
+    (item) => (!colorHex || item.colorHex === colorHex) && (!size || item.size === size)
+  );
+  const basePrice = p.price ?? 0;
+  const price = basePrice + (variant?.priceDiff ?? 0);
+  const stock = variant?.stock ?? 0;
+  const canAdd = Boolean(variant) && stock > 0 && basePrice > 0;
+  const selectedColorName = variants.find((item) => item.colorHex === colorHex)?.colorName;
+
+  const selectColor = (nextColor: string) => {
+    setColorHex(nextColor);
+    const nextVariants = variants.filter((item) => item.colorHex === nextColor);
+    const nextSizes = nextVariants.map((item) => item.size).filter(Boolean);
+    if (!nextSizes.includes(size ?? '')) {
+      const firstAvailable = nextVariants.find((item) => item.stock > 0) ?? nextVariants[0];
+      setSize(firstAvailable?.size ?? null);
+    }
+  };
+
+  const add = () => {
+    if (!variant || stock <= 0) return;
+    addItem({
+      variantId: variant.id,
+      quantity: 1,
+      unitPrice: price,
+      name: p.name,
+      image: p.image,
+      slug: p.slug,
+      colorHex: variant.colorHex,
+      colorName: variant.colorName,
+      size: variant.size,
+      stock: variant.stock,
+    });
+    notifyCartAdded(p.name);
+    onClose();
+  };
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className="quick-sheet" role="dialog" aria-modal="true" aria-label={`خرید سریع ${p.name}`}>
+      <button type="button" className="quick-sheet-backdrop" aria-label="بستن پنجره" onClick={onClose} />
+      <div className="quick-sheet-panel">
+        <div className="quick-sheet-head">
+          <div className="quick-sheet-product">
+            <span className="quick-sheet-img">
+              {p.image ? <Image src={p.image} alt="" fill sizes="64px" /> : null}
+            </span>
+            <span className="quick-sheet-copy">
+              <small>{p.category}</small>
+              <strong>{p.name}</strong>
+            </span>
+          </div>
+          <VibeButton variant="ghost" size="icon" className="icon-button quick-sheet-close" aria-label="بستن" onClick={onClose}>
+            <X size={18} />
+          </VibeButton>
+        </div>
+
+        <div className="quick-sheet-body">
+          {colors.length > 0 && (
+            <div className="option-group">
+              <span className="option-label">رنگ{selectedColorName ? `: ${selectedColorName}` : ''}</span>
+              <div className="color-options">
+                {colors.map((color) => {
+                  const colorName = variants.find((item) => item.colorHex === color)?.colorName;
+                  return (
+                    <VibeButton
+                      key={color}
+                      variant="ghost"
+                      size="icon"
+                      className={`color-option ${colorHex === color ? 'is-selected' : ''}`}
+                      aria-label={colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}
+                      aria-pressed={colorHex === color}
+                      onClick={() => selectColor(color)}
+                    >
+                      <i style={{ background: color }} />
+                    </VibeButton>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {sizes.length > 0 && (
+            <div className="option-group">
+              <span className="option-label">سایز{size ? `: ${size}` : ''}</span>
+              <div className="size-options">
+                {sizes.map((item) => {
+                  const sizeVariant = variants.find(
+                    (variantItem) =>
+                      variantItem.size === item && (!colorHex || variantItem.colorHex === colorHex)
+                  );
+                  const outOfStock = (sizeVariant?.stock ?? 0) <= 0;
+                  return (
+                    <VibeButton
+                      key={item}
+                      variant="outline"
+                      size="sm"
+                      className={`size-option ${size === item ? 'is-selected' : ''} ${outOfStock ? 'is-disabled' : ''}`}
+                      aria-label={outOfStock ? `سایز ${item}، ناموجود` : `انتخاب سایز ${item}`}
+                      aria-pressed={size === item}
+                      disabled={outOfStock}
+                      onClick={() => setSize(item)}
+                    >
+                      {item}
+                    </VibeButton>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="quick-sheet-foot">
+          <div className="quick-sheet-price">
+            <span>{canAdd ? 'قیمت' : 'وضعیت'}</span>
+            <strong>{canAdd ? formatToman(price) : stock <= 0 ? 'این سایز ناموجود است' : 'قیمت به‌زودی'}</strong>
+          </div>
+          <VibeButton variant="default" className="primary-button quick-sheet-add" disabled={!canAdd} onClick={add}>
+            افزودن به سبد خرید
+          </VibeButton>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }
 
@@ -295,7 +453,7 @@ export function Catalog({
     if (sort === 'name') result = [...result].sort((a, b) => a.name.localeCompare(b.name, 'fa'));
     if (sort === 'price-asc') result = [...result].sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
     if (sort === 'price-desc') result = [...result].sort((a, b) => (b.price ?? 0) - (a.price ?? 0));
-    if (sort === 'newest') result = [...result].sort((a, b) => (b as any).createdAt?.localeCompare((a as any).createdAt ?? '') ?? 0);
+    if (sort === 'newest') result = [...result].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
 
     return result;
   }, [source, cat, pat, onlySaved, saved, term, sort]);
@@ -332,15 +490,15 @@ export function Catalog({
       <aside className={`filters ${filtersOpen ? 'is-open' : ''}`} aria-label="فیلتر محصولات">
         <div className="filters-head">
           <h2>فیلترها</h2>
-          <button type="button" className="icon-button filters-close" aria-label="بستن فیلترها" onClick={() => setFiltersOpen(false)}>
+          <VibeButton variant="ghost" size="icon" className="icon-button filters-close" aria-label="بستن فیلترها" onClick={() => setFiltersOpen(false)}>
             <X size={20} />
-          </button>
+          </VibeButton>
         </div>
 
         <label className="filter-label" htmlFor="catalog-search">جستجوی محصول</label>
         <div className="filter-search">
           <Search size={16} />
-          <input
+          <Input
             id="catalog-search"
             value={term}
             onChange={(event) => setTerm(event.target.value)}
@@ -351,11 +509,12 @@ export function Catalog({
         <fieldset>
           <legend>دسته‌بندی</legend>
           <div className="filter-chips">
-            <button type="button" className={!cat ? 'is-active' : ''} aria-pressed={!cat} onClick={() => setCat('')}>همه دسته‌ها</button>
+            <VibeButton variant="ghost" size="sm" className={!cat ? 'is-active' : ''} aria-pressed={!cat} onClick={() => setCat('')}>همه دسته‌ها</VibeButton>
             {categoryOptions.map((item) => (
-              <button
+              <VibeButton
                 key={item.slug}
-                type="button"
+                variant="ghost"
+                size="sm"
                 className={cat === item.slug ? 'is-active' : ''}
                 aria-pressed={cat === item.slug}
                 onClick={() => setCat(item.slug)}
@@ -364,7 +523,7 @@ export function Catalog({
                 {item.productCount !== undefined && (
                   <span className="filter-count">{toPersianDigits(item.productCount)}</span>
                 )}
-              </button>
+              </VibeButton>
             ))}
           </div>
         </fieldset>
@@ -372,11 +531,11 @@ export function Catalog({
         <fieldset>
           <legend>طرح لباس</legend>
           <div className="filter-chips">
-            <button type="button" className={!pat ? 'is-active' : ''} aria-pressed={!pat} onClick={() => setPat('')}>همه طرح‌ها</button>
+            <VibeButton variant="ghost" size="sm" className={!pat ? 'is-active' : ''} aria-pressed={!pat} onClick={() => setPat('')}>همه طرح‌ها</VibeButton>
             {patternOptions.map((item) => (
-              <button key={item} type="button" className={pat === item ? 'is-active' : ''} aria-pressed={pat === item} onClick={() => setPat(item)}>
+              <VibeButton key={item} variant="ghost" size="sm" className={pat === item ? 'is-active' : ''} aria-pressed={pat === item} onClick={() => setPat(item)}>
                 {item}
-              </button>
+              </VibeButton>
             ))}
           </div>
         </fieldset>
@@ -385,9 +544,9 @@ export function Catalog({
           <X size={15} /> پاک کردن فیلترها
         </button>
 
-        <button type="button" className="primary-button filters-apply" onClick={() => setFiltersOpen(false)}>
+        <VibeButton variant="default" className="primary-button filters-apply" onClick={() => setFiltersOpen(false)}>
           دیدن {toPersianDigits(visible.length)} محصول
-        </button>
+        </VibeButton>
       </aside>
 
       <section className="catalog-results">
@@ -407,40 +566,47 @@ export function Catalog({
           </div>
 
           <div className="catalog-toolbar-actions">
-            <button type="button" className="filter-toggle" onClick={() => setFiltersOpen(true)}>
+            <VibeButton variant="ghost" size="sm" className="filter-toggle" onClick={() => setFiltersOpen(true)}>
               <SlidersHorizontal size={16} />
               فیلترها
               {activeFilters.length > 0 && <b>{toPersianDigits(activeFilters.length)}</b>}
-            </button>
+            </VibeButton>
             <div className="view-toggle" role="group" aria-label="حالت نمایش">
-              <button
-                type="button"
+              <VibeButton
+                variant="ghost"
+                size="icon"
                 className={viewMode === 'grid' ? 'is-active' : ''}
                 onClick={() => handleViewModeChange('grid')}
                 aria-label="نمای شبکه"
                 aria-pressed={viewMode === 'grid'}
               >
                 <Grid size={16} />
-              </button>
-              <button
-                type="button"
+              </VibeButton>
+              <VibeButton
+                variant="ghost"
+                size="icon"
                 className={viewMode === 'list' ? 'is-active' : ''}
                 onClick={() => handleViewModeChange('list')}
                 aria-label="نمای لیست"
                 aria-pressed={viewMode === 'list'}
               >
                 <List size={16} />
-              </button>
+              </VibeButton>
             </div>
             <label className="sort-select">
               <span>مرتب‌سازی</span>
-              <select value={sort} onChange={(event) => handleSortChange(event.target.value)}>
-                <option value="default">چیدمان فروشگاه</option>
-                <option value="name">نام محصول</option>
-                <option value="price-asc">ارزان‌ترین</option>
-                <option value="price-desc">گران‌ترین</option>
-                <option value="newest">جدیدترین</option>
-              </select>
+              <Select
+                value={sort}
+                onChange={(event) => handleSortChange(event.target.value)}
+                className="w-44"
+                options={[
+                  { value: 'default', label: 'چیدمان فروشگاه' },
+                  { value: 'name', label: 'نام محصول' },
+                  { value: 'price-asc', label: 'ارزان‌ترین' },
+                  { value: 'price-desc', label: 'گران‌ترین' },
+                  { value: 'newest', label: 'جدیدترین' },
+                ]}
+              />
             </label>
           </div>
         </div>
@@ -488,14 +654,14 @@ export function ProductGallery({ product: p }: { product: HavenProduct }) {
         <Image className="gallery-main" src={active} alt={p.name} fill sizes="100%" />
         {images.length > 1 && (
           <>
-            <button type="button" className="gallery-nav prev" aria-label="تصویر قبلی" onClick={() => move(-1)}>
+            <VibeButton variant="ghost" size="icon" className="gallery-nav prev" aria-label="تصویر قبلی" onClick={() => move(-1)}>
               <ChevronRight size={20} />
-            </button>
-            <button type="button" className="gallery-nav next" aria-label="تصویر بعدی" onClick={() => move(1)}>
+            </VibeButton>
+            <VibeButton variant="ghost" size="icon" className="gallery-nav next" aria-label="تصویر بعدی" onClick={() => move(1)}>
               <ChevronLeft size={20} />
-            </button>
+            </VibeButton>
             <span className="gallery-count">
-              {toPersianDigits(index + 1)} / {toPersianDigits(images.length)}
+              {toPersianDigits(index + 1)} از {toPersianDigits(images.length)}
             </span>
           </>
         )}
@@ -504,15 +670,17 @@ export function ProductGallery({ product: p }: { product: HavenProduct }) {
       {images.length > 1 && (
         <div className="gallery-thumbs">
           {images.map((src, imageIndex) => (
-            <button
+            <VibeButton
               key={src}
-              type="button"
+              variant="ghost"
+              size="icon"
+              className="gallery-thumb"
               aria-label={`دیدن عکس ${toPersianDigits(imageIndex + 1)} از ${p.name}`}
               aria-pressed={index === imageIndex}
               onClick={() => setIndex(imageIndex)}
             >
               <Image src={src} alt="" width={72} height={90} />
-            </button>
+            </VibeButton>
           ))}
         </div>
       )}
@@ -530,9 +698,18 @@ export type CartItem = {
   colorHex: string;
   colorName?: string;
   size: string;
+  /** Stock of this variant when it was added, so the cart never asks for more. */
+  stock?: number;
 };
 
 const CART_STORAGE_KEY = 'haven-cart';
+const MAX_LINE_QUANTITY = 100;
+
+/** Most units of a line the cart allows: the variant's stock when known. */
+export function cartLineLimit(stock: number | undefined): number {
+  if (typeof stock !== 'number' || !Number.isFinite(stock)) return MAX_LINE_QUANTITY;
+  return Math.max(1, Math.min(MAX_LINE_QUANTITY, Math.trunc(stock)));
+}
 
 function readCart(): CartItem[] {
   try {
@@ -563,19 +740,30 @@ export function useCart() {
     window.dispatchEvent(new Event('haven-cart'));
   };
   const addItem = (item: CartItem) => {
+    const limit = cartLineLimit(item.stock);
     const next = items.some((x) => x.variantId === item.variantId)
       ? items.map((x) =>
-        x.variantId === item.variantId ? { ...x, quantity: Math.min(100, x.quantity + item.quantity) } : x
+        x.variantId === item.variantId
+          ? {
+            ...x,
+            stock: item.stock ?? x.stock,
+            quantity: Math.min(limit, x.quantity + Math.max(1, item.quantity)),
+          }
+          : x
       )
-      : [...items, item];
+      : [...items, { ...item, quantity: Math.min(limit, Math.max(1, item.quantity)) }];
     persist(next);
     setItems(next);
   };
   const setQuantity = (variantId: string, quantity: number) => {
+    const current = items.find((x) => x.variantId === variantId);
+    const limit = cartLineLimit(current?.stock);
     const next =
       quantity <= 0
         ? items.filter((x) => x.variantId !== variantId)
-        : items.map((x) => (x.variantId === variantId ? { ...x, quantity: Math.min(100, quantity) } : x));
+        : items.map((x) =>
+          x.variantId === variantId ? { ...x, quantity: Math.min(limit, Math.trunc(quantity)) } : x
+        );
     persist(next);
     setItems(next);
   };
@@ -634,8 +822,10 @@ export function AddToCartButton({
       colorHex: variant.colorHex,
       colorName: variant.colorName,
       size: variant.size,
+      stock: variant.stock,
     });
     await new Promise(resolve => setTimeout(resolve, 300));
+    notifyCartAdded(product.name);
     setLoading(false);
   };
 

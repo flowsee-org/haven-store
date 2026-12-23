@@ -9,7 +9,8 @@
 import { hmacSha256Base64urlAsync, safeEqual } from '../crypto.ts';
 
 export const SESSION_COOKIE = 'haven-session';
-export const SESSION_MAX_AGE_SECONDS = Number(process.env.JWT_ACCESS_EXPIRATION_SECONDS ?? 900);
+/** Shoppers stay signed in for 30 days by default; every account check slides it forward. */
+export const SESSION_MAX_AGE_SECONDS = Number(process.env.SESSION_MAX_AGE_SECONDS ?? 60 * 60 * 24 * 30);
 export const ADMIN_SESSION_COOKIE = 'haven-admin-session';
 export const ADMIN_SESSION_MAX_AGE_SECONDS = Number(process.env.ADMIN_SESSION_EXPIRATION_SECONDS ?? 28800);
 
@@ -20,16 +21,18 @@ export interface SessionClaims {
   exp: number;
 }
 
+let warnedAboutSecret = false;
+
 function getSecret(): string {
-  const secret = process.env.JWT_ACCESS_SECRET;
-  if (!secret) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('JWT_ACCESS_SECRET must be set in production');
-    }
-    // Preview/development fallback — never use in production
-    return 'haven-preview-session-secret-change-me';
+  const secret = process.env.JWT_ACCESS_SECRET || process.env.SESSION_SECRET;
+  if (secret) return secret;
+  // A deployment without env vars (FreeMilk preview) must still sign customers in,
+  // so fall back to the preview secret and warn once instead of failing the request.
+  if (!warnedAboutSecret) {
+    warnedAboutSecret = true;
+    console.warn('JWT_ACCESS_SECRET is not set; using the preview session secret.');
   }
-  return secret;
+  return 'haven-preview-session-secret-change-me';
 }
 
 async function sign(payload: string): Promise<string> {

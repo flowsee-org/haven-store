@@ -1,160 +1,206 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, CreditCard, Lock, PackageCheck, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Clock3,
+  CreditCard,
+  MapPin,
+  PackageCheck,
+  ShieldCheck,
+  ShoppingBag,
+  Tag,
+  Trash2,
+} from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useCart } from '@/components/ui/retail-client';
+import { cartLineLimit, useCart } from '@/components/ui/retail-client';
 import { CardPaymentSection } from '@/components/ui/card-payment';
+import { AddressPicker, useSavedAddresses } from '@/components/ui/address-book';
+import { Input } from '@/components/ui/input';
+import { NumberField } from '@/components/ui/number-field';
 import { LoadingButton } from '@/components/ui/loading-button';
-import { FieldError, FormAlert, focusFirstInvalid } from '@/components/ui/form-feedback';
+import { FormAlert } from '@/components/ui/form-feedback';
+import { useAuthModal, useSession } from '@/components/ui/auth-modal';
 import { addLocalOrder, markLocalOrderPaid } from '@/lib/client/orders';
 import { calculateOrderFinancials, formatToman } from '@/lib/iranian/currency';
-import { toAsciiDigits } from '@/lib/iranian/national-code';
-import { isValidIranianMobile } from '@/lib/iranian/phone-number';
-import { orderPayloadSchema } from '@/lib/validation/order';
+import { DELIVERY_TIME_SLOTS, orderPayloadSchema } from '@/lib/validation/order';
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-interface CheckoutDraft {
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  city: string;
-  address: string;
-  postalCode: string;
-}
-
-/**
- * Persian client-side validation for the delivery form. Runs before the shared
- * order schema so every message is Persian and belongs to a visible field.
- */
-function validateCheckout(draft: CheckoutDraft): Record<string, string> {
-  const errors: Record<string, string> = {};
-  const name = draft.customerName.trim();
-  const email = draft.customerEmail.trim();
-  const address = draft.address.trim();
-  const postalCode = toAsciiDigits(draft.postalCode).replace(/\D/g, '');
-
-  if (!name) errors.customerName = 'نام و نام خانوادگی را وارد کن.';
-  else if (name.length < 2) errors.customerName = 'نام باید دست‌کم ۲ حرف باشد.';
-  else if (name.length > 120) errors.customerName = 'نام حداکثر ۱۲۰ کاراکتر است؛ کوتاه‌تر بنویس.';
-
-  if (email && !EMAIL_PATTERN.test(email)) {
-    errors.customerEmail = 'ایمیل را درست وارد کن؛ مثل sara@example.com.';
-  }
-
-  if (!draft.customerPhone.trim()) errors.customerPhone = 'شماره موبایل را وارد کن.';
-  else if (!isValidIranianMobile(draft.customerPhone)) {
-    errors.customerPhone = 'شماره موبایل معتبر نیست؛ مثل 09121234567.';
-  }
-
-  if (draft.city.trim().length < 2) errors.city = 'استان و شهر را وارد کن؛ مثل تهران، تهران.';
-
-  if (!address) errors.address = 'آدرس پستی را وارد کن.';
-  else if (address.length < 5) errors.address = 'آدرس را کامل‌تر بنویس؛ خیابان، کوچه و پلاک.';
-  else if (address.length > 500) errors.address = 'آدرس حداکثر ۵۰۰ کاراکتر است؛ کوتاه‌تر بنویس.';
-
-  if (!postalCode) errors.postalCode = 'کد پستی را وارد کن.';
-  else if (postalCode.length !== 10) errors.postalCode = 'کد پستی باید دقیقاً ۱۰ رقم باشد.';
-
-  return errors;
+interface AppliedCoupon {
+  code: string;
+  percent: number;
+  discountAmount: number;
 }
 
 export default function CartView() {
   const { items, setQuantity, removeItem, clearCart } = useCart();
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [city, setCity] = useState('');
-  const [address, setAddress] = useState('');
-  const [postalCode, setPostalCode] = useState('');
+  const { addresses: savedAddresses } = useSavedAddresses();
+  const { user, loading: sessionLoading } = useSession();
+  const { openAuth } = useAuthModal();
+  const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [deliverySlot, setDeliverySlot] = useState('');
+  const [discountCode, setDiscountCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+  const [couponMessage, setCouponMessage] = useState('');
+  const [couponError, setCouponError] = useState(false);
+  const [couponBusy, setCouponBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [checkoutError, setCheckoutError] = useState('');
   const [placedOrder, setPlacedOrder] = useState<string | null>(null);
   const [placedTotal, setPlacedTotal] = useState(0);
+  const [paidOrder, setPaidOrder] = useState<string | null>(null);
+  const [pendingCheckout, setPendingCheckout] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'PENDING_PAYMENT' | 'PAYMENT_FAILED' | null>(null);
+  const [shippingConfig, setShippingConfig] = useState({ shippingFeeToman: 50000, freeShippingThresholdToman: 0 });
+
+  const selectedAddress = savedAddresses.find((item) => item.id === selectedAddressId) ?? null;
+
+  useEffect(() => {
+    if (savedAddresses.length === 0) {
+      setSelectedAddressId('');
+      return;
+    }
+    if (savedAddresses.some((item) => item.id === selectedAddressId)) return;
+    const preferred = savedAddresses.find((item) => item.isDefault) ?? savedAddresses[0];
+    setSelectedAddressId(preferred.id);
+  }, [savedAddresses, selectedAddressId]);
+
+  // A coupon is tied to the exact cart contents; require re-applying after edits.
+  useEffect(() => {
+    setAppliedCoupon(null);
+    setCouponMessage('');
+  }, [items]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/storefront/config', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (cancelled || !body) return;
+        setShippingConfig({
+          shippingFeeToman: Number(body.shippingFeeToman) || 0,
+          freeShippingThresholdToman: Number(body.freeShippingThresholdToman) || 0,
+        });
+      })
+      .catch(() => {
+        /* keep the defaults; the order endpoint charges the real fee */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const itemsSubtotalToman = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const shippingFeeToman =
+    shippingConfig.freeShippingThresholdToman > 0 && itemsSubtotalToman >= shippingConfig.freeShippingThresholdToman
+      ? 0
+      : shippingConfig.shippingFeeToman;
+  const freeShippingRemainingToman =
+    shippingConfig.freeShippingThresholdToman > 0
+      ? Math.max(0, shippingConfig.freeShippingThresholdToman - itemsSubtotalToman)
+      : 0;
 
   const financials = calculateOrderFinancials(
     items.map((item) => ({ unitPriceToman: item.unitPrice, quantity: item.quantity })),
-    BigInt(0),
-    BigInt(50000)
+    BigInt(appliedCoupon?.discountAmount ?? 0),
+    BigInt(shippingFeeToman)
   );
-
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  const clearFieldError = (field: string) => {
-    setSubmitError('');
-    setFieldErrors((current) => {
-      if (!current[field]) return current;
-      const next = { ...current };
-      delete next[field];
-      return next;
-    });
+  const applyCoupon = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCouponMessage('');
+    setCouponError(false);
+    const code = discountCode.trim().toUpperCase();
+    if (!code) {
+      setCouponError(true);
+      setCouponMessage('کد تخفیف را وارد کن.');
+      return;
+    }
+
+    setCouponBusy(true);
+    try {
+      const response = await fetch('/api/discounts/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setAppliedCoupon(null);
+        setCouponError(true);
+        setCouponMessage(body.error ?? 'این کد تخفیف قابل استفاده نیست.');
+        return;
+      }
+
+      setAppliedCoupon({
+        code: body.code,
+        percent: body.percent,
+        discountAmount: body.discountAmount,
+      });
+      setDiscountCode(body.code);
+      setCouponMessage(`کد ${body.code} با ${Number(body.percent).toLocaleString('fa-IR')}٪ تخفیف اعمال شد.`);
+    } catch {
+      setCouponError(true);
+      setCouponMessage('بررسی کد تخفیف انجام نشد. دوباره تلاش کن.');
+    } finally {
+      setCouponBusy(false);
+    }
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    setSubmitError('');
-    setFieldErrors({});
-
-    const draft = { customerName, customerEmail, customerPhone, city, address, postalCode };
-    const clientErrors = validateCheckout(draft);
-    if (Object.keys(clientErrors).length > 0) {
-      setFieldErrors(clientErrors);
-      setSubmitError('برای ثبت سفارش، موارد مشخص‌شده را اصلاح کن.');
-      focusFirstInvalid(form);
+  const placeOrder = useCallback(async () => {
+    setCheckoutError('');
+    if (!selectedAddress) {
+      setCheckoutError('یک نشانی تحویل انتخاب یا اضافه کن.');
+      return;
+    }
+    if (!deliverySlot) {
+      setCheckoutError('زمان پیشنهادی تحویل را انتخاب کن.');
+      document.getElementById('delivery-time-options')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
     const payload = {
-      customerName,
-      customerEmail,
-      customerPhone,
-      address: city.trim() ? `${city.trim()}، ${address.trim()}` : address,
-      postalCode,
+      customerName: selectedAddress.recipientName,
+      customerEmail: '',
+      customerPhone: selectedAddress.recipientPhone,
+      address: `${selectedAddress.city}، ${selectedAddress.addressLine}`,
+      postalCode: selectedAddress.postalCode,
+      deliverySlot,
+      discountCode: appliedCoupon?.code ?? '',
       items: items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
     };
-
     const validation = orderPayloadSchema.safeParse(payload);
     if (!validation.success) {
-      const errors: Record<string, string> = {};
-      let formError = '';
-      for (const issue of validation.error.issues) {
-        const field = String(issue.path[0] ?? 'form');
-        if (field === 'items') {
-          if (!formError) formError = issue.message;
-          continue;
-        }
-        if (!errors[field]) errors[field] = issue.message;
-      }
-      setFieldErrors(errors);
-      setSubmitError(formError || 'چند مورد را درست وارد نکردی؛ فیلدهای مشخص‌شده را ببین.');
-      focusFirstInvalid(form);
+      setCheckoutError(validation.error.issues[0]?.message ?? 'اطلاعات سفارش را بررسی کن.');
       return;
     }
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/orders', {
+      const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(validation.data),
       });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const message = body.error || 'نتوانستیم سفارشت را ثبت کنیم. دوباره تلاش کن؛ اگر ادامه پیدا کرد با ما تماس بگیر.';
-        if (body.field && body.field !== 'items') {
-          setFieldErrors({ [body.field]: message });
-          focusFirstInvalid(form);
-        } else {
-          setSubmitError(message);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 401) {
+          setPendingCheckout(true);
+          setCheckoutError('برای نهایـی‌کردن سفارش، وارد حساب شو یا ثبت‌نام کن.');
+          openAuth('login');
+          return;
         }
+        setCheckoutError(body.error ?? 'نتوانستیم سفارشت را ثبت کنیم. دوباره تلاش کن.');
         return;
       }
+
       const order = body.order;
+      setPaidOrder(null);
       setPlacedOrder(order?.orderNumber ?? null);
       setPlacedTotal(Number(order?.totalAmount ?? financials.finalPayableToman));
       setPaymentStatus(null);
@@ -173,41 +219,77 @@ export default function CartView() {
       }
       clearCart();
     } catch {
-      setSubmitError('نتوانستیم به سرور وصل شویم. اتصالت را بررسی کن و دوباره تلاش کن.');
+      setCheckoutError('نتوانستیم به سرور وصل شویم. اتصالت را بررسی کن و دوباره تلاش کن.');
     } finally {
       setSubmitting(false);
     }
+  }, [selectedAddress, deliverySlot, appliedCoupon, items, financials.finalPayableToman, openAuth, clearCart]);
+
+  const handleSubmit = () => {
+    setCheckoutError('');
+    if (sessionLoading) return;
+    if (!user) {
+      setPendingCheckout(true);
+      setCheckoutError('برای نهایـی‌کردن سفارش، وارد حساب شو یا ثبت‌نام کن.');
+      openAuth('login');
+      return;
+    }
+    void placeOrder();
   };
+
+  // After the shopper signs in from checkout, finish the order they were placing.
+  useEffect(() => {
+    if (!user || !pendingCheckout) return;
+    setPendingCheckout(false);
+    void placeOrder();
+  }, [user, pendingCheckout, placeOrder]);
 
   const handlePaymentStatusChange = (status: 'PAID' | 'PENDING_PAYMENT' | 'PAYMENT_FAILED') => {
     setPaymentStatus(status);
     if (status === 'PAID') {
       markLocalOrderPaid(placedOrder!);
+      setPaidOrder(placedOrder);
       clearCart();
       setPlacedOrder(null);
     }
   };
 
+  if (paidOrder) {
+    return (
+      <main id="main" className="section-shell page-shell cart-page">
+        <div className="order-success order-success--paid">
+          <span className="success-icon"><CheckCircle2 size={34} /></span>
+          <span className="eyebrow">پرداخت تأیید شد</span>
+          <h1>خریدت کامل شد</h1>
+          <p>
+            سفارش شماره <strong dir="ltr">{paidOrder}</strong> پرداخت شد و برای آماده‌سازی به تیم هاون رسید.
+          </p>
+          <div className="order-success-actions">
+            <Link className="primary-button" href={`/payment/${encodeURIComponent(paidOrder)}`}>پیگیری سفارش <ArrowLeft size={16} /></Link>
+            <Link className="ghost-button" href="/account">حساب من</Link>
+            <Link className="ghost-button" href="/products">ادامه خرید</Link>
+          </div>
+          <ul className="order-success-steps">
+            <li><CheckCircle2 size={16} /> پرداخت کارت‌به‌کارت ثبت شد</li>
+            <li><PackageCheck size={16} /> بسته‌بندی و ارسال در ۲۴ ساعت کاری</li>
+            <li><ShieldCheck size={16} /> تعویض تا ۷ روز بعد از تحویل</li>
+          </ul>
+        </div>
+      </main>
+    );
+  }
+
   if (placedOrder) {
     return (
-      <main id="main" className="section-shell page-shell">
+      <main id="main" className="section-shell page-shell cart-page">
         <div className="order-success">
           <span className="success-icon"><CheckCircle2 size={34} /></span>
           <span className="eyebrow">سفارش ثبت شد</span>
           <h1>ممنون از خریدت!</h1>
-          <p>
-            سفارش شماره <strong dir="ltr">{placedOrder}</strong> ثبت شد. برای تکمیل خرید، پرداختش کن.
-          </p>
-          <CardPaymentSection
-            orderNumber={placedOrder}
-            amountToman={placedTotal}
-            onStatusChange={handlePaymentStatusChange}
-          />
+          <p>سفارش شماره <strong dir="ltr">{placedOrder}</strong> ثبت شد. برای تکمیل خرید، پرداختش کن.</p>
+          <CardPaymentSection orderNumber={placedOrder} amountToman={placedTotal} onStatusChange={handlePaymentStatusChange} />
           {paymentStatus === null && (
-            <Link className="ghost-button" href="/products">
-              ادامه خرید
-              <ArrowLeft size={16} />
-            </Link>
+            <Link className="ghost-button" href="/products">ادامه خرید <ArrowLeft size={16} /></Link>
           )}
         </div>
       </main>
@@ -218,18 +300,13 @@ export default function CartView() {
     return (
       <main id="main" className="section-shell page-shell">
         <nav className="breadcrumb" aria-label="مسیر صفحه">
-          <Link href="/">هاون</Link>
-          <span>/</span>
-          <span>سبد خرید</span>
+          <Link href="/">هاون</Link><span>/</span><span>سبد خرید</span>
         </nav>
         <div className="empty-state cart-empty">
           <div className="empty-icon"><ShoppingBag size={28} /></div>
           <h1>سبد خریدت خالی است</h1>
-          <p>یک قدم تا پیدا کردن لباس دلخواهت فاصله داری. مجموعه هاون را ببین و انتخاب‌هایت را اضافه کن.</p>
-          <Link className="primary-button" href="/products">
-            دیدن محصولات
-            <ArrowLeft size={16} />
-          </Link>
+          <p>مدل دلخواهت را از فروشگاه انتخاب کن و به سبد خرید اضافه کن.</p>
+          <Link className="primary-button" href="/products">دیدن محصولات <ArrowLeft size={16} /></Link>
           <Link className="text-link" href="/products?saved=1">دیدن علاقه‌مندی‌ها</Link>
         </div>
       </main>
@@ -239,21 +316,16 @@ export default function CartView() {
   return (
     <main id="main" className="section-shell page-shell cart-page">
       <nav className="breadcrumb" aria-label="مسیر صفحه">
-        <Link href="/">هاون</Link>
-        <span>/</span>
-        <span>سبد خرید</span>
+        <Link href="/">هاون</Link><span>/</span><span>سبد خرید</span>
       </nav>
 
       <header className="cart-header">
         <div>
-          <span className="eyebrow">سبد خرید تو</span>
+          <span className="eyebrow">سبد خرید</span>
           <h1>سبد خرید</h1>
-          <p>{totalItems.toLocaleString('fa-IR')} قلم کالا در سبد تو</p>
+          <p>{totalItems.toLocaleString('fa-IR')} قلم کالا در سبد خرید</p>
         </div>
-        <Link href="/products" className="text-link">
-          ادامه خرید
-          <ArrowLeft size={15} />
-        </Link>
+        <Link href="/products" className="text-link">ادامه خرید <ArrowLeft size={15} /></Link>
       </header>
 
       <div className="cart-layout">
@@ -264,200 +336,167 @@ export default function CartView() {
                 <Link href={`/products/${item.slug}`} className="cart-item-image">
                   <Image src={item.image} alt={item.name} width={100} height={100} />
                 </Link>
-
                 <div className="cart-item-info">
                   <Link href={`/products/${item.slug}`} className="cart-item-name">{item.name}</Link>
                   <div className="cart-item-meta">
-                    <span><i className="cart-color" style={{ background: item.colorHex }} /> {item.colorName ? `رنگ: ${item.colorName}` : 'رنگ'}</span>
+                    <span><i className="cart-color" style={{ background: item.colorHex }} />{item.colorName ? `رنگ: ${item.colorName}` : 'رنگ'}</span>
                     <span>سایز {item.size}</span>
                   </div>
                   <button type="button" className="cart-remove" aria-label={`حذف ${item.name} از سبد خرید`} onClick={() => removeItem(item.variantId)}>
-                    <Trash2 size={14} />
-                    حذف
+                    <Trash2 size={14} />حذف
                   </button>
                 </div>
-
                 <div className="cart-item-side">
-                  <div className="qty-stepper">
-                    <button
-                      type="button"
-                      aria-label={`کم کردن تعداد ${item.name}`}
-                      onClick={() => setQuantity(item.variantId, item.quantity - 1)}
-                    >
-                      −
-                    </button>
-                    <span aria-live="polite">{item.quantity.toLocaleString('fa-IR')}</span>
-                    <button
-                      type="button"
-                      aria-label={`افزایش تعداد ${item.name}`}
-                      onClick={() => setQuantity(item.variantId, item.quantity + 1)}
-                    >
-                      +
-                    </button>
-                  </div>
+                  <NumberField
+                    value={item.quantity}
+                    onChange={(next) => setQuantity(item.variantId, next)}
+                    min={1}
+                    max={cartLineLimit(item.stock)}
+                    aria-label={`تعداد ${item.name}`}
+                    className="[&_button]:w-8 [&_input]:w-10"
+                  />
                   <strong className="cart-line-price">{formatToman(item.unitPrice * item.quantity)}</strong>
                 </div>
               </article>
             ))}
           </section>
 
-          <form id="checkout-form" className="checkout-card" onSubmit={handleSubmit} noValidate>
-            <div className="checkout-head">
-              <h2>اطلاعات تحویل</h2>
-              <span><Lock size={14} /> اطلاعات تو محفوظ می‌ماند</span>
+          <section className="checkout-card checkout-step-card" aria-labelledby="checkout-address-title">
+            <div className="checkout-section-head">
+              <span className="checkout-step-number">۱</span>
+              <div>
+                <h2 id="checkout-address-title">نشانی تحویل</h2>
+                <p>یکی از نشانی‌های ذخیره‌شده را برای این سفارش انتخاب کن.</p>
+              </div>
             </div>
+            <AddressPicker selectedId={selectedAddressId} onSelect={setSelectedAddressId} />
+          </section>
 
-            <FormAlert>{submitError}</FormAlert>
-
-            <div className="form-grid">
-              <label>
-                <span>نام و نام خانوادگی</span>
-                <input
-                  id="checkout-name"
-                  value={customerName}
-                  onChange={(event) => {
-                    setCustomerName(event.target.value);
-                    clearFieldError('customerName');
-                  }}
-                  placeholder="مثل: سارا محمدی"
-                  autoComplete="name"
-                  aria-invalid={Boolean(fieldErrors.customerName) || undefined}
-                  aria-describedby={fieldErrors.customerName ? 'checkout-name-error' : undefined}
-                />
-                <FieldError id="checkout-name-error">{fieldErrors.customerName}</FieldError>
-              </label>
-              <label>
-                <span>ایمیل (اختیاری، برای دریافت رسید خرید)</span>
-                <input
-                  id="checkout-email"
-                  dir="ltr"
-                  value={customerEmail}
-                  onChange={(event) => {
-                    setCustomerEmail(event.target.value);
-                    clearFieldError('customerEmail');
-                  }}
-                  placeholder="sara@example.com"
-                  autoComplete="email"
-                  aria-invalid={Boolean(fieldErrors.customerEmail) || undefined}
-                  aria-describedby={fieldErrors.customerEmail ? 'checkout-email-error' : undefined}
-                />
-                <FieldError id="checkout-email-error">{fieldErrors.customerEmail}</FieldError>
-              </label>
-              <label>
-                <span>شماره موبایل</span>
-                <input
-                  id="checkout-phone"
-                  dir="ltr"
-                  inputMode="tel"
-                  value={customerPhone}
-                  onChange={(event) => {
-                    setCustomerPhone(event.target.value);
-                    clearFieldError('customerPhone');
-                  }}
-                  placeholder="09121234567"
-                  autoComplete="tel"
-                  aria-invalid={Boolean(fieldErrors.customerPhone) || undefined}
-                  aria-describedby={fieldErrors.customerPhone ? 'checkout-phone-error' : undefined}
-                />
-                <FieldError id="checkout-phone-error">{fieldErrors.customerPhone}</FieldError>
-              </label>
-              <label>
-                <span>کد پستی</span>
-                <input
-                  id="checkout-postal"
-                  dir="ltr"
-                  inputMode="numeric"
-                  value={postalCode}
-                  onChange={(event) => {
-                    setPostalCode(toAsciiDigits(event.target.value).replace(/\D/g, '').slice(0, 10));
-                    clearFieldError('postalCode');
-                  }}
-                  placeholder="1234567890"
-                  autoComplete="postal-code"
-                  aria-invalid={Boolean(fieldErrors.postalCode) || undefined}
-                  aria-describedby={fieldErrors.postalCode ? 'checkout-postal-error' : undefined}
-                />
-                <FieldError id="checkout-postal-error">{fieldErrors.postalCode}</FieldError>
-              </label>
-              <label className="full">
-                <span>استان و شهر</span>
-                <input
-                  id="checkout-city"
-                  value={city}
-                  onChange={(event) => {
-                    setCity(event.target.value);
-                    clearFieldError('city');
-                  }}
-                  placeholder="مثل: تهران، تهران"
-                  autoComplete="address-level2"
-                  aria-invalid={Boolean(fieldErrors.city) || undefined}
-                  aria-describedby={fieldErrors.city ? 'checkout-city-error' : undefined}
-                />
-                <FieldError id="checkout-city-error">{fieldErrors.city}</FieldError>
-              </label>
-              <label className="full">
-                <span>آدرس کامل پستی</span>
-                <textarea
-                  id="checkout-address"
-                  value={address}
-                  onChange={(event) => {
-                    setAddress(event.target.value);
-                    clearFieldError('address');
-                  }}
-                  placeholder="خیابان، کوچه، پلاک و واحد"
-                  autoComplete="street-address"
-                  rows={3}
-                  aria-invalid={Boolean(fieldErrors.address) || undefined}
-                  aria-describedby={fieldErrors.address ? 'checkout-address-error' : undefined}
-                />
-                <FieldError id="checkout-address-error">{fieldErrors.address}</FieldError>
-              </label>
+          <section className="checkout-card checkout-step-card" aria-labelledby="delivery-time-title">
+            <div className="checkout-section-head">
+              <span className="checkout-step-number">۲</span>
+              <div>
+                <h2 id="delivery-time-title">زمان پیشنهادی تحویل</h2>
+                <p>بازه‌ای را که برای دریافت سفارش مناسب‌تر است انتخاب کن.</p>
+              </div>
             </div>
-          </form>
+            <fieldset id="delivery-time-options" className="delivery-slot-group" aria-label="بازه زمانی تحویل">
+              {DELIVERY_TIME_SLOTS.map((slot) => (
+                <label key={slot.value} className={`delivery-slot-option${deliverySlot === slot.value ? ' is-selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="delivery-slot"
+                    value={slot.value}
+                    checked={deliverySlot === slot.value}
+                    onChange={() => {
+                      setDeliverySlot(slot.value);
+                      setCheckoutError('');
+                    }}
+                  />
+                  <Clock3 size={16} aria-hidden="true" />
+                  <span><strong>{slot.label}</strong><small>{slot.window}</small></span>
+                </label>
+              ))}
+            </fieldset>
+            <p className="delivery-slot-note">این بازه به‌عنوان زمان درخواستی در سفارش ثبت می‌شود.</p>
+          </section>
+
+          <section className="checkout-card checkout-step-card" aria-labelledby="coupon-title">
+            <div className="checkout-section-head">
+              <span className="checkout-step-number">۳</span>
+              <div>
+                <h2 id="coupon-title">کد تخفیف</h2>
+                <p>اگر کد تخفیف داری، اینجا واردش کن.</p>
+              </div>
+            </div>
+            <form className="coupon-form" onSubmit={applyCoupon}>
+              <label className="sr-only" htmlFor="checkout-coupon">کد تخفیف</label>
+              <Input
+                id="checkout-coupon"
+                value={discountCode}
+                onChange={(event) => {
+                  setDiscountCode(event.target.value.toUpperCase());
+                  setAppliedCoupon(null);
+                  setCouponMessage('');
+                }}
+                autoComplete="off"
+                placeholder="کد تخفیف را وارد کن"
+                dir="ltr"
+              />
+              <LoadingButton type="submit" loading={couponBusy} loadingText="در حال بررسی..." className="coupon-apply">
+                اعمال کد
+              </LoadingButton>
+            </form>
+            {couponMessage && (
+              <p className={`coupon-feedback${couponError ? ' is-error' : ' is-success'}`} role="status">
+                {couponMessage}
+              </p>
+            )}
+          </section>
+
+          {checkoutError && <FormAlert>{checkoutError}</FormAlert>}
         </div>
 
         <aside className="order-summary" aria-label="خلاصه سفارش">
           <h2>خلاصه سفارش</h2>
+          <div className="summary-row"><span>تعداد اقلام</span><span>{totalItems.toLocaleString('fa-IR')} عدد</span></div>
+          <div className="summary-row"><span>جمع کالاها</span><span>{formatToman(financials.subtotalToman)}</span></div>
+          <div className="summary-row muted"><span>مالیات بر ارزش افزوده (۱۰٪)</span><span>{formatToman(financials.vatAmountToman)}</span></div>
+          <div className="summary-row muted"><span>هزینه ارسال</span><span>{shippingFeeToman === 0 ? 'رایگان' : formatToman(financials.shippingFeeToman)}</span></div>
+          {freeShippingRemainingToman > 0 && (
+            <p className="summary-ship-note">
+              با {formatToman(freeShippingRemainingToman)} خرید بیشتر، ارسال رایگان می‌شود.
+            </p>
+          )}
+          {appliedCoupon && (
+            <div className="summary-row summary-discount">
+              <span><Tag size={14} /> تخفیف {appliedCoupon.code}</span>
+              <strong>− {formatToman(financials.couponDiscountToman)}</strong>
+            </div>
+          )}
+          <div className="summary-total"><span>مبلغ قابل پرداخت</span><strong>{formatToman(financials.finalPayableToman)}</strong></div>
 
-          <div className="summary-row">
-            <span>تعداد اقلام</span>
-            <span>{totalItems.toLocaleString('fa-IR')} عدد</span>
-          </div>
-          <div className="summary-row">
-            <span>جمع کالاها</span>
-            <span>{formatToman(financials.subtotalToman)}</span>
-          </div>
-          <div className="summary-row muted">
-            <span>مالیات بر ارزش افزوده (۱۰٪)</span>
-            <span>{formatToman(financials.vatAmountToman)}</span>
-          </div>
-          <div className="summary-row muted">
-            <span>هزینه ارسال</span>
-            <span>{formatToman(financials.shippingFeeToman)}</span>
-          </div>
-
-          <div className="summary-total">
-            <span>جمع کل قابل پرداخت</span>
-            <strong>{formatToman(financials.finalPayableToman)}</strong>
-          </div>
+          {!user && !sessionLoading && (
+            <div className="checkout-login-note">
+              <strong>برای ثبت سفارش وارد حساب شو</strong>
+              <span>ورود یا ثبت‌نام چند لحظه بیشتر طول نمی‌کشد.</span>
+            </div>
+          )}
 
           <LoadingButton
-            type="submit"
-            form="checkout-form"
-            className="checkout-submit"
+            type="button"
+            className="checkout-submit checkout-submit--desktop"
             loading={submitting}
+            disabled={sessionLoading}
             loadingText="در حال ثبت سفارش..."
             rightIcon={<ArrowLeft size={16} />}
+            onClick={() => void handleSubmit()}
           >
-            ثبت سفارش و پرداخت با کارت به کارت
+            {user ? 'ثبت سفارش با کارت‌به‌کارت' : 'ورود یا ثبت‌نام و ادامه'}
           </LoadingButton>
 
           <ul className="summary-notes">
-            <li><CreditCard size={15} /> پرداخت فقط با کارت به کارت انجام می‌شود</li>
-            <li><PackageCheck size={15} /> ارسال در ۲۴ ساعت کاری</li>
-            <li><ShieldCheck size={15} /> پرداخت امن و ضمانت اصالت</li>
+            <li><CreditCard size={15} /> پرداخت فقط با کارت‌به‌کارت انجام می‌شود</li>
+            <li><MapPin size={15} /> {selectedAddress ? `تحویل به ${selectedAddress.title}` : 'نشانی تحویل را انتخاب کن'}</li>
+            <li><PackageCheck size={15} /> زمان درخواستی تحویل در سفارش ثبت می‌شود</li>
+            <li><ShieldCheck size={15} /> پرداخت پس از ثبت سفارش انجام می‌شود</li>
           </ul>
         </aside>
+      </div>
+
+      <div className="cart-sticky-checkout" aria-label="ادامه ثبت سفارش">
+        <div><span>مبلغ قابل پرداخت</span><strong>{formatToman(financials.finalPayableToman)}</strong></div>
+        <LoadingButton
+          type="button"
+          className="checkout-submit"
+          loading={submitting}
+          disabled={sessionLoading}
+          loadingText="در حال ثبت..."
+          onClick={() => void handleSubmit()}
+        >
+          {user ? 'ثبت سفارش' : 'ورود یا ثبت‌نام'}
+          <ArrowLeft size={16} />
+        </LoadingButton>
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminAuth } from '@/lib/auth/require-admin';
 import { prisma } from '@/lib/prisma';
@@ -10,6 +11,8 @@ import {
   orderStatusLabel,
   paymentMethodLabel,
 } from '@/lib/admin/order-status';
+import { restoreOrderStock } from '@/lib/orders/restock';
+import { releaseDiscountUse } from '@/lib/orders/discount-use';
 
 export const dynamic = 'force-dynamic';
 
@@ -131,24 +134,8 @@ export async function PUT(
     const updated = await prisma.$transaction(async (tx) => {
       if (shouldRestock) {
         // Return reserved inventory when an order is cancelled or refunded.
-        // Order items store the human-readable colour name, so match the most
-        // specific variant available for that product/size/colour.
-        for (const item of existing.items) {
-          const variant = await tx.productVariant.findFirst({
-            where: {
-              productId: item.productId,
-              size: item.size,
-              colorName: item.colorName,
-            },
-            select: { id: true },
-          });
-          if (variant) {
-            await tx.productVariant.update({
-              where: { id: variant.id },
-              data: { stock: { increment: item.quantity } },
-            });
-          }
-        }
+        await restoreOrderStock(tx, existing.items);
+        if (shouldRestock) await releaseDiscountUse(tx, existing.discountCode);
       }
 
       return tx.order.update({
@@ -162,6 +149,17 @@ export async function PUT(
         include: { items: true },
       });
     });
+
+    if (shouldRestock) {
+      // Stock came back: cached product pages must show it as available again.
+      try {
+        revalidatePath('/');
+        revalidatePath('/products');
+        revalidatePath('/products/[slug]', 'page');
+      } catch (revalidateError) {
+        console.error('Storefront revalidation failed:', revalidateError);
+      }
+    }
 
     return NextResponse.json(
       {

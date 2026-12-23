@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Send, ThumbsUp } from 'lucide-react';
 import { StarRating } from '@/components/ui/star-rating';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Rating } from '@/components/ui/rating';
+import { Button as VibeButton } from '@/components/ui/button';
 import { FieldError, FormAlert, focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
 import { toPersianDigits } from '@/lib/iranian/currency';
 import {
@@ -34,6 +40,10 @@ export function AverageRatingBadge({ productSlug }: { productSlug: string }) {
       window.removeEventListener('storage', read);
     };
   }, [productSlug]);
+  if (stats.count === 0) {
+    return <span className="rating-empty">هنوز نظری ثبت نشده</span>;
+  }
+
   return (
     <div className="flex items-center gap-7" style={{ fontSize: '12.5px' }}>
       <StarRating rating={stats.average} size={15} className="flex-shrink-0" />
@@ -134,23 +144,24 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
       <div className="reviews-header">
         <h2 id="reviews-heading">نظر مشتریان</h2>
         <AverageRatingBadge productSlug={productSlug} />
-        <button
-          type="button"
+        <VibeButton
+          variant="ghost"
+          size="sm"
           className="write-review"
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
         >
           {open ? 'بستن فرم نظر' : 'نوشتن نظر'}
-        </button>
+        </VibeButton>
       </div>
 
       {open && (
-        <div className="review-form" style={{ marginTop: '16px', border: '1px solid var(--line, #e5e7eb)', borderRadius: '10px', padding: '18px', background: 'var(--surface, #fff)' }}>
+        <Card className="review-form" style={{ marginTop: '16px' }}>
           <h3 style={{ margin: '0 0 14px', fontSize: '15px', color: 'var(--ink, #1f2430)' }}>نظر جدیدت</h3>
           <form ref={formRef} onSubmit={handleAddReview} style={{ display: 'grid', gap: '12px' }} noValidate>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label htmlFor="review-author" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>نام نمایشی</label>
-              <input
+              <label htmlFor="review-author" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>نام نمایشی</label>
+              <Input
                 id="review-author"
                 autoFocus
                 value={author}
@@ -161,13 +172,12 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
                 placeholder="مثلاً: سارا محمدی"
                 aria-invalid={Boolean(errors.author) || undefined}
                 aria-describedby={errors.author ? 'review-author-error' : undefined}
-                style={{ padding: '9px 11px', borderRadius: '6px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)' }}
               />
               <FieldError id="review-author-error">{errors.author}</FieldError>
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label htmlFor="review-title" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>عنوان نظر</label>
-              <input
+              <label htmlFor="review-title" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>عنوان نظر</label>
+              <Input
                 id="review-title"
                 value={title}
                 onChange={(e) => {
@@ -177,55 +187,22 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
                 placeholder="مثلاً: پارچه خیلی نرم بود"
                 aria-invalid={Boolean(errors.title) || undefined}
                 aria-describedby={errors.title ? 'review-title-error' : undefined}
-                style={{ padding: '9px 11px', borderRadius: '6px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)' }}
               />
               <FieldError id="review-title-error">{errors.title}</FieldError>
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>امتیازت (۱ تا ۵)</label>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                {[5, 4, 3, 2, 1].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    aria-label={`امتیاز ${toPersianDigits(star)}`}
-                    aria-pressed={rating === star}
-                    onClick={() => setRating(star)}
-                    style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: '8px',
-                      border: `1px solid ${rating === star ? 'var(--accent, #bc264b)' : 'var(--line, #e5e7eb)'}`,
-                      background: rating === star ? 'var(--accent-soft, #fcf0f3)' : 'transparent',
-                      color: rating === star ? 'var(--accent, #bc264b)' : 'var(--text, #4b5160)',
-                      fontSize: 18,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {toPersianDigits(star)}
-                  </button>
-                ))}
-              </div>
+              <label style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>امتیازت (۱ تا ۵)</label>
+              <Rating value={rating} onChange={setRating} size="md" />
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text, #4b5160)', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={verified}
-                  onChange={(e) => setVerified(e.target.checked)}
-                  style={{ accentColor: 'var(--accent, #bc264b)' }}
-                />
-                من این محصول را خریداری کرده‌ام
-              </label>
+              <Checkbox checked={verified} onCheckedChange={setVerified} label="من این محصول را خریداری کرده‌ام" />
             </div>
             <div style={{ display: 'grid', gap: '8px' }}>
-              <label htmlFor="review-comment" style={{ fontSize: '12px', color: 'var(--muted, #777b85)', fontWeight: 500 }}>متن نظر</label>
-              <textarea
+              <label htmlFor="review-comment" style={{ fontSize: '12px', color: 'var(--muted)', fontWeight: 500 }}>متن نظر</label>
+              <Textarea
                 id="review-comment"
                 rows={5}
+                autoResize
                 value={comment}
                 onChange={(e) => {
                   setComment(e.target.value);
@@ -234,7 +211,6 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
                 placeholder="درباره کیفیت، تن‌خور و رنگش بنویس…"
                 aria-invalid={Boolean(errors.comment) || undefined}
                 aria-describedby={errors.comment ? 'review-comment-error' : undefined}
-                style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid var(--line, #e5e7eb)', fontSize: '13px', background: 'var(--canvas, #fff)', color: 'var(--text, #4b5160)', resize: 'vertical', minHeight: 110 }}
               />
               <FieldError id="review-comment-error">{errors.comment}</FieldError>
               <span style={{ fontSize: '11px', color: 'var(--muted, #777b85)' }}>
@@ -242,16 +218,15 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
               </span>
             </div>
             <FormAlert>{submitError}</FormAlert>
-            <button
+            <VibeButton
               type="submit"
-              className="primary-button"
+              className="primary-button w-fit"
               disabled={submitting}
-              style={{ width: 'fit-content', padding: '10px 20px', fontSize: '13px' }}
             >
               {submitting ? 'در حال ثبت…' : <><Send size={14} /> ثبت نظر</>}
-            </button>
+            </VibeButton>
           </form>
-        </div>
+        </Card>
       )}
 
       <div className="reviews-list" style={{ marginTop: '22px' }}>

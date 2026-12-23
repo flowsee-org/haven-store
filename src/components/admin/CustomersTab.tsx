@@ -21,6 +21,8 @@ import {
   TableSkeleton,
 } from '@/components/admin/admin-primitives';
 import { formatNumber, formatToman } from '@/lib/admin/format';
+import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
 
 export function CustomersTab({
   query,
@@ -95,10 +97,10 @@ export function CustomersTab({
           <h1>مشتریان</h1>
           <p>مشتریان فروشگاه، تعداد سفارش و مجموع خریدشان را ببین.</p>
         </div>
-        <button type="button" className="admin-button admin-button-ghost" onClick={() => void loadCustomers()} disabled={loading}>
+        <VibeButton variant="ghost" className="admin-button admin-button-ghost" onClick={() => void loadCustomers()} disabled={loading}>
           {loading ? <Spinner size={15} /> : <RefreshCw size={15} />}
           به‌روزرسانی
-        </button>
+        </VibeButton>
       </div>
 
       {data && (
@@ -131,7 +133,7 @@ export function CustomersTab({
           <div className="admin-toolbar">
             <label className="admin-search-field">
               <Search size={15} aria-hidden="true" />
-              <input
+              <Input
                 type="search"
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}

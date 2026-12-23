@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { Spinner } from '@/components/admin/admin-primitives';
+import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
 
 export function AdminLogin({
   onSubmit,
@@ -35,7 +37,7 @@ export function AdminLogin({
         <p>برای مدیریت سفارش‌ها، محصولات و مشتریان وارد حساب مدیر شوید.</p>
 
         <label htmlFor="admin-username">نام کاربری</label>
-        <input
+        <Input
           id="admin-username"
           dir="ltr"
           type="text"
@@ -50,7 +52,7 @@ export function AdminLogin({
 
         <label htmlFor="admin-password">رمز عبور</label>
         <div className="admin-password-field">
-          <input
+          <Input
             id="admin-password"
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
@@ -60,22 +62,23 @@ export function AdminLogin({
             placeholder="رمز عبور"
             disabled={loading}
           />
-          <button
-            type="button"
+          <VibeButton
+            variant="ghost"
+            size="icon"
             className="admin-password-toggle"
             onClick={() => setShowPassword((value) => !value)}
             aria-label={showPassword ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور'}
             tabIndex={-1}
           >
             {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-          </button>
+          </VibeButton>
         </div>
 
-        <button className="primary-button admin-login-button" type="submit" disabled={loading} aria-busy={loading}>
+        <VibeButton className="primary-button admin-login-button" type="submit" disabled={loading} aria-busy={loading}>
           {loading ? <Spinner size={17} /> : null}
           {loading ? 'در حال ورود…' : 'ورود به پنل مدیریت'}
           {!loading && <ArrowLeft size={16} aria-hidden="true" />}
-        </button>
+        </VibeButton>
 
         <div className="admin-gate-error" role="alert" aria-live="polite" hidden={!error}>
           {error || ' '}

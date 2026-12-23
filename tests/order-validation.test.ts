@@ -12,6 +12,7 @@ test('orderPayloadSchema: normalizes Persian/E.164 mobile phone and accepts vali
     customerPhone: '+98۹۱۲۱۲۳۴۵۶۷',
     address: 'تهران، خیابان ولیعصر، پلاک ۱۰',
     postalCode: '1234567890',
+    deliverySlot: 'morning',
     items: [{ variantId: 'var_1', quantity: 2 }],
   });
 
@@ -22,6 +23,20 @@ test('orderPayloadSchema: normalizes Persian/E.164 mobile phone and accepts vali
   }
 });
 
+test('orderPayloadSchema: accepts an empty optional email for saved-address checkout', () => {
+  const res = orderPayloadSchema.safeParse({
+    customerName: 'سارا محمدی',
+    customerEmail: '',
+    customerPhone: '09121234567',
+    address: 'تهران، خیابان ولیعصر، پلاک ۱۰',
+    deliverySlot: 'evening',
+    items: [{ variantId: 'var_1', quantity: 1 }],
+  });
+
+  assert.equal(res.success, true);
+  if (res.success) assert.equal(res.data.customerEmail, '');
+});
+
 test('orderPayloadSchema: rejects negative, zero, float, and string quantities', () => {
   for (const badQty of [-5, 0, 1.5, '2', null]) {
     const res = orderPayloadSchema.safeParse({
@@ -29,6 +44,7 @@ test('orderPayloadSchema: rejects negative, zero, float, and string quantities',
       customerEmail: 'sara@example.com',
       customerPhone: '09121234567',
       address: 'تهران، خیابان ولیعصر، پلاک ۱۰',
+      deliverySlot: 'morning',
       items: [{ variantId: 'var_1', quantity: badQty }],
     });
     assert.equal(res.success, false, `Expected quantity ${String(badQty)} to fail`);

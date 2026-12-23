@@ -6,6 +6,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { formatToman } from '@/lib/iranian/currency';
+import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
 
 const DEBOUNCE_MS = 220;
 const MAX_DROPDOWN_RESULTS = 6;
@@ -111,7 +113,7 @@ export function LiveSearchBox({ placeholder = 'نام محصول، رنگ یا �
     <div className="live-search">
       <div className="live-search-wrapper">
         <Search size={17} className="live-search-icon" aria-hidden="true" />
-        <input
+        <Input
           ref={inputRef}
           className="live-search-input"
           autoComplete="off"
@@ -127,8 +129,9 @@ export function LiveSearchBox({ placeholder = 'نام محصول، رنگ یا �
           aria-label="جستجوی محصولات"
         />
         {query.trim() ? (
-          <button
-            type="button"
+          <VibeButton
+            variant="ghost"
+            size="icon"
             className="live-search-clear"
             aria-label="پاک کردن جستجو"
             onClick={() => {
@@ -138,11 +141,11 @@ export function LiveSearchBox({ placeholder = 'نام محصول، رنگ یا �
             }}
           >
             <X size={14} />
-          </button>
+          </VibeButton>
         ) : null}
-        <button type="button" className="live-search-submit" onClick={submit}>
+        <VibeButton variant="default" size="sm" className="live-search-submit" onClick={submit}>
           جستجو کن
-        </button>
+        </VibeButton>
       </div>
 
       {open && results.length > 0 && (

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isDatabaseConfigured } from '@/lib/catalog';
 import { formatShetabCard } from '@/lib/iranian/shetab';
+import { isPaidOrderStatus, normalizeOrderStatus, orderStatusLabel } from '@/lib/admin/order-status';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,9 @@ export async function GET(
 
   try {
     if (!isDatabaseConfigured()) {
-      return NextResponse.json({ error: 'سفارشی با این شماره پیدا نکردیم. شماره سفارش رو چک کن.' }, { status: 404 });
+      // Preview has no database: the order lives in the browser, so the page
+      // falls back to the local orders kept there.
+      return NextResponse.json({ preview: true, order: null });
     }
 
     const order = await prisma.order.findUnique({
@@ -51,15 +54,20 @@ export async function GET(
       return NextResponse.json({ error: 'سفارشی با این شماره پیدا نکردیم. شماره سفارش رو چک کن.' }, { status: 404 });
     }
 
-    const isPaid = order.status === 'PAID';
+    const status = normalizeOrderStatus(order.status);
+    const isPaid = isPaidOrderStatus(order.status);
     const isExpired =
-      order.paymentExpiredAt && new Date(order.paymentExpiredAt) < new Date() && !isPaid;
+      status === 'PENDING_PAYMENT' &&
+      !order.receiptUrl &&
+      !!order.paymentExpiredAt &&
+      new Date(order.paymentExpiredAt) < new Date();
 
     return NextResponse.json({
       order: {
         orderNumber: order.orderNumber,
         totalAmount: order.totalAmount,
-        status: order.status,
+        status,
+        statusLabel: orderStatusLabel(order.status),
         isPaid,
         isExpired,
         paymentMethod: order.paymentMethod,

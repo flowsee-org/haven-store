@@ -1,4 +1,4 @@
-export type TabId = 'overview' | 'orders' | 'products' | 'customers' | 'payments';
+export type TabId = 'overview' | 'orders' | 'products' | 'customers' | 'payments' | 'discounts';
 
 export type PaymentStatus = 'PAID' | 'PENDING';
 
@@ -36,6 +36,9 @@ export interface AdminOrderDetail {
   customerEmail: string | null;
   address: string;
   postalCode: string | null;
+  deliverySlot?: string | null;
+  discountCode?: string | null;
+  discountAmount?: number;
   totalAmount: number;
   status: string;
   statusLabel: string;
@@ -180,4 +183,27 @@ export interface ProductFormData {
   images: string[];
   isActive: boolean;
   variants: VariantInput[];
+}
+
+export type DiscountStatus = 'active' | 'expired' | 'used-up' | 'inactive';
+
+export interface AdminDiscount {
+  id: string;
+  code: string;
+  percent: number;
+  maxUses: number | null;
+  usedCount: number;
+  expiresAt: string | null;
+  isActive: boolean;
+  status: DiscountStatus;
+  statusLabel: string;
+  createdAt: string;
+}
+
+export interface DiscountFormData {
+  code: string;
+  percent: string;
+  maxUses: string;
+  expiresAt: string;
+  isActive: boolean;
 }

@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, Clock, Copy, CreditCard, Lock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Copy, CreditCard, Lock, AlertCircle } from 'lucide-react';
 import { LoadingButton } from '@/components/ui/loading-button';
+import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
 import { FieldError, FormAlert, focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
 import { formatToman } from '@/lib/iranian/currency';
 import { toAsciiDigits } from '@/lib/iranian/national-code';
@@ -36,7 +38,7 @@ export function CardPaymentSection({
   const [merchantCardPan, setMerchantCardPan] = useState<string | null>(null);
   const [merchantBankName, setMerchantBankName] = useState<string | null>(null);
   const [paymentExpiredAt, setPaymentExpiredAt] = useState<string | null>(null);
-  const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'PENDING_PAYMENT' | null>(null);
+  const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'PENDING_PAYMENT' | 'PAYMENT_FAILED' | null>(null);
 
   const formatCardNumber = (value: string) =>
     toAsciiDigits(value).replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
@@ -95,7 +97,9 @@ export function CardPaymentSection({
   };
 
   const amountLabel = formatToman(amount);
-  const showReceiptUpload = paymentStatus === 'PENDING_PAYMENT' && !!merchantCardPan;
+  // The receipt photo is needed as soon as the payment is pending, even if the
+  // destination card is not configured on this deployment.
+  const showReceiptUpload = paymentStatus === 'PENDING_PAYMENT';
 
   return (
     <div className="pay-card">
@@ -122,12 +126,22 @@ export function CardPaymentSection({
         </div>
       )}
 
-      {!paymentStatus && (
+      {paymentStatus === 'PAYMENT_FAILED' && (
+        <div className="pay-state is-fail" role="status">
+          <AlertCircle size={18} aria-hidden="true" />
+          <div>
+            <strong>پرداخت قبلی تأیید نشد</strong>
+            <p>شماره کارتت را دوباره بررسی کن و یک بار دیگر تلاش کن.</p>
+          </div>
+        </div>
+      )}
+
+      {(!paymentStatus || paymentStatus === 'PAYMENT_FAILED') && (
         <form className="pay-form" onSubmit={handlePay} noValidate>
           <div className="pay-field">
             <label htmlFor="card-number">شماره کارت</label>
             <div className="pay-input-wrap">
-              <input
+              <Input
                 id="card-number"
                 inputMode="numeric"
                 dir="ltr"
@@ -154,7 +168,7 @@ export function CardPaymentSection({
 
           <div className="pay-field">
             <label htmlFor="card-holder">نام و نام خانوادگی صاحب کارت</label>
-            <input
+            <Input
               id="card-holder"
               autoComplete="cc-name"
               value={cardHolder}
@@ -260,8 +274,8 @@ function CopyChip({ value, label }: { value: string; label: string }) {
   };
 
   return (
-    <button type="button" className="copy-chip" onClick={copy} title={label} aria-label={label}>
+    <VibeButton variant="ghost" size="icon" className="copy-chip" onClick={copy} title={label} aria-label={label}>
       {copied ? <CheckCircle2 size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-    </button>
+    </VibeButton>
   );
 }

@@ -19,6 +19,8 @@ export type HavenProduct = {
   tag?:string;
   color:string[];
   description:string;
+  /** ISO timestamp of when the product was added to the catalog (live products only). */
+  createdAt?: string;
   variants?:Array<{id:string;colorHex:string;colorName:string;size:string;stock:number;priceDiff:number}>;
 };
 const img=(id:number|string)=>`/images/products/${id}.webp`;

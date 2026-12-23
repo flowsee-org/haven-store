@@ -104,6 +104,7 @@ type DatabaseProduct = {
   pattern: string | null;
   basePrice: number;
   images: string;
+  createdAt?: Date;
   variants?: Array<{
     id?: string;
     colorHex: string;
@@ -124,6 +125,7 @@ function toRecord(product: DatabaseProduct): CatalogProductRecord {
     pattern: product.pattern,
     basePrice: product.basePrice,
     images: product.images,
+    createdAt: product.createdAt?.toISOString(),
     variants: (product.variants ?? []).map((v) => ({
       id: v.id,
       colorHex: v.colorHex,

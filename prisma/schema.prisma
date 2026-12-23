@@ -56,8 +56,13 @@ model Order {
   customerName      String
   customerPhone     String
   customerEmail     String?
+  /// Phone of the signed-in account that placed the order (order history lookup).
+  accountPhone      String?
   address           String
   postalCode        String?
+  deliverySlot      String?
+  discountCode      String?
+  discountAmount    Int         @default(0)
   totalAmount       Int
   status            String      @default("PENDING") // PENDING_PAYMENT, PROCESSING, SHIPPED, DELIVERED, ...
   paymentMethod     String?     // CARD_TO_CARD, ONLINE_GATEWAY, WALLET, COD, ...
@@ -74,6 +79,8 @@ model Order {
   paymentExpiredAt  DateTime?   // Deadline after which the order is auto-cancelled
   paymentVerifiedBy String?     // Admin user who verified the payment
   paymentVerifiedAt DateTime?   // When the payment was verified
+
+  @@index([accountPhone])
 }
 
 model OrderItem {
@@ -81,6 +88,8 @@ model OrderItem {
   orderId   String
   order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId String
+  /// Exact variant that was reserved, so cancellation/refund restores the right stock row.
+  variantId String?
   title     String
   colorName String
   size      String
@@ -190,4 +199,30 @@ model Favorite {
   createdAt DateTime @default(now())
 
   @@unique([userId, productId])
+}
+
+// ---- Discount codes managed from the admin panel ----
+// Checked before the configured CHECKOUT_DISCOUNT_CODES values.
+model DiscountCode {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  percent   Int
+  maxUses   Int?
+  usedCount Int       @default(0)
+  expiresAt DateTime?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+// ---- Card-to-card receipt photos uploaded from the payment page ----
+model ReceiptImage {
+  id          String   @id @default(cuid())
+  orderNumber String
+  mimeType    String   // image/jpeg, image/png or image/webp (detected from the bytes)
+  size        Int      // bytes
+  data        Bytes    // the image itself (Postgres BYTEA)
+  createdAt   DateTime @default(now())
+
+  @@index([orderNumber])
 }

@@ -14,6 +14,10 @@ import {
 } from 'lucide-react';
 import type { ProductFormData, VariantInput } from '@/components/admin/types';
 import { ProductThumb, Spinner } from '@/components/admin/admin-primitives';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { Button as VibeButton } from '@/components/ui/button';
 import { formatMoney, formatNumber } from '@/lib/admin/format';
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'فری‌سایز'];
@@ -305,9 +309,9 @@ export function ProductFormModal({
               {isEdit ? initialData?.title : 'افزودن محصول جدید به هاون'}
             </h2>
           </div>
-          <button type="button" className="admin-icon-button" onClick={requestClose} aria-label="بستن" disabled={loading}>
+          <VibeButton variant="ghost" size="icon" className="admin-icon-button" onClick={requestClose} aria-label="بستن" disabled={loading}>
             <X size={18} />
-          </button>
+          </VibeButton>
         </header>
 
         <form onSubmit={handleSubmit} className="admin-product-form">
@@ -316,9 +320,9 @@ export function ProductFormModal({
               <div className="admin-form-error" role="alert">
                 <AlertCircle size={16} />
                 <span>{error}</span>
-                <button type="button" onClick={() => setError('')} aria-label="بستن خطا">
+                <VibeButton variant="ghost" size="icon" onClick={() => setError('')} aria-label="بستن خطا">
                   <X size={14} />
-                </button>
+                </VibeButton>
               </div>
             )}
 
@@ -330,7 +334,7 @@ export function ProductFormModal({
               <div className="admin-form-grid">
                 <label className="admin-field admin-field-wide">
                   <span>نام محصول *</span>
-                  <input
+                  <Input
                     ref={titleRef}
                     required
                     value={title}
@@ -345,7 +349,7 @@ export function ProductFormModal({
 
                 <label className="admin-field">
                   <span>شناسه یکتا (اسلاگ)</span>
-                  <input
+                  <Input
                     dir="ltr"
                     value={slug}
                     onChange={(event) => {
@@ -360,7 +364,7 @@ export function ProductFormModal({
 
                 <label className="admin-field">
                   <span>قیمت پایه (تومان) *</span>
-                  <input
+                  <Input
                     type="number"
                     required
                     min={1000}
@@ -377,41 +381,31 @@ export function ProductFormModal({
 
                 <label className="admin-field">
                   <span>دسته‌بندی</span>
-                  <select
+                  <Select
                     value={category}
                     onChange={(event) => {
                       setCategory(event.target.value);
                       markDirty();
                     }}
-                  >
-                    {categoryOptions.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.title}
-                      </option>
-                    ))}
-                  </select>
+                    options={categoryOptions.map((item) => ({ value: item.value, label: item.title }))}
+                  />
                 </label>
 
                 <label className="admin-field">
                   <span>طرح پارچه</span>
-                  <select
+                  <Select
                     value={pattern}
                     onChange={(event) => {
                       setPattern(event.target.value);
                       markDirty();
                     }}
-                  >
-                    {patternOptions.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
-                  </select>
+                    options={patternOptions.map((item) => ({ value: item, label: item }))}
+                  />
                 </label>
 
                 <label className="admin-field admin-field-wide">
                   <span>توضیحات جنس و تن‌خور</span>
-                  <textarea
+                  <Textarea
                     rows={3}
                     value={description}
                     onChange={(event) => {
@@ -434,7 +428,7 @@ export function ProductFormModal({
                 {images.map((image, index) => (
                   <div className="admin-image-row" key={index}>
                     <ProductThumb src={image.trim()} alt={title || 'پیش‌نمایش محصول'} />
-                    <input
+                    <Input
                       dir="ltr"
                       value={image}
                       onChange={(event) => updateImage(index, event.target.value)}
@@ -446,23 +440,24 @@ export function ProductFormModal({
                         <Check size={12} /> تصویر اصلی
                       </span>
                     ) : (
-                      <button type="button" className="admin-button admin-button-ghost admin-button-sm" onClick={() => makeMainImage(index)}>
+                      <VibeButton variant="ghost" className="admin-button admin-button-ghost admin-button-sm" onClick={() => makeMainImage(index)}>
                         اصلی کن
-                      </button>
+                      </VibeButton>
                     )}
-                    <button
-                      type="button"
+                    <VibeButton
+                      variant="ghost"
+                      size="icon"
                       className="admin-icon-button danger"
                       onClick={() => removeImage(index)}
                       aria-label="حذف تصویر"
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </VibeButton>
                   </div>
                 ))}
-                <button type="button" className="admin-button admin-button-ghost admin-add-image" onClick={addImage}>
+                <VibeButton variant="ghost" className="admin-button admin-button-ghost admin-add-image" onClick={addImage}>
                   <ImagePlus size={15} /> افزودن تصویر
-                </button>
+                </VibeButton>
               </div>
             </section>
 
@@ -493,25 +488,20 @@ export function ProductFormModal({
                       />
                       <span dir="ltr">{variant.colorHex}</span>
                     </label>
-                    <input
+                    <Input
                       required
                       value={variant.colorName}
                       onChange={(event) => updateVariant(index, 'colorName', event.target.value)}
                       placeholder="نام رنگ"
                       aria-label={`نام رنگ ردیف ${formatNumber(index + 1)}`}
                     />
-                    <select
+                    <Select
                       value={variant.size}
                       onChange={(event) => updateVariant(index, 'size', event.target.value)}
                       aria-label={`سایز ردیف ${formatNumber(index + 1)}`}
-                    >
-                      {SIZES.map((size) => (
-                        <option key={size} value={size}>
-                          {size}
-                        </option>
-                      ))}
-                    </select>
-                    <input
+                      options={SIZES.map((size) => ({ value: size, label: size }))}
+                    />
+                    <Input
                       type="number"
                       min={0}
                       step={1}
@@ -521,7 +511,7 @@ export function ProductFormModal({
                       aria-label={`موجودی ردیف ${formatNumber(index + 1)}`}
                       dir="ltr"
                     />
-                    <input
+                    <Input
                       type="number"
                       step={1000}
                       value={variant.priceDiff}
@@ -530,8 +520,9 @@ export function ProductFormModal({
                       aria-label={`اختلاف قیمت ردیف ${formatNumber(index + 1)}`}
                       dir="ltr"
                     />
-                    <button
-                      type="button"
+                    <VibeButton
+                      variant="ghost"
+                      size="icon"
                       className="admin-icon-button danger"
                       onClick={() => removeVariant(index)}
                       disabled={variants.length === 1}
@@ -539,15 +530,15 @@ export function ProductFormModal({
                       aria-label={`حذف تنوع ${formatNumber(index + 1)}`}
                     >
                       <Trash2 size={14} />
-                    </button>
+                    </VibeButton>
                   </div>
                 ))}
               </div>
 
               <div className="admin-variant-footer">
-                <button type="button" className="admin-button admin-button-ghost" onClick={addVariant}>
+                <VibeButton variant="ghost" className="admin-button admin-button-ghost" onClick={addVariant}>
                   <Plus size={15} /> افزودن رنگ / سایز
-                </button>
+                </VibeButton>
                 <div className="admin-variant-summary">
                   <span>
                     <Package size={14} /> {formatNumber(variants.length)} تنوع · {formatNumber(totalStock)} عدد موجودی
@@ -579,13 +570,13 @@ export function ProductFormModal({
           </div>
 
           <footer className="admin-modal-foot">
-            <button type="button" className="admin-button admin-button-ghost" onClick={requestClose} disabled={loading}>
+            <VibeButton variant="ghost" className="admin-button admin-button-ghost" onClick={requestClose} disabled={loading}>
               انصراف
-            </button>
-            <button type="submit" className="admin-button admin-button-primary" disabled={loading} aria-busy={loading}>
+            </VibeButton>
+            <VibeButton type="submit" variant="default" className="admin-button admin-button-primary" disabled={loading} aria-busy={loading}>
               {loading ? <Spinner size={15} /> : <Check size={15} />}
               {loading ? 'در حال ذخیره…' : isEdit ? 'ذخیره تغییرات' : 'ثبت محصول'}
-            </button>
+            </VibeButton>
           </footer>
         </form>
       </div>

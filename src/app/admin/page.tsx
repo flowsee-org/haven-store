@@ -34,6 +34,7 @@ import { OrdersTab } from '@/components/admin/OrdersTab';
 import { ProductsTab } from '@/components/admin/ProductsTab';
 import { CustomersTab } from '@/components/admin/CustomersTab';
 import { PaymentsTab } from '@/components/admin/PaymentsTab';
+import { DiscountsTab } from '@/components/admin/DiscountsTab';
 import { ProductFormModal } from '@/components/admin/ProductFormModal';
 import {
   AdminErrorState,
@@ -49,8 +50,10 @@ import {
   type RangeDays,
 } from '@/lib/admin/order-status';
 import { formatNumber, formatToman } from '@/lib/admin/format';
+import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
 
-const TAB_IDS: TabId[] = ['overview', 'orders', 'products', 'customers', 'payments'];
+const TAB_IDS: TabId[] = ['overview', 'orders', 'products', 'customers', 'payments', 'discounts'];
 const isTabId = (value: string): value is TabId => TAB_IDS.includes(value as TabId);
 
 const MOCK_ADMIN_PRODUCTS: AdminProduct[] = mockProducts.map((product) => ({
@@ -636,6 +639,8 @@ export default function AdminPage() {
               onPaymentVerified={() => void loadDashboard(range)}
             />
           )}
+
+          {tab === 'discounts' && <DiscountsTab onUnauthorized={handleSessionExpired} />}
         </div>
       </section>
 
@@ -672,7 +677,7 @@ export default function AdminPage() {
           <div className="admin-search-modal" role="dialog" aria-modal="true" aria-label="جستجوی سراسری">
             <div className="admin-search-input-row">
               <Search size={19} aria-hidden="true" />
-              <input
+              <Input
                 ref={searchInputRef}
                 type="search"
                 value={searchQuery}
@@ -681,9 +686,9 @@ export default function AdminPage() {
                 aria-label="جستجوی سراسری"
               />
               {searchLoading ? <Spinner size={16} /> : <kbd>Esc</kbd>}
-              <button type="button" className="admin-icon-button" onClick={closeSearch} aria-label="بستن جستجو">
+              <VibeButton variant="ghost" size="icon" className="admin-icon-button" onClick={closeSearch} aria-label="بستن جستجو">
                 <X size={17} />
-              </button>
+              </VibeButton>
             </div>
 
             <div className="admin-search-results">

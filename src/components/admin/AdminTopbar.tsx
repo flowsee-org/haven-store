@@ -25,6 +25,7 @@ const TAB_TITLES: Record<TabId, string> = {
   products: 'محصولات',
   customers: 'مشتریان',
   payments: 'پرداخت‌ها',
+  discounts: 'کدهای تخفیف',
 };
 
 export function AdminTopbar({

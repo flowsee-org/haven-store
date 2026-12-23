@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminAuth } from '@/lib/auth/require-admin';
 import { prisma } from '@/lib/prisma';
+import { normalizeOrderStatus } from '@/lib/admin/order-status';
 import { z } from 'zod';
 import { sendSms } from '@/lib/sms';
 import { sendEmail, orderConfirmationEmail } from '@/lib/email';
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (order.status !== 'PENDING_PAYMENT') {
+    if (normalizeOrderStatus(order.status) !== 'PENDING_PAYMENT') {
       return NextResponse.json(
         { error: 'این سفارش در حالت تایید پرداخت نیست.' },
         { status: 409 }

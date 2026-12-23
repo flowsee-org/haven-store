@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Minus, Plus } from 'lucide-react';
 import { AddToCartButton } from '@/components/ui/retail-client';
+import { NumberField } from '@/components/ui/number-field';
+import { Button as VibeButton } from '@/components/ui/button';
 import { formatToman, toPersianDigits } from '@/lib/iranian/currency';
 import type { HavenProduct } from '@/lib/mock-products';
 
@@ -31,6 +32,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
   const priceLine = showPrice ? formatToman(price) : 'قیمت به‌زودی';
   const selectedColorName = variants.find((variant) => variant.colorHex === colorHex)?.colorName;
   const maxQuantity = Math.max(1, Math.min(20, availableStock || 1));
+  const selectedQuantity = Math.min(quantity, maxQuantity);
 
   const selectColor = (nextColor: string) => {
     setColorHex(nextColor);
@@ -53,16 +55,17 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
               {colors.map((color) => {
                 const colorName = variants.find((variant) => variant.colorHex === color)?.colorName;
                 return (
-                  <button
+                  <VibeButton
                     key={color}
-                    type="button"
+                    variant="ghost"
+                    size="icon"
                     className={`color-option ${colorHex === color ? 'is-selected' : ''}`}
                     aria-label={colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}
                     aria-pressed={colorHex === color}
                     onClick={() => selectColor(color)}
                   >
                     <i style={{ background: color }} />
-                  </button>
+                  </VibeButton>
                 );
               })}
             </div>
@@ -79,9 +82,10 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
                 );
                 const outOfStock = (optionVariant?.stock ?? 0) <= 0;
                 return (
-                  <button
+                  <VibeButton
                     key={item}
-                    type="button"
+                    variant="outline"
+                    size="sm"
                     className={`size-option ${size === item ? 'is-selected' : ''} ${outOfStock ? 'is-disabled' : ''}`}
                     aria-label={outOfStock ? `سایز ${item}، ناموجود` : `انتخاب سایز ${item}`}
                     aria-pressed={size === item}
@@ -92,7 +96,7 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
                     }}
                   >
                     {item}
-                  </button>
+                  </VibeButton>
                 );
               })}
             </div>
@@ -113,30 +117,21 @@ export function ProductPurchase({ product }: ProductPurchaseProps) {
 
         <div className="purchase-actions">
           {showPrice && availableStock > 0 && (
-            <div className="qty-stepper" role="group" aria-label="تعداد">
-              <button
-                type="button"
-                aria-label="کم کردن تعداد محصول"
-                onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-              >
-                <Minus size={15} />
-              </button>
-              <span aria-live="polite">{toPersianDigits(quantity)}</span>
-              <button
-                type="button"
-                aria-label="افزایش تعداد محصول"
-                onClick={() => setQuantity((current) => Math.min(maxQuantity, current + 1))}
-              >
-                <Plus size={15} />
-              </button>
-            </div>
+            <NumberField
+              value={selectedQuantity}
+              onChange={setQuantity}
+              min={1}
+              max={maxQuantity}
+              aria-label="تعداد محصول"
+              className="purchase-qty"
+            />
           )}
           <AddToCartButton
             product={product}
             variantId={variant?.id}
             colorHex={variant?.colorHex}
             size={variant?.size}
-            quantity={quantity}
+            quantity={selectedQuantity}
           />
         </div>
       </div>

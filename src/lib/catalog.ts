@@ -22,6 +22,7 @@ export interface CatalogProductRecord {
   pattern: string | null;
   basePrice: number;
   images: string;
+  createdAt?: string;
   variants?: Array<{
     id?: string;
     colorHex: string;
@@ -53,6 +54,7 @@ export function toHavenProduct(product: CatalogProductRecord): HavenProduct {
     badge: product.pattern || 'ساده',
     color: colors.length ? colors : ['#c9c4bd'],
     description: product.description || '',
+    createdAt: product.createdAt,
     variants: (product.variants ?? [])
       .filter((v) => v.colorHex)
       .map((v) => ({

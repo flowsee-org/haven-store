@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Package,
+  Percent,
   Settings2,
   ShoppingCart,
   Sparkles,
@@ -24,6 +25,7 @@ const MENU: Array<{ id: TabId; title: string; icon: typeof LayoutDashboard }> = 
   { id: 'products', title: 'محصولات', icon: Package },
   { id: 'customers', title: 'مشتریان', icon: Users },
   { id: 'payments', title: 'پرداخت‌ها', icon: CreditCard },
+  { id: 'discounts', title: 'کدهای تخفیف', icon: Percent },
 ];
 
 export function AdminSidebar({

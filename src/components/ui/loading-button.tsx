@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useCallback, forwardRef } from 'react';
-import { Loader2, Check, ShoppingBag, ArrowLeft, Heart, X, Send, UserRound, Lock, Truck, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Loader2, Check, ShoppingBag, ArrowLeft, Heart, X } from 'lucide-react';
+import { Button as VibeButton } from '@/components/ui/button';
 
 export interface LoadingButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
@@ -86,6 +87,13 @@ export const LoadingButton = forwardRef<HTMLButtonElement, LoadingButtonProps>(
       icon: 'icon-button',
     };
 
+    const vibeVariant = {
+      primary: 'default',
+      ghost: 'ghost',
+      light: 'outline',
+      icon: 'ghost',
+    } as const;
+
     const sizeClasses = {
       sm: 'btn-sm',
       md: '',
@@ -97,8 +105,10 @@ export const LoadingButton = forwardRef<HTMLButtonElement, LoadingButtonProps>(
 
     if (variant === 'icon') {
       return (
-        <button
+        <VibeButton
           ref={ref}
+          variant="ghost"
+          size="icon"
           type="button"
           className={`icon-button ${className}`}
           disabled={isDisabled}
@@ -114,13 +124,15 @@ export const LoadingButton = forwardRef<HTMLButtonElement, LoadingButtonProps>(
           ) : (
             children
           )}
-        </button>
+        </VibeButton>
       );
     }
 
     return (
-      <button
+      <VibeButton
         ref={ref}
+        variant={vibeVariant[variant]}
+        size={size}
         type="button"
         className={`${variantClasses[variant]} ${sizeClasses[size]} ${fullWidth ? 'w-full' : ''} ${className} relative overflow-hidden`}
         disabled={isDisabled}
@@ -192,7 +204,7 @@ export const LoadingButton = forwardRef<HTMLButtonElement, LoadingButtonProps>(
             width: 100%;
           }
         `}</style>
-      </button>
+      </VibeButton>
     );
   }
 );

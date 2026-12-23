@@ -1,0 +1,3 @@
+ALTER TABLE "Order" ADD COLUMN "deliverySlot" TEXT;
+ALTER TABLE "Order" ADD COLUMN "discountCode" TEXT;
+ALTER TABLE "Order" ADD COLUMN "discountAmount" INTEGER NOT NULL DEFAULT 0;

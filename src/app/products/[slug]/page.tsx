@@ -167,14 +167,12 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
           </section>
         </div>
 
-        <ProductReviews productSlug={product.slug} />
-
         {related.length > 0 && (
-          <section className="product-section related-section">
+          <section className="product-section related-section" aria-labelledby="related-title">
             <div className="section-heading">
               <div>
                 <span className="eyebrow">ادامه کالکشن</span>
-                <h2>این مدل‌ها را هم ببین</h2>
+                <h2 id="related-title">این مدل‌ها را هم ببین</h2>
               </div>
               <Link href="/products">دیدن همه محصولات <ArrowLeft size={15} /></Link>
             </div>
@@ -185,6 +183,8 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
             </div>
           </section>
         )}
+
+        <ProductReviews productSlug={product.slug} />
       </div>
     </main>
   );

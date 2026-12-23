@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { processCardPayment } from '@/lib/payments/card';
 import { formatShetabCard, getShetabBankInfo } from '@/lib/iranian/shetab';
+import { isDatabaseConfigured } from '@/lib/catalog';
+import { normalizeOrderStatus } from '@/lib/admin/order-status';
 
 export const dynamic = 'force-dynamic';
 
@@ -132,6 +134,35 @@ export async function POST(req: NextRequest) {
   const isSimulation = process.env.NODE_ENV !== 'production';
   const merchantCards = loadMerchantCards();
 
+  // Preview mode: orders are kept in the browser when no database is set, so the
+  // card is validated and the payment is confirmed straight away.
+  if (!isDatabaseConfigured()) {
+    const paymentReference = `HVN-${Date.now().toString(36).toUpperCase()}-${randomBytesHex(2)}`;
+    const paymentExpiredAt = new Date(Date.now() + PAYMENT_EXPIRY_MINUTES * 60 * 1000);
+    const paidAt = new Date().toISOString();
+    return NextResponse.json({
+      preview: true,
+      order: {
+        orderNumber,
+        status: 'PAID',
+        paymentMethod: 'CARD_TO_CARD',
+        paymentReference,
+        paymentExpiredAt,
+        paidAt,
+      },
+      payment: {
+        method: 'CARD_TO_CARD',
+        status: 'PAID',
+        simulated: true,
+        preview: true,
+        bankName: paymentResult.bankName ?? undefined,
+        paymentReference,
+        paymentExpiredAt,
+        paidAt,
+      },
+    });
+  }
+
   try {
     const order = await prisma.order.findUnique({
       where: { orderNumber },
@@ -141,9 +172,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'سفارشی با این شماره پیدا نکردیم. شماره سفارش رو چک کن.' }, { status: 404 });
     }
 
-    if (order.status !== 'PENDING_PAYMENT') {
+    // A rejected payment can be retried: the customer re-enters their card and
+    // gets a fresh payment reference and deadline.
+    const currentStatus = normalizeOrderStatus(order.status);
+    const isRetry = currentStatus === 'PAYMENT_FAILED';
+    if (currentStatus !== 'PENDING_PAYMENT' && !isRetry) {
       return NextResponse.json(
         { error: 'این سفارش در حال حاضر قابل پرداخت نیست. وضعیت سفارشت رو ببین.' },
+        { status: 409 }
+      );
+    }
+
+    // A pending order whose deadline has passed must be re-ordered so its
+    // reserved stock can be released.
+    if (
+      currentStatus === 'PENDING_PAYMENT' &&
+      !order.receiptUrl &&
+      order.paymentExpiredAt &&
+      new Date(order.paymentExpiredAt).getTime() < Date.now()
+    ) {
+      return NextResponse.json(
+        { error: 'مهلت پرداخت این سفارش تمام شده. یک سفارش تازه ثبت کن.' },
         { status: 409 }
       );
     }
@@ -167,12 +216,20 @@ export async function POST(req: NextRequest) {
       merchantCardPan?: string;
       merchantBankName?: string;
       paymentExpiredAt?: Date;
+      receiptUrl?: string | null;
+      receiptReference?: string | null;
     } = {
       status: isSimulation ? 'PAID' : 'PENDING_PAYMENT',
       paymentMethod: 'CARD_TO_CARD',
       paymentReference,
       paymentExpiredAt,
     };
+
+    if (isRetry) {
+      // The old receipt belonged to the rejected transfer.
+      updateData.receiptUrl = null;
+      updateData.receiptReference = null;
+    }
 
     if (isSimulation) {
       updateData.paidAt = new Date();

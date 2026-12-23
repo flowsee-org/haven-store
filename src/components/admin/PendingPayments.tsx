@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock, CreditCard, RefreshCw, Loader2 as LucideSpinner, X, Copy } from 'lucide-react';
 import { formatToman } from '@/lib/admin/format';
+import { receiptImageIdFromUrl } from '@/lib/receipts/image';
 
 interface PendingPayment {
   orderNumber: string;
@@ -28,6 +29,8 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [verifying, setVerifying] = useState<string | null>(null); // orderNumber being verified
+  const [cancellingExpired, setCancellingExpired] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -74,6 +77,28 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
       alert(err instanceof Error ? err.message : 'پرداخت تأیید نشد. وضعیت سفارش را بررسی کن و دوباره تلاش کن.');
     } finally {
       setVerifying(null);
+    }
+  };
+
+  const cancelExpired = async () => {
+    setCancellingExpired(true);
+    setNotice('');
+    try {
+      const res = await fetch('/api/admin/payments/cancel-expired', { method: 'POST' });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(body.error ?? 'لغو سفارش‌های منقضی انجام نشد. دوباره تلاش کن.');
+      }
+      setNotice(body.message ?? 'سفارش‌های منقضی لغو شدند و موجودی‌شان برگشت.');
+      await loadPayments();
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'لغو سفارش‌های منقضی انجام نشد. دوباره تلاش کن.');
+    } finally {
+      setCancellingExpired(false);
     }
   };
 
@@ -142,6 +167,12 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
         {data.length} سفارش با روش کارت به کارت در انتظار تایید هستند.
       </p>
 
+      {notice && (
+        <p role="status" style={{ marginBottom: '1rem', padding: '0.7rem 0.9rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', fontSize: '12px', color: '#166534' }}>
+          {notice}
+        </p>
+      )}
+
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
         <thead>
           <tr style={{ textAlign: 'right', borderBottom: '2px solid var(--line, #e5e7eb)' }}>
@@ -182,7 +213,23 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
                 </td>
                 <td style={{ padding: '0.75rem', color: 'var(--muted, #777b85)' }}>
                   {payment.receiptUrl ? (
-                    <a href={payment.receiptUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent, #bc264b)', textDecoration: 'underline', fontSize: '11px' }}>
+                    <a
+                      href={payment.receiptUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="مشاهده عکس فیش"
+                      style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', color: 'var(--accent, #bc264b)', textDecoration: 'underline', fontSize: '11px' }}
+                    >
+                      {/* Only receipt photos kept with the order get an inline thumbnail. */}
+                      {receiptImageIdFromUrl(payment.receiptUrl) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={payment.receiptUrl}
+                          alt={`فیش پرداخت ${payment.orderNumber}`}
+                          loading="lazy"
+                          style={{ width: '64px', height: '64px', objectFit: 'contain', borderRadius: '6px', border: '1px solid var(--line, #e5e7eb)', background: '#fff' }}
+                        />
+                      ) : null}
                       مشاهده فیش
                     </a>
                   ) : (
@@ -243,7 +290,25 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
       {data.some((p) => p.isExpired) && (
         <div style={{ marginTop: '1rem', padding: '0.75rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '12px', color: '#991b1b' }}>
           <Clock size={14} style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} />
-          برخی سفارش‌ها مهلت پرداختشان تمام شده است. می‌توانی وضعیتشان را به «لغو شده» تغییر بدهی تا موجودی برگردد.
+          برخی سفارش‌ها مهلت پرداختشان تمام شده است. با لغو آن‌ها موجودی‌شان به فروشگاه برمی‌گردد.
+          <div style={{ marginTop: '0.6rem' }}>
+            <button
+              type="button"
+              onClick={() => void cancelExpired()}
+              disabled={cancellingExpired}
+              style={{
+                background: '#b91c1c',
+                color: '#fff',
+                border: 'none',
+                padding: '0.45rem 0.9rem',
+                borderRadius: '4px',
+                fontSize: '12px',
+                cursor: cancellingExpired ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {cancellingExpired ? 'در حال لغو…' : 'لغو منقضی‌ها و برگشت موجودی'}
+            </button>
+          </div>
         </div>
       )}
     </div>

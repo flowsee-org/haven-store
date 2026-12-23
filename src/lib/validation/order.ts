@@ -10,6 +10,18 @@ export const orderItemSchema = z.object({
     .max(100, 'تعداد رو درست وارد کن (بین ۱ تا ۱۰۰).'),
 });
 
+export const DELIVERY_SLOT_IDS = ['morning', 'midday', 'evening'] as const;
+
+export const DELIVERY_TIME_SLOTS = [
+  { value: 'morning', label: 'صبح', window: '۹ تا ۱۲' },
+  { value: 'midday', label: 'ظهر', window: '۱۲ تا ۱۶' },
+  { value: 'evening', label: 'عصر', window: '۱۶ تا ۲۰' },
+] as const;
+
+export function deliverySlotLabel(value: string | null | undefined): string {
+  return DELIVERY_TIME_SLOTS.find((slot) => slot.value === value)?.label ?? 'ثبت نشده';
+}
+
 export const orderPayloadSchema = z.object({
   customerName: z
     .string()
@@ -17,10 +29,14 @@ export const orderPayloadSchema = z.object({
     .min(2, 'نام و نام خانوادگیت رو وارد کن.')
     .max(120, 'نام و نام خانوادگیت رو کوتاه‌تر وارد کن (حداکثر ۱۲۰ کاراکتر).'),
   customerEmail: z
-    .string()
-    .trim()
-    .email('پست الکترونیکی رو چک کن (مثل: sara@example.com).')
-    .max(200, 'پست الکترونیکی رو کوتاه‌تر وارد کن (حداکثر ۲۰۰ کاراکتر).')
+    .union([
+      z
+        .string()
+        .trim()
+        .email('پست الکترونیکی رو چک کن (مثل: sara@example.com).')
+        .max(200, 'پست الکترونیکی رو کوتاه‌تر وارد کن (حداکثر ۲۰۰ کاراکتر).'),
+      z.literal(''),
+    ])
     .optional()
     .default(''),
   customerPhone: z
@@ -41,10 +57,19 @@ export const orderPayloadSchema = z.object({
     .max(20, 'کد پستی حداکثر ۲۰ کاراکتر است.')
     .optional()
     .default(''),
+  deliverySlot: z.enum(DELIVERY_SLOT_IDS, {
+    errorMap: () => ({ message: 'زمان پیشنهادی تحویل را انتخاب کن.' }),
+  }),
+  discountCode: z.string().trim().max(32, 'کد تخفیف معتبر نیست.').optional().default('').transform((value) => value.toUpperCase()),
   items: z
     .array(orderItemSchema)
     .min(1, 'سبد خریدت خالیه. قبل از ثبت سفارش، محصولی اضافه کن.')
     .max(50, 'حداکثر ۵۰ قلم کالا در یک سفارش مجاز است.'),
+});
+
+export const discountValidationSchema = z.object({
+  code: z.string().trim().min(1, 'کد تخفیف را وارد کن.').max(32, 'کد تخفیف معتبر نیست.'),
+  items: z.array(orderItemSchema).min(1, 'سبد خریدت خالی است.'),
 });
 
 export type OrderPayload = z.infer<typeof orderPayloadSchema>;

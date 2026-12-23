@@ -10,7 +10,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test tests/national-code.test.ts tests/phone-number.test.ts tests/currency.test.ts tests/shetab.test.ts tests/api-error.test.ts tests/admin-auth.test.ts tests/product-validation.test.ts tests/order-validation.test.ts tests/card-payment.test.ts tests/auth-otp.test.ts tests/auth-session.test.ts tests/auth-validation.test.ts tests/admin-credentials.test.ts tests/admin-order-status.test.ts tests/live-search.test.ts tests/reviews.test.ts",
+    "test": "node --test tests/national-code.test.ts tests/phone-number.test.ts tests/currency.test.ts tests/shetab.test.ts tests/api-error.test.ts tests/admin-auth.test.ts tests/product-validation.test.ts tests/order-validation.test.ts tests/card-payment.test.ts tests/auth-otp.test.ts tests/auth-session.test.ts tests/auth-validation.test.ts tests/admin-credentials.test.ts tests/admin-order-status.test.ts tests/live-search.test.ts tests/reviews.test.ts tests/discounts.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",

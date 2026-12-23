@@ -24,6 +24,8 @@ import {
   TableSkeleton,
 } from '@/components/admin/admin-primitives';
 import { formatMoney, formatNumber } from '@/lib/admin/format';
+import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
 
 const LOW_STOCK_THRESHOLD = 5;
 
@@ -126,13 +128,13 @@ export function ProductsTab({
           <p>محصول، رنگ‌بندی، سایز و موجودی انبار را از اینجا مدیریت کن.</p>
         </div>
         <div className="admin-page-actions">
-          <button type="button" className="admin-button admin-button-ghost" onClick={onRefresh} disabled={loading}>
+          <VibeButton variant="ghost" className="admin-button admin-button-ghost" onClick={onRefresh} disabled={loading}>
             {loading ? <Spinner size={15} /> : <RefreshCw size={15} />}
             به‌روزرسانی
-          </button>
-          <button type="button" className="admin-button admin-button-primary" onClick={onAdd}>
+          </VibeButton>
+          <VibeButton variant="default" className="admin-button admin-button-primary" onClick={onAdd}>
             <Plus size={16} /> افزودن محصول
-          </button>
+          </VibeButton>
         </div>
       </div>
 
@@ -172,7 +174,7 @@ export function ProductsTab({
           <div className="admin-toolbar">
             <label className="admin-search-field">
               <Search size={15} aria-hidden="true" />
-              <input
+              <Input
                 type="search"
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}

@@ -17,6 +17,7 @@ import {
   RefreshCw,
   Search,
   ShoppingCart,
+  Tag,
   UserRound,
   X,
 } from 'lucide-react';
@@ -41,6 +42,10 @@ import {
   orderStatusLabel,
 } from '@/lib/admin/order-status';
 import { formatDateTime, formatMoney, formatNumber, formatToman } from '@/lib/admin/format';
+import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
+import { receiptImageIdFromUrl } from '@/lib/receipts/image';
+import { deliverySlotLabel } from '@/lib/validation/order';
 
 export function OrdersTab({
   query,
@@ -152,6 +157,9 @@ export function OrdersTab({
         customerEmail: order.customerEmail ?? null,
         address: order.address,
         postalCode: order.postalCode,
+        deliverySlot: order.deliverySlot ?? null,
+        discountCode: order.discountCode ?? null,
+        discountAmount: order.discountAmount ?? 0,
         totalAmount: order.totalAmount,
         status: order.status,
         statusLabel: order.statusLabel,
@@ -253,10 +261,10 @@ export function OrdersTab({
           <h1>سفارش‌ها</h1>
           <p>سفارش‌های فروشگاه را جستجو، بررسی و وضعیتشان را به‌روزرسانی کن.</p>
         </div>
-        <button type="button" className="admin-button admin-button-ghost" onClick={() => void loadOrders()} disabled={loading}>
+        <VibeButton variant="ghost" className="admin-button admin-button-ghost" onClick={() => void loadOrders()} disabled={loading}>
           {loading ? <Spinner size={15} /> : <RefreshCw size={15} />}
           به‌روزرسانی
-        </button>
+        </VibeButton>
       </div>
 
       {data && (
@@ -285,7 +293,7 @@ export function OrdersTab({
           <div className="admin-toolbar">
             <label className="admin-search-field">
               <Search size={15} aria-hidden="true" />
-              <input
+              <Input
                 type="search"
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
@@ -549,8 +557,17 @@ export function OrdersTab({
                               href={detailOrder.receiptUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              style={{ color: 'var(--accent, #bc264b)', textDecoration: 'underline' }}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', color: 'var(--accent, #bc264b)', textDecoration: 'underline' }}
                             >
+                              {receiptImageIdFromUrl(detailOrder.receiptUrl) ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={detailOrder.receiptUrl}
+                                  alt={`فیش پرداخت ${detailOrder.orderNumber}`}
+                                  loading="lazy"
+                                  style={{ width: '84px', height: '84px', objectFit: 'contain', borderRadius: '8px', border: '1px solid var(--line, #e5e7eb)', background: '#fff' }}
+                                />
+                              ) : null}
                               مشاهده فیش
                             </a>
                             {detailOrder.receiptReference && (
@@ -603,6 +620,16 @@ export function OrdersTab({
                       <strong>{detailOrder.address}</strong>
                       {detailOrder.postalCode && <small>کد پستی: {detailOrder.postalCode}</small>}
                     </div>
+                    <div className="admin-detail-item">
+                      <span><Clock size={14} /> زمان پیشنهادی تحویل</span>
+                      <strong>{deliverySlotLabel(detailOrder.deliverySlot)}</strong>
+                    </div>
+                    {detailOrder.discountCode && (
+                      <div className="admin-detail-item">
+                        <span><Tag size={14} /> کد تخفیف</span>
+                        <strong dir="ltr">{detailOrder.discountCode} · {formatToman(detailOrder.discountAmount ?? 0)}</strong>
+                      </div>
+                    )}
                   </div>
 
                   <div className="admin-table-wrap admin-detail-items">

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
 import { requireAdminAuth } from '@/lib/auth/require-admin';
 import { prisma } from '@/lib/prisma';
@@ -11,6 +12,18 @@ import {
 export const dynamic = 'force-dynamic';
 
 class ProductNotFoundError extends Error {}
+
+/** Price, stock and visibility changed: drop the cached storefront pages. */
+function refreshStorefront(productSlug: string | null | undefined) {
+  try {
+    revalidatePath('/');
+    revalidatePath('/products');
+    if (productSlug) revalidatePath(`/products/${productSlug}`);
+    revalidatePath('/products/[slug]', 'page');
+  } catch (error) {
+    console.error('Storefront revalidation failed:', error);
+  }
+}
 
 export async function PUT(
   req: NextRequest,
@@ -91,6 +104,8 @@ export async function PUT(
       });
     });
 
+    refreshStorefront(updated.slug);
+
     return NextResponse.json({
       product: {
         ...updated,
@@ -156,6 +171,8 @@ export async function PATCH(
       include: { variants: true },
     });
 
+    refreshStorefront(updated.slug);
+
     return NextResponse.json({
       product: {
         ...updated,
@@ -185,6 +202,7 @@ export async function DELETE(
 
   try {
     await prisma.product.delete({ where: { id } });
+    refreshStorefront(null);
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {

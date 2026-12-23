@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
 import { requireAdminAuth } from '@/lib/auth/require-admin';
 import { prisma } from '@/lib/prisma';
@@ -97,6 +98,14 @@ export async function POST(req: NextRequest) {
       },
       include: { variants: true, category: true },
     });
+
+    // New product: refresh the cached storefront listings.
+    try {
+      revalidatePath('/');
+      revalidatePath('/products');
+    } catch (revalidateError) {
+      console.error('Storefront revalidation failed:', revalidateError);
+    }
 
     return NextResponse.json(
       {
