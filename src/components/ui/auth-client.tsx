@@ -148,14 +148,15 @@ export function AccountView() {
           <span className="eyebrow">حساب هاون</span>
           <h2>هنوز وارد حساب نشدی</h2>
           <p>برای دیدن سفارش‌ها، علاقه‌مندی‌ها و آدرس‌هایت وارد حساب شو.</p>
-          <button
+          <VibeButton
+            variant="default"
             className="primary-button"
             type="button"
             onClick={() => openAuth('login')}
           >
             ورود به حساب
             <ArrowLeft size={16} />
-          </button>
+          </VibeButton>
           <Link className="auth-back" href="/products">بازگشت به فروشگاه</Link>
         </div>
       </main>

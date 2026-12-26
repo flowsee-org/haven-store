@@ -19,6 +19,7 @@ import { cartLineLimit, useCart } from '@/components/ui/retail-client';
 import { CardPaymentSection } from '@/components/ui/card-payment';
 import { AddressPicker, useSavedAddresses } from '@/components/ui/address-book';
 import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
 import { NumberField } from '@/components/ui/number-field';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { FormAlert } from '@/components/ui/form-feedback';
@@ -342,9 +343,16 @@ export default function CartView() {
                     <span><i className="cart-color" style={{ background: item.colorHex }} />{item.colorName ? `رنگ: ${item.colorName}` : 'رنگ'}</span>
                     <span>سایز {item.size}</span>
                   </div>
-                  <button type="button" className="cart-remove" aria-label={`حذف ${item.name} از سبد خرید`} onClick={() => removeItem(item.variantId)}>
+                  <VibeButton
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    className="cart-remove h-auto rounded-none px-0 font-normal hover:bg-transparent active:scale-100"
+                    aria-label={`حذف ${item.name} از سبد خرید`}
+                    onClick={() => removeItem(item.variantId)}
+                  >
                     <Trash2 size={14} />حذف
-                  </button>
+                  </VibeButton>
                 </div>
                 <div className="cart-item-side">
                   <NumberField

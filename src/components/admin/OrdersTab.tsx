@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   CalendarDays,
   CheckCircle2,
-  ChevronDown,
   Clock,
   Copy,
   CreditCard,
@@ -43,6 +42,7 @@ import {
 } from '@/lib/admin/order-status';
 import { formatDateTime, formatMoney, formatNumber, formatToman } from '@/lib/admin/format';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Button as VibeButton } from '@/components/ui/button';
 import { receiptImageIdFromUrl } from '@/lib/receipts/image';
 import { deliverySlotLabel } from '@/lib/validation/order';
@@ -301,36 +301,30 @@ export function OrdersTab({
                 aria-label="جستجوی سفارش"
               />
               {query && (
-                <button type="button" onClick={() => onQueryChange('')} aria-label="پاک کردن جستجو">
+                <VibeButton variant="ghost" size="icon" className="admin-search-clear" type="button" onClick={() => onQueryChange('')} aria-label="پاک کردن جستجو">
                   <X size={14} />
-                </button>
+                </VibeButton>
               )}
             </label>
             <label className="admin-filter-select">
-              <select
+              <Select
                 value={statusFilter}
                 onChange={(event) => onStatusFilterChange(event.target.value)}
                 aria-label="فیلتر وضعیت سفارش"
-              >
-                {statusOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
+                options={statusOptions}
+              />
             </label>
             <label className="admin-filter-select">
-              <select
+              <Select
                 value={pageSize}
                 onChange={(event) => setPageSize(Number(event.target.value))}
                 aria-label="تعداد در هر صفحه"
-              >
-                <option value={10}>۱۰ در صفحه</option>
-                <option value={20}>۲۰ در صفحه</option>
-                <option value={50}>۵۰ در صفحه</option>
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
+                options={[
+                  { value: '10', label: '۱۰ در صفحه' },
+                  { value: '20', label: '۲۰ در صفحه' },
+                  { value: '50', label: '۵۰ در صفحه' },
+                ]}
+              />
             </label>
           </div>
         </div>
@@ -363,9 +357,9 @@ export function OrdersTab({
                       return (
                         <tr key={order.id}>
                           <td className="order-id">
-                            <button type="button" className="admin-order-link" onClick={() => void openDetail(order.id)}>
+                            <VibeButton variant="ghost" size="sm" type="button" className="admin-order-link" onClick={() => void openDetail(order.id)}>
                               {order.id}
-                            </button>
+                            </VibeButton>
                           </td>
                           <td>
                             <span className="order-customer-avatar">{order.customer[0]}</span>
@@ -391,19 +385,14 @@ export function OrdersTab({
                             {options.length > 1 ? (
                               <span className="admin-status-control">
                                 {isUpdating && <Spinner size={13} />}
-                                <select
+                                <Select
                                   className="admin-status-select"
                                   value={order.statusCode}
                                   onChange={(event) => void updateStatus(order, event.target.value)}
                                   disabled={isUpdating}
                                   aria-label={`تغییر وضعیت سفارش ${order.id}`}
-                                >
-                                  {options.map((option) => (
-                                    <option key={option.value} value={option.value}>
-                                      {option.label}
-                                    </option>
-                                  ))}
-                                </select>
+                                  options={options}
+                                />
                               </span>
                             ) : (
                               <StatusBadge status={order.statusCode} label={order.status} />
@@ -416,7 +405,9 @@ export function OrdersTab({
                             </span>
                           </td>
                           <td>
-                            <button
+                            <VibeButton
+                              variant="ghost"
+                              size="icon"
                               type="button"
                               className="admin-icon-button"
                               onClick={() => void openDetail(order.id)}
@@ -424,7 +415,7 @@ export function OrdersTab({
                               title="جزئیات سفارش"
                             >
                               <Eye size={15} />
-                            </button>
+                            </VibeButton>
                           </td>
                         </tr>
                       );
@@ -438,8 +429,8 @@ export function OrdersTab({
                           description="فیلترها را تغییر بده یا عبارت جستجو را پاک کن."
                           action={
                             query || statusFilter !== 'ALL' ? (
-                              <button
-                                type="button"
+                              <VibeButton
+                                variant="ghost"
                                 className="admin-button admin-button-ghost"
                                 onClick={() => {
                                   onQueryChange('');
@@ -447,7 +438,7 @@ export function OrdersTab({
                                 }}
                               >
                                 پاک کردن فیلترها
-                              </button>
+                              </VibeButton>
                             ) : undefined
                           }
                         />
@@ -486,9 +477,9 @@ export function OrdersTab({
                 <span className="admin-eyebrow">جزئیات سفارش</span>
                 <h2 id="admin-order-detail-title">{detailOrder?.orderNumber ?? 'در حال دریافت…'}</h2>
               </div>
-              <button type="button" className="admin-icon-button" onClick={() => setDetailOpen(false)} aria-label="بستن">
+              <VibeButton variant="ghost" size="icon" type="button" className="admin-icon-button" onClick={() => setDetailOpen(false)} aria-label="بستن">
                 <X size={18} />
-              </button>
+              </VibeButton>
             </header>
 
             <div className="admin-modal-body">
@@ -504,13 +495,13 @@ export function OrdersTab({
                   <div className="admin-detail-top">
                     <StatusBadge status={detailOrder.status} label={detailOrder.statusLabel} />
                     <PaymentStatusBadge paid={detailOrder.paid} />
-                    <button
-                      type="button"
+                    <VibeButton
+                      variant="ghost"
                       className="admin-button admin-button-ghost admin-copy-button"
                       onClick={() => void copyOrderNumber(detailOrder.orderNumber)}
                     >
                       <Copy size={14} /> کپی شماره سفارش
-                    </button>
+                    </VibeButton>
                   </div>
 
                   <div className="admin-detail-grid">
@@ -672,12 +663,12 @@ export function OrdersTab({
             </div>
 
             <footer className="admin-modal-foot">
-              <button type="button" className="admin-button admin-button-ghost" onClick={() => setDetailOpen(false)}>
+              <VibeButton type="button" variant="ghost" className="admin-button admin-button-ghost" onClick={() => setDetailOpen(false)}>
                 بستن
-              </button>
-              <button type="button" className="admin-button admin-button-primary" onClick={() => setDetailOpen(false)}>
+              </VibeButton>
+              <VibeButton type="button" variant="default" className="admin-button admin-button-primary" onClick={() => setDetailOpen(false)}>
                 <ShoppingCart size={15} /> بازگشت به سفارش‌ها
-              </button>
+              </VibeButton>
             </footer>
           </div>
         </div>

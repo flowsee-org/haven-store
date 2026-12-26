@@ -342,9 +342,11 @@ export default function PaymentTrackingPage() {
                   >
                     بله، سفارش لغو شود
                   </LoadingButton>
-                  <button
+                  <VibeButton
+                    variant="ghost"
+                    size="sm"
                     type="button"
-                    className="text-link"
+                    className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
                     disabled={cancelling}
                     onClick={() => {
                       setConfirmingCancel(false);
@@ -352,7 +354,7 @@ export default function PaymentTrackingPage() {
                     }}
                   >
                     بی‌خیال
-                  </button>
+                  </VibeButton>
                 </div>
               </>
             ) : (

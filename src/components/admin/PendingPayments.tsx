@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock, CreditCard, RefreshCw, Loader2 as LucideSpinner, X, Copy } from 'lucide-react';
 import { formatToman } from '@/lib/admin/format';
+import { Button as VibeButton } from '@/components/ui/button';
 import { receiptImageIdFromUrl } from '@/lib/receipts/image';
 
 interface PendingPayment {
@@ -128,13 +129,15 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
       <div style={{ padding: '2rem', textAlign: 'center', color: '#b91c1c' }}>
         <AlertCircle size={24} style={{ marginBottom: '0.5rem' }} />
         <p>{error}</p>
-        <button
+        <VibeButton
+          variant="default"
           type="button"
+          className="admin-button admin-button-primary"
+          style={{ marginTop: '1rem' }}
           onClick={() => void loadPayments()}
-          style={{ marginTop: '1rem', background: 'var(--accent, #bc264b)', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '6px', cursor: 'pointer' }}
         >
           تلاش دوباره
-        </button>
+        </VibeButton>
       </div>
     );
   }
@@ -152,15 +155,16 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
     <div style={{ padding: '1.5rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h2 style={{ margin: 0, fontSize: '18px', color: 'var(--ink, #1f2430)' }}>پرداخت‌های در انتظار تایید</h2>
-        <button
+        <VibeButton
+          variant="default"
           type="button"
+          className="admin-button admin-button-primary"
           onClick={() => void loadPayments()}
           disabled={loading}
-          style={{ background: 'var(--accent, #bc264b)', color: '#fff', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', fontSize: '13px', cursor: loading ? 'not-allowed' : 'pointer' }}
         >
-          <RefreshCw size={14} style={{ marginRight: '0.3rem' }} />
+          <RefreshCw size={14} />
           به‌روزرسانی
-        </button>
+        </VibeButton>
       </div>
 
       <p style={{ fontSize: '13px', color: 'var(--muted, #777b85)', marginBottom: '1rem' }}>
@@ -192,14 +196,17 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
               <tr key={payment.orderNumber} style={{ borderBottom: '1px solid var(--line, #e5e7eb)' }}>
                 <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontSize: '12px', color: 'var(--ink, #1f2430)' }}>
                   {payment.orderNumber}
-                  <button
+                  <VibeButton
+                    variant="ghost"
+                    size="icon"
                     type="button"
+                    className="admin-icon-button"
                     onClick={() => navigator.clipboard.writeText(payment.orderNumber)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: '0.4rem', color: 'var(--muted, #777b85)' }}
+                    aria-label="کپی شماره سفارش"
                     title="کپی شماره سفارش"
                   >
                     <Copy size={12} />
-                  </button>
+                  </VibeButton>
                 </td>
                 <td style={{ padding: '0.75rem', color: 'var(--ink, #1f2430)' }}>
                   <strong>{payment.customerName}</strong><br />
@@ -242,40 +249,28 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
                 <td style={{ padding: '0.75rem' }}>
                   <div style={{ display: 'flex', gap: '0.3rem', justifyContent: 'center' }}>
                     {!isVerifying && payment.receiptUrl ? (
-                      <button
+                      <VibeButton
+                        variant="default"
+                        size="sm"
                         type="button"
+                        className="admin-button admin-button-primary"
                         onClick={() => void verifyPayment(payment.orderNumber, 'approve')}
                         disabled={isVerifying}
-                        style={{
-                          background: '#16a34a',
-                          color: '#fff',
-                          border: 'none',
-                          padding: '0.4rem 0.8rem',
-                          borderRadius: '4px',
-                          fontSize: '12px',
-                          cursor: isVerifying ? 'not-allowed' : 'pointer',
-                        }}
                       >
                         تایید
-                      </button>
+                      </VibeButton>
                     ) : null}
                     {!isVerifying ? (
-                      <button
+                      <VibeButton
+                        variant="destructive"
+                        size="sm"
                         type="button"
+                        className="admin-button admin-button-danger"
                         onClick={() => void verifyPayment(payment.orderNumber, 'reject')}
                         disabled={isVerifying}
-                        style={{
-                          background: '#b91c1c',
-                          color: '#fff',
-                          border: 'none',
-                          padding: '0.4rem 0.8rem',
-                          borderRadius: '4px',
-                          fontSize: '12px',
-                          cursor: isVerifying ? 'not-allowed' : 'pointer',
-                        }}
                       >
                         رد
-                      </button>
+                      </VibeButton>
                     ) : (
                       <LucideSpinner size={14} style={{ animation: 'spin 1s linear infinite' }} />
                     )}
@@ -292,22 +287,16 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
           <Clock size={14} style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} />
           برخی سفارش‌ها مهلت پرداختشان تمام شده است. با لغو آن‌ها موجودی‌شان به فروشگاه برمی‌گردد.
           <div style={{ marginTop: '0.6rem' }}>
-            <button
+            <VibeButton
+              variant="destructive"
+              size="sm"
               type="button"
+              className="admin-button admin-button-danger"
               onClick={() => void cancelExpired()}
               disabled={cancellingExpired}
-              style={{
-                background: '#b91c1c',
-                color: '#fff',
-                border: 'none',
-                padding: '0.45rem 0.9rem',
-                borderRadius: '4px',
-                fontSize: '12px',
-                cursor: cancellingExpired ? 'not-allowed' : 'pointer',
-              }}
             >
               {cancellingExpired ? 'در حال لغو…' : 'لغو منقضی‌ها و برگشت موجودی'}
-            </button>
+            </VibeButton>
           </div>
         </div>
       )}

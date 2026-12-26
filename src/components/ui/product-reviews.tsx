@@ -283,15 +283,18 @@ export function ProductReviews({ productSlug }: { productSlug: string }) {
                 <p style={{ margin: '0 0 10px', color: 'var(--text, #4b5160)' }}>{review.comment}</p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <span style={{ fontSize: '11px', color: 'var(--muted, #777b85)' }}>{toPersianDigits(estimateReadMinutes(review.comment))} دقیقه مطالعه</span>
-                  <button
+                  <VibeButton
+                    variant="ghost"
+                    size="sm"
                     type="button"
+                    className="h-auto rounded-none px-0 font-normal hover:bg-transparent active:scale-100"
                     onClick={() => handleHelpful(review.id)}
                     aria-label="این نظر برای من مفید بود"
                     style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', color: 'var(--accent, #bc264b)', background: 'none', border: 0, cursor: 'pointer', padding: 0 }}
                   >
                     <ThumbsUp size={13} />
                     <span>{toPersianDigits(review.helpful)} مفید</span>
-                  </button>
+                  </VibeButton>
                 </div>
               </article>
             ))}

@@ -316,7 +316,8 @@ function SiteHeader() {
                 {user ? (
                   <Link href="/account" onClick={() => setMenuOpen(false)}><UserRound size={18} /> حساب من</Link>
                 ) : (
-                  <button
+                  <VibeButton
+                    variant="ghost"
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
@@ -324,7 +325,7 @@ function SiteHeader() {
                     }}
                   >
                     <UserRound size={18} /> ورود / ثبت‌نام
-                  </button>
+                  </VibeButton>
                 )}
                 <Link href="/products?saved=1" onClick={() => setMenuOpen(false)}><Heart size={18} /> علاقه‌مندی‌ها<Count value={saved.length} /></Link>
                 <Link href="/cart" onClick={() => setMenuOpen(false)}><ShoppingBag size={18} /> سبد خرید<Count value={cartCount} /></Link>
@@ -345,16 +346,17 @@ function FooterGroup({ id, title, children }: { id: string; title: string; child
   return (
     <section className="site-footer-col" data-open={open}>
       <h2 className="site-footer-title">
-        <button
+        <VibeButton
+          variant="ghost"
           type="button"
-          className="site-footer-toggle"
+          className="site-footer-toggle h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen((value) => !value)}
         >
           <span>{title}</span>
           <ChevronDown size={18} aria-hidden="true" />
-        </button>
+        </VibeButton>
       </h2>
       <div id={id} className="site-footer-body">
         {children}
@@ -372,9 +374,14 @@ function FooterNewsletter() {
       {user ? (
         <Link className="site-footer-account-link" href="/account">حساب کاربری من <ArrowLeft size={15} aria-hidden="true" /></Link>
       ) : (
-        <button type="button" className="site-footer-account-link" onClick={() => openAuth('signup')}>
+        <VibeButton
+          variant="ghost"
+          type="button"
+          className="site-footer-account-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
+          onClick={() => openAuth('signup')}
+        >
           ساخت حساب کاربری <ArrowLeft size={15} aria-hidden="true" />
-        </button>
+        </VibeButton>
       )}
     </div>
   );
@@ -385,7 +392,16 @@ function FooterAuthLink({ mode, label }: { mode: AuthMode; label: string }) {
   const { user } = useSession();
   const { openAuth } = useAuthModal();
   if (user) return <Link href="/account">حساب من</Link>;
-  return <button type="button" onClick={() => openAuth(mode)}>{label}</button>;
+  return (
+    <VibeButton
+      variant="ghost"
+      type="button"
+      className="h-auto rounded-none px-0 py-1 hover:bg-transparent active:scale-100"
+      onClick={() => openAuth(mode)}
+    >
+      {label}
+    </VibeButton>
+  );
 }
 
 function SiteFooter() {
@@ -404,9 +420,14 @@ function SiteFooter() {
     <footer className="site-footer">
       <div className="section-shell site-footer-top">
         <Link className="wordmark site-footer-logo" href="/">هاون</Link>
-        <button type="button" className="site-footer-totop" onClick={scrollToTop}>
+        <VibeButton
+          variant="ghost"
+          type="button"
+          className="site-footer-totop h-auto"
+          onClick={scrollToTop}
+        >
           <ChevronUp size={16} aria-hidden="true" /> بازگشت به بالا
-        </button>
+        </VibeButton>
       </div>
 
       <div className="section-shell">

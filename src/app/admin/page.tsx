@@ -514,7 +514,8 @@ export default function AdminPage() {
         </span>
         <strong>ارتباط با پنل مدیریت برقرار نشد</strong>
         <p>اتصال شبکه یا وضعیت سرور را بررسی کن و دوباره تلاش کن.</p>
-        <button
+        <VibeButton
+          variant="default"
           type="button"
           className="admin-button admin-button-primary"
           onClick={() => {
@@ -523,7 +524,7 @@ export default function AdminPage() {
           }}
         >
           <RefreshCw size={15} /> تلاش دوباره
-        </button>
+        </VibeButton>
       </main>
     );
   }
@@ -711,10 +712,11 @@ export default function AdminPage() {
                         <ShoppingCart size={14} /> سفارش‌ها
                       </p>
                       {searchOrders.map((order) => (
-                        <button
+                        <VibeButton
+                          variant="ghost"
                           type="button"
                           key={order.id}
-                          className="admin-search-result"
+                          className="admin-search-result h-auto"
                           onClick={() => {
                             setOrderQuery(order.id);
                             setOrderStatusFilter('ALL');
@@ -732,7 +734,7 @@ export default function AdminPage() {
                             </small>
                           </span>
                           <StatusBadge status={order.statusCode} label={order.status} />
-                        </button>
+                        </VibeButton>
                       ))}
                     </div>
                   )}
@@ -743,10 +745,11 @@ export default function AdminPage() {
                         <UserRound size={14} /> مشتری‌ها
                       </p>
                       {searchCustomers.map((customer) => (
-                        <button
+                        <VibeButton
+                          variant="ghost"
                           type="button"
                           key={customer.phone}
-                          className="admin-search-result"
+                          className="admin-search-result h-auto"
                           onClick={() => {
                             setOrderQuery(customer.phone);
                             setOrderStatusFilter('ALL');
@@ -762,7 +765,7 @@ export default function AdminPage() {
                             <small dir="ltr">{customer.phone}</small>
                           </span>
                           <small>{formatNumber(customer.orderCount)} سفارش</small>
-                        </button>
+                        </VibeButton>
                       ))}
                     </div>
                   )}
@@ -773,10 +776,11 @@ export default function AdminPage() {
                         <Package size={14} /> محصول‌ها
                       </p>
                       {searchProductResults.map((product) => (
-                        <button
+                        <VibeButton
+                          variant="ghost"
                           type="button"
                           key={product.id}
-                          className="admin-search-result"
+                          className="admin-search-result h-auto"
                           onClick={() => {
                             setProductQuery(product.title);
                             handleTabChange('products');
@@ -791,7 +795,7 @@ export default function AdminPage() {
                             </small>
                           </span>
                           {product.isMock ? <small>پیش‌فرض</small> : <small>{formatNumber(product.variants.length)} تنوع</small>}
-                        </button>
+                        </VibeButton>
                       ))}
                     </div>
                   )}
@@ -831,9 +835,9 @@ export default function AdminPage() {
                 <span className="admin-eyebrow">راهنمای سریع</span>
                 <h2 id="admin-help-title">مدیریت فروشگاه هاون</h2>
               </div>
-              <button type="button" className="admin-icon-button" onClick={() => setHelpOpen(false)} aria-label="بستن راهنما">
+              <VibeButton variant="ghost" size="icon" type="button" className="admin-icon-button" onClick={() => setHelpOpen(false)} aria-label="بستن راهنما">
                 <X size={18} />
-              </button>
+              </VibeButton>
             </header>
             <div className="admin-modal-body">
               <div className="admin-help-list">
@@ -885,9 +889,9 @@ export default function AdminPage() {
               </div>
             </div>
             <footer className="admin-modal-foot">
-              <button type="button" className="admin-button admin-button-primary" onClick={() => setHelpOpen(false)}>
+              <VibeButton variant="default" type="button" className="admin-button admin-button-primary" onClick={() => setHelpOpen(false)}>
                 متوجه شدم
-              </button>
+              </VibeButton>
             </footer>
           </div>
         </div>
@@ -900,9 +904,9 @@ export default function AdminPage() {
               {toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <Info size={18} />}
             </span>
             <span>{toast.message}</span>
-            <button type="button" onClick={() => setToast(null)} aria-label="بستن پیام">
+            <VibeButton variant="ghost" size="icon" type="button" onClick={() => setToast(null)} aria-label="بستن پیام">
               <X size={14} />
-            </button>
+            </VibeButton>
           </div>
         </div>
       )}

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { TabId } from '@/components/admin/types';
 import { formatNumber } from '@/lib/admin/format';
+import { Button as VibeButton } from '@/components/ui/button';
 
 const MENU: Array<{ id: TabId; title: string; icon: typeof LayoutDashboard }> = [
   { id: 'overview', title: 'داشبورد', icon: LayoutDashboard },
@@ -64,9 +65,9 @@ export function AdminSidebar({
         aria-hidden="true"
       />
       <aside className={`admin-sidebar ${open ? 'open' : ''}`} aria-label="فهرست مدیریت">
-        <button type="button" className="admin-sidebar-close" onClick={onClose} aria-label="بستن فهرست">
+        <VibeButton variant="ghost" size="icon" type="button" className="admin-sidebar-close" onClick={onClose} aria-label="بستن فهرست">
           <X size={19} />
-        </button>
+        </VibeButton>
 
         <Link href="/" className="admin-brand" aria-label="بازگشت به فروشگاه هاون">
           <span className="admin-brand-icon" aria-hidden="true">
@@ -94,7 +95,8 @@ export function AdminSidebar({
           {MENU.map(({ id, title, icon: Icon }) => {
             const badge = badges[id] ?? 0;
             return (
-              <button
+              <VibeButton
+                variant="ghost"
                 type="button"
                 key={id}
                 className={tab === id ? 'active' : ''}
@@ -108,27 +110,27 @@ export function AdminSidebar({
                     {formatNumber(badge)}
                   </b>
                 )}
-              </button>
+              </VibeButton>
             );
           })}
         </nav>
 
         <p className="admin-overline admin-design-title">ظاهر فروشگاه</p>
-        <button type="button" className="admin-theme-shortcut" onClick={onOpenTheme}>
+        <VibeButton variant="ghost" type="button" className="admin-theme-shortcut" onClick={onOpenTheme}>
           <Sparkles size={18} aria-hidden="true" />
           <span>قالب و رنگ‌ها</span>
           <ArrowDownLeft size={15} aria-hidden="true" />
-        </button>
+        </VibeButton>
 
         <div className="admin-sidebar-bottom">
-          <button type="button" onClick={onOpenHelp}>
+          <VibeButton variant="ghost" type="button" onClick={onOpenHelp}>
             <CircleHelp size={18} aria-hidden="true" />
             راهنما
-          </button>
-          <button type="button" onClick={onOpenTheme}>
+          </VibeButton>
+          <VibeButton variant="ghost" type="button" onClick={onOpenTheme}>
             <Settings2 size={18} aria-hidden="true" />
             تنظیمات ظاهری
-          </button>
+          </VibeButton>
           <Link href="/">
             <LogOut size={18} aria-hidden="true" />
             بازگشت به فروشگاه
@@ -141,7 +143,9 @@ export function AdminSidebar({
               مدیر هاون
               <small dir="ltr">{username || 'مدیر فروشگاه'}</small>
             </span>
-            <button
+            <VibeButton
+              variant="ghost"
+              size="icon"
               type="button"
               className="admin-profile-logout"
               onClick={onLogout}
@@ -149,7 +153,7 @@ export function AdminSidebar({
               title="خروج"
             >
               <LogOut size={15} />
-            </button>
+            </VibeButton>
           </div>
         </div>
       </aside>

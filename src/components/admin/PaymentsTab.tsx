@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
-  ChevronDown,
   CreditCard,
   RefreshCw,
   Wallet,
@@ -20,6 +19,8 @@ import {
 } from '@/components/admin/admin-primitives';
 import { formatNumber, formatPercent, formatToman } from '@/lib/admin/format';
 import { PendingPayments } from '@/components/admin/PendingPayments';
+import { Button as VibeButton } from '@/components/ui/button';
+import { Select } from '@/components/ui/select';
 
 const METHOD_COLORS = ['var(--admin-accent)', '#9bc8bb', '#e8c77f', '#b5a2dd', '#dc8e9e'];
 
@@ -90,10 +91,10 @@ export function PaymentsTab({
           <h1>پرداخت‌ها</h1>
           <p>تراکنش‌های موفق، روش‌های پرداخت و میانگین سبد خرید.</p>
         </div>
-        <button type="button" className="admin-button admin-button-ghost" onClick={() => void loadPayments()} disabled={loading}>
+        <VibeButton type="button" variant="ghost" className="admin-button admin-button-ghost" onClick={() => void loadPayments()} disabled={loading}>
           {loading ? <Spinner size={15} /> : <RefreshCw size={15} />}
           به‌روزرسانی
-        </button>
+        </VibeButton>
       </div>
 
       <div className="admin-mini-stats">
@@ -167,16 +168,16 @@ export function PaymentsTab({
           </div>
           <div className="admin-toolbar">
             <label className="admin-filter-select">
-              <select
+              <Select
                 value={pageSize}
                 onChange={(event) => setPageSize(Number(event.target.value))}
                 aria-label="تعداد در هر صفحه"
-              >
-                <option value={10}>۱۰ در صفحه</option>
-                <option value={20}>۲۰ در صفحه</option>
-                <option value={50}>۵۰ در صفحه</option>
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
+                options={[
+                  { value: '10', label: '۱۰ در صفحه' },
+                  { value: '20', label: '۲۰ در صفحه' },
+                  { value: '50', label: '۵۰ در صفحه' },
+                ]}
+              />
             </label>
           </div>
         </div>

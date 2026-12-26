@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  ChevronDown,
   Eye,
   Package,
   PackageOpen,
@@ -25,6 +24,7 @@ import {
 } from '@/components/admin/admin-primitives';
 import { formatMoney, formatNumber } from '@/lib/admin/format';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Button as VibeButton } from '@/components/ui/button';
 
 const LOW_STOCK_THRESHOLD = 5;
@@ -182,45 +182,45 @@ export function ProductsTab({
                 aria-label="جستجوی محصول"
               />
               {query && (
-                <button type="button" onClick={() => onQueryChange('')} aria-label="پاک کردن جستجو">
+                <VibeButton variant="ghost" size="icon" className="admin-search-clear" type="button" onClick={() => onQueryChange('')} aria-label="پاک کردن جستجو">
                   <X size={14} />
-                </button>
+                </VibeButton>
               )}
             </label>
             <label className="admin-filter-select">
-              <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="دسته‌بندی">
-                <option value="ALL">همه دسته‌ها</option>
-                {categories.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
+              <Select
+                value={category}
+                onChange={(event) => setCategory(event.target.value)}
+                aria-label="دسته‌بندی"
+                options={[
+                  { value: 'ALL', label: 'همه دسته‌ها' },
+                  ...categories.map((item) => ({ value: item, label: item })),
+                ]}
+              />
             </label>
             <label className="admin-filter-select">
-              <select
+              <Select
                 value={activeFilter}
                 onChange={(event) => setActiveFilter(event.target.value as typeof activeFilter)}
                 aria-label="وضعیت نمایش"
-              >
-                <option value="ALL">همه وضعیت‌ها</option>
-                <option value="active">فعال</option>
-                <option value="inactive">غیرفعال</option>
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
+                options={[
+                  { value: 'ALL', label: 'همه وضعیت‌ها' },
+                  { value: 'active', label: 'فعال' },
+                  { value: 'inactive', label: 'غیرفعال' },
+                ]}
+              />
             </label>
             <label className="admin-filter-select">
-              <select
+              <Select
                 value={stockFilter}
                 onChange={(event) => setStockFilter(event.target.value as typeof stockFilter)}
                 aria-label="وضعیت موجودی"
-              >
-                <option value="ALL">همه موجودی‌ها</option>
-                <option value="low">کم‌موجود</option>
-                <option value="out">ناموجود</option>
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
+                options={[
+                  { value: 'ALL', label: 'همه موجودی‌ها' },
+                  { value: 'low', label: 'کم‌موجود' },
+                  { value: 'out', label: 'ناموجود' },
+                ]}
+              />
             </label>
           </div>
         </div>
@@ -325,7 +325,9 @@ export function ProductsTab({
                       </td>
                       <td>
                         <div className="admin-row-actions">
-                          <button
+                          <VibeButton
+                            variant="ghost"
+                            size="icon"
                             type="button"
                             className="admin-icon-button"
                             onClick={() => onEdit(product)}
@@ -333,9 +335,11 @@ export function ProductsTab({
                             aria-label={product.isMock ? 'ثبت در دیتابیس و ویرایش' : 'ویرایش محصول'}
                           >
                             <Pencil size={14} />
-                          </button>
+                          </VibeButton>
                           {!product.isMock && (
-                            <button
+                            <VibeButton
+                              variant="ghost"
+                              size="icon"
                               type="button"
                               className="admin-icon-button danger"
                               onClick={() => setDeleteTarget(product)}
@@ -343,7 +347,7 @@ export function ProductsTab({
                               aria-label={`حذف ${product.title}`}
                             >
                               <Trash2 size={14} />
-                            </button>
+                            </VibeButton>
                           )}
                           <Link
                             href={`/products/${product.slug}`}
@@ -372,8 +376,8 @@ export function ProductsTab({
                       }
                       action={
                         products.length ? (
-                          <button
-                            type="button"
+                          <VibeButton
+                            variant="ghost"
                             className="admin-button admin-button-ghost"
                             onClick={() => {
                               onQueryChange('');
@@ -383,11 +387,11 @@ export function ProductsTab({
                             }}
                           >
                             پاک کردن فیلترها
-                          </button>
+                          </VibeButton>
                         ) : (
-                          <button type="button" className="admin-button admin-button-primary" onClick={onAdd}>
+                          <VibeButton variant="default" className="admin-button admin-button-primary" onClick={onAdd}>
                             <Plus size={15} /> افزودن محصول
-                          </button>
+                          </VibeButton>
                         )
                       }
                     />

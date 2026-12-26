@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  ChevronDown,
   Phone,
   RefreshCw,
   Search,
@@ -22,6 +21,7 @@ import {
 } from '@/components/admin/admin-primitives';
 import { formatNumber, formatToman } from '@/lib/admin/format';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Button as VibeButton } from '@/components/ui/button';
 
 export function CustomersTab({
@@ -141,22 +141,22 @@ export function CustomersTab({
                 aria-label="جستجوی مشتری"
               />
               {query && (
-                <button type="button" onClick={() => onQueryChange('')} aria-label="پاک کردن جستجو">
+                <VibeButton variant="ghost" size="icon" className="admin-search-clear" type="button" onClick={() => onQueryChange('')} aria-label="پاک کردن جستجو">
                   <X size={14} />
-                </button>
+                </VibeButton>
               )}
             </label>
             <label className="admin-filter-select">
-              <select
+              <Select
                 value={pageSize}
                 onChange={(event) => setPageSize(Number(event.target.value))}
                 aria-label="تعداد در هر صفحه"
-              >
-                <option value={10}>۱۰ در صفحه</option>
-                <option value={20}>۲۰ در صفحه</option>
-                <option value={50}>۵۰ در صفحه</option>
-              </select>
-              <ChevronDown size={14} aria-hidden="true" />
+                options={[
+                  { value: '10', label: '۱۰ در صفحه' },
+                  { value: '20', label: '۲۰ در صفحه' },
+                  { value: '50', label: '۵۰ در صفحه' },
+                ]}
+              />
             </label>
           </div>
         </div>
@@ -222,13 +222,14 @@ export function CustomersTab({
                           <StatusBadge status={customer.lastStatusCode} label={customer.lastStatusLabel} />
                         </td>
                         <td>
-                          <button
-                            type="button"
+                          <VibeButton
+                            variant="ghost"
+                            size="sm"
                             className="admin-button admin-button-ghost admin-button-sm"
                             onClick={() => onViewOrders(customer.phone)}
                           >
                             سفارش‌ها <ArrowLeft size={13} />
-                          </button>
+                          </VibeButton>
                         </td>
                       </tr>
                     ))
@@ -245,13 +246,13 @@ export function CustomersTab({
                           }
                           action={
                             query ? (
-                              <button
-                                type="button"
+                              <VibeButton
+                                variant="ghost"
                                 className="admin-button admin-button-ghost"
                                 onClick={() => onQueryChange('')}
                               >
                                 پاک کردن جستجو
-                              </button>
+                              </VibeButton>
                             ) : undefined
                           }
                         />

@@ -25,40 +25,9 @@ import { AddToCartButton as LoadingAddToCartButton } from '@/components/ui/loadi
 import { Button as VibeButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { useSaved } from '@/lib/client/favorites';
 
-function readSaved(): string[] {
-  try {
-    const raw = localStorage.getItem('haven-favorites');
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function useSaved() {
-  const [saved, setSaved] = useState<string[]>([]);
-  useEffect(() => {
-    const update = () => setSaved(readSaved());
-    update();
-    window.addEventListener('haven-saved', update);
-    window.addEventListener('storage', update);
-    return () => {
-      window.removeEventListener('haven-saved', update);
-      window.removeEventListener('storage', update);
-    };
-  }, []);
-  function toggle(slug: string) {
-    const current = readSaved();
-    const next = current.includes(slug) ? current.filter((x) => x !== slug) : [...current, slug];
-    try {
-      localStorage.setItem('haven-favorites', JSON.stringify(next));
-    } catch { }
-    setSaved(next);
-    window.dispatchEvent(new Event('haven-saved'));
-  }
-  return { saved, toggle };
-}
+export { useSaved };
 
 export interface StoreCategorySummary {
   slug: string;
@@ -540,9 +509,15 @@ export function Catalog({
           </div>
         </fieldset>
 
-        <button type="button" className="text-link filter-reset" onClick={reset}>
+        <VibeButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          className="text-link filter-reset h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
+          onClick={reset}
+        >
           <X size={15} /> پاک کردن فیلترها
-        </button>
+        </VibeButton>
 
         <VibeButton variant="default" className="primary-button filters-apply" onClick={() => setFiltersOpen(false)}>
           دیدن {toPersianDigits(visible.length)} محصول
@@ -556,10 +531,18 @@ export function Catalog({
             {activeFilters.length > 0 && (
               <div className="active-filters">
                 {activeFilters.map((filter) => (
-                  <button key={filter.label} type="button" aria-label={`حذف فیلتر ${filter.label}`} onClick={filter.clear}>
+                  <VibeButton
+                    key={filter.label}
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    className="h-auto min-h-0 rounded-full px-2.5 py-1 font-medium hover:bg-[var(--accent-soft)] hover:text-[var(--accent-strong)] active:scale-100"
+                    aria-label={`حذف فیلتر ${filter.label}`}
+                    onClick={filter.clear}
+                  >
                     {filter.label}
                     <X size={12} />
-                  </button>
+                  </VibeButton>
                 ))}
               </div>
             )}

@@ -14,6 +14,7 @@ import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { Input } from '@/components/ui/input';
+import { Button as VibeButton } from '@/components/ui/button';
 import { FieldError, FormAlert, focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
 import { toAsciiDigits } from '@/lib/iranian/national-code';
 import { isValidIranianMobile } from '@/lib/iranian/phone-number';
@@ -285,9 +286,9 @@ function OtpForm({ flow, idPrefix }: { flow: OtpFlow; idPrefix: string }) {
       >
         ورود به حساب
       </LoadingButton>
-      <button className="text-link" type="button" onClick={flow.backToPhone}>
+      <VibeButton variant="ghost" size="sm" className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100" type="button" onClick={flow.backToPhone}>
         تغییر شماره موبایل
-      </button>
+      </VibeButton>
     </form>
   );
 }
@@ -331,13 +332,13 @@ export function OtpAuthPanel({ variant = 'modal', onModeChange, onDone }: AuthPa
       <FormAlert>{flow.error}</FormAlert>
 
       <div className="auth-panel-links">
-        <button className="text-link" type="button" onClick={() => onModeChange?.('forgot')}>
+        <VibeButton variant="ghost" size="sm" className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100" type="button" onClick={() => onModeChange?.('forgot')}>
           فراموشی رمز یا دسترسی به حسابت؟
-        </button>
+        </VibeButton>
         {onModeChange ? (
-          <button className="text-link" type="button" onClick={() => onModeChange('signup')}>
+          <VibeButton variant="ghost" size="sm" className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100" type="button" onClick={() => onModeChange('signup')}>
             حساب نداری؟ ثبت‌نام
-          </button>
+          </VibeButton>
         ) : (
           <Link className="text-link" href="/signup">حساب نداری؟ ثبت‌نام</Link>
         )}
@@ -408,9 +409,9 @@ export function EmailSignupPanel({ variant = 'modal', onModeChange, onDone }: Au
 
         <div className="auth-panel-links">
           {onModeChange ? (
-            <button className="text-link" type="button" onClick={() => onModeChange('login')}>
+            <VibeButton variant="ghost" size="sm" className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100" type="button" onClick={() => onModeChange('login')}>
               قبلاً حساب داری؟ ورود
-            </button>
+            </VibeButton>
           ) : (
             <Link className="text-link" href="/login">قبلاً حساب داری؟ ورود</Link>
           )}
@@ -571,9 +572,9 @@ export function EmailSignupPanel({ variant = 'modal', onModeChange, onDone }: Au
 
       <div className="auth-panel-links">
         {onModeChange ? (
-          <button className="text-link" type="button" onClick={() => onModeChange('login')}>
+          <VibeButton variant="ghost" size="sm" className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100" type="button" onClick={() => onModeChange('login')}>
             قبلاً حساب داری؟ ورود با شماره موبایل
-          </button>
+          </VibeButton>
         ) : (
           <Link className="text-link" href="/login">قبلاً حساب داری؟ ورود با شماره موبایل</Link>
         )}
@@ -615,9 +616,9 @@ export function ForgotPasswordPanel({ variant = 'modal', onModeChange, onDone }:
       <FormAlert>{flow.error}</FormAlert>
 
       <div className="auth-panel-links">
-        <button className="text-link" type="button" onClick={() => onModeChange?.('login')}>
+        <VibeButton variant="ghost" size="sm" className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100" type="button" onClick={() => onModeChange?.('login')}>
           بازگشت به ورود
-        </button>
+        </VibeButton>
       </div>
     </>
   );
@@ -685,9 +686,9 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
           <div className="haven-modal auth-modal-body">
             <div className="haven-modal-head">
               {state.mode === 'forgot' ? (
-                <button className="text-link" type="button" onClick={() => setMode('login')}>
+                <VibeButton variant="ghost" size="sm" className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100" type="button" onClick={() => setMode('login')}>
                   بازگشت به ورود
-                </button>
+                </VibeButton>
               ) : (
                 <div className="auth-modal-tabs" role="tablist" aria-label="نوع حساب">
                   <button
@@ -710,9 +711,9 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
                   </button>
                 </div>
               )}
-              <button type="button" className="haven-modal-close" aria-label="بستن پنجره" onClick={close}>
+              <VibeButton variant="ghost" size="icon" type="button" className="haven-modal-close" aria-label="بستن پنجره" onClick={close}>
                 <X size={18} />
-              </button>
+              </VibeButton>
             </div>
             <div className="haven-modal-scroll">
               {state.mode === 'login' && <OtpAuthPanel onModeChange={setMode} onDone={close} />}

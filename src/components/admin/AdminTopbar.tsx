@@ -18,6 +18,7 @@ import {
 import type { TabId } from '@/components/admin/types';
 import { Spinner } from '@/components/admin/admin-primitives';
 import { formatNumber, formatTime } from '@/lib/admin/format';
+import { Button as VibeButton } from '@/components/ui/button';
 
 const TAB_TITLES: Record<TabId, string> = {
   overview: 'داشبورد',
@@ -79,9 +80,9 @@ export function AdminTopbar({
 
   return (
     <header className="admin-topbar">
-      <button type="button" className="admin-mobile-menu" aria-label="باز کردن فهرست" onClick={onMenu}>
+      <VibeButton variant="ghost" size="icon" type="button" className="admin-mobile-menu" aria-label="باز کردن فهرست" onClick={onMenu}>
         <Menu size={20} />
-      </button>
+      </VibeButton>
 
       <div className="admin-breadcrumb">
         پنل مدیریت <span>/</span> <strong>{TAB_TITLES[tab]}</strong>
@@ -95,13 +96,15 @@ export function AdminTopbar({
           </span>
         )}
 
-        <button type="button" className="admin-search-trigger" onClick={onOpenSearch} aria-label="جستجوی سراسری">
+        <VibeButton variant="ghost" type="button" className="admin-search-trigger" onClick={onOpenSearch} aria-label="جستجوی سراسری">
           <Search size={17} aria-hidden="true" />
           <span>جستجو در پنل…</span>
           <kbd>Ctrl K</kbd>
-        </button>
+        </VibeButton>
 
-        <button
+        <VibeButton
+          variant="ghost"
+          size="icon"
           type="button"
           className={`admin-top-icon ${refreshing ? 'is-busy' : ''}`}
           aria-label="به‌روزرسانی اطلاعات"
@@ -110,10 +113,12 @@ export function AdminTopbar({
           disabled={refreshing}
         >
           {refreshing ? <Spinner size={16} /> : <RefreshCw size={17} />}
-        </button>
+        </VibeButton>
 
         <div className="admin-popover-anchor">
-          <button
+          <VibeButton
+            variant="ghost"
+            size="icon"
             type="button"
             className="admin-top-icon"
             aria-label="اعلان‌ها"
@@ -125,7 +130,7 @@ export function AdminTopbar({
           >
             <Bell size={18} />
             {hasNotifications && <i className="admin-bell-dot" aria-hidden="true" />}
-          </button>
+          </VibeButton>
           {notificationsOpen && (
             <>
               <button type="button" className="admin-popover-backdrop" onClick={closeMenus} aria-label="بستن اعلان‌ها" />
@@ -135,9 +140,10 @@ export function AdminTopbar({
                   <span>{hasNotifications ? 'نیازمند بررسی' : 'همه‌چیز مرتب است'}</span>
                 </div>
                 {pendingOrders > 0 && (
-                  <button
+                  <VibeButton
+                    variant="ghost"
                     type="button"
-                    className="admin-notif-item"
+                    className="admin-notif-item h-auto"
                     onClick={() => {
                       closeMenus();
                       onNavigate('orders');
@@ -150,12 +156,13 @@ export function AdminTopbar({
                       <strong>{formatNumber(pendingOrders)} سفارش در انتظار پرداخت</strong>
                       <small>برای بررسی و تغییر وضعیت، روی سفارش‌ها بزن.</small>
                     </span>
-                  </button>
+                  </VibeButton>
                 )}
                 {lowStockCount > 0 && (
-                  <button
+                  <VibeButton
+                    variant="ghost"
                     type="button"
-                    className="admin-notif-item"
+                    className="admin-notif-item h-auto"
                     onClick={() => {
                       closeMenus();
                       onNavigate('products');
@@ -168,7 +175,7 @@ export function AdminTopbar({
                       <strong>{formatNumber(lowStockCount)} تنوع کم‌موجود</strong>
                       <small>موجودی این تنوع‌ها ۵ عدد یا کمتر است.</small>
                     </span>
-                  </button>
+                  </VibeButton>
                 )}
                 {!hasNotifications && (
                   <div className="admin-notif-empty">
@@ -182,7 +189,8 @@ export function AdminTopbar({
         </div>
 
         <div className="admin-popover-anchor">
-          <button
+          <VibeButton
+            variant="ghost"
             type="button"
             className="admin-profile-button"
             aria-label="حساب مدیر"
@@ -200,7 +208,7 @@ export function AdminTopbar({
               <small>{username || 'مدیر فروشگاه'}</small>
             </span>
             <ChevronDown size={14} aria-hidden="true" />
-          </button>
+          </VibeButton>
           {profileOpen && (
             <>
               <button type="button" className="admin-popover-backdrop" onClick={closeMenus} aria-label="بستن منو" />
@@ -214,7 +222,8 @@ export function AdminTopbar({
                     <small>{username || 'مدیر فروشگاه'}</small>
                   </span>
                 </div>
-                <button
+                <VibeButton
+                  variant="ghost"
                   type="button"
                   role="menuitem"
                   onClick={() => {
@@ -223,8 +232,9 @@ export function AdminTopbar({
                   }}
                 >
                   <Sparkles size={16} /> قالب و رنگ فروشگاه
-                </button>
-                <button
+                </VibeButton>
+                <VibeButton
+                  variant="ghost"
                   type="button"
                   role="menuitem"
                   onClick={() => {
@@ -233,11 +243,12 @@ export function AdminTopbar({
                   }}
                 >
                   <CircleHelp size={16} /> راهنمای پنل
-                </button>
+                </VibeButton>
                 <Link href="/" role="menuitem" onClick={closeMenus}>
                   <Menu size={16} /> بازگشت به فروشگاه
                 </Link>
-                <button
+                <VibeButton
+                  variant="ghost"
                   type="button"
                   role="menuitem"
                   className="danger"
@@ -247,7 +258,7 @@ export function AdminTopbar({
                   }}
                 >
                   <LogOut size={16} /> خروج از حساب
-                </button>
+                </VibeButton>
               </div>
             </>
           )}

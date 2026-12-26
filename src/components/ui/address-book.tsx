@@ -281,9 +281,9 @@ export function AddressFormModal({ open, initial = null, onClose, onSaved }: Add
       <div className="haven-modal address-modal">
         <div className="haven-modal-head">
           <h2>{initial ? 'ویرایش آدرس' : 'افزودن آدرس'}</h2>
-          <button type="button" className="haven-modal-close" aria-label="بستن پنجره" onClick={onClose}>
+          <VibeButton variant="ghost" size="icon" type="button" className="haven-modal-close" aria-label="بستن پنجره" onClick={onClose}>
             <X size={18} />
-          </button>
+          </VibeButton>
         </div>
         <form className="account-form address-form" onSubmit={submit} noValidate>
           <AddressFormFields
@@ -351,23 +351,37 @@ export function AddressManager() {
               </div>
               <div className="address-actions">
                 {!address.isDefault && (
-                  <button type="button" className="text-link" onClick={() => setDefault(address.id)}>
+                  <VibeButton
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
+                    onClick={() => setDefault(address.id)}
+                  >
                     پیش‌فرض
-                  </button>
+                  </VibeButton>
                 )}
-                <button
+                <VibeButton
+                  variant="ghost"
+                  size="sm"
                   type="button"
-                  className="text-link"
+                  className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
                   onClick={() => {
                     setEditing(address);
                     setModalOpen(true);
                   }}
                 >
                   <Pencil size={13} /> ویرایش
-                </button>
-                <button type="button" className="text-link" onClick={() => remove(address.id)}>
+                </VibeButton>
+                <VibeButton
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
+                  onClick={() => remove(address.id)}
+                >
                   <Trash2 size={13} /> حذف
-                </button>
+                </VibeButton>
               </div>
             </li>
           ))}
@@ -443,9 +457,15 @@ export function AddressPicker({
       ))}
 
       <div className="address-picker-links">
-        <button type="button" className="text-link" onClick={() => setModalOpen(true)}>
+        <VibeButton
+          variant="ghost"
+          size="sm"
+          type="button"
+          className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
+          onClick={() => setModalOpen(true)}
+        >
           <Plus size={14} /> افزودن آدرس جدید
-        </button>
+        </VibeButton>
         <Link className="text-link" href="/account#addresses">
           مدیریت آدرس‌ها در حساب کاربری
         </Link>

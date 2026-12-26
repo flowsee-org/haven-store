@@ -7,7 +7,6 @@ import {
   Box,
   CalendarDays,
   Check,
-  ChevronDown,
   Clock3,
   ExternalLink,
   Package,
@@ -32,6 +31,8 @@ import {
   formatToman,
 } from '@/lib/admin/format';
 import { RANGE_OPTIONS, type RangeDays } from '@/lib/admin/order-status';
+import { Select } from '@/components/ui/select';
+import { Button as VibeButton } from '@/components/ui/button';
 
 const CHART_COLORS = ['var(--admin-accent)', '#9bc8bb', '#e8c77f', '#b5a2dd', '#dc8e9e'];
 
@@ -151,18 +152,15 @@ export function OverviewTab({
         </div>
         <label className="admin-date-button">
           <CalendarDays size={17} aria-hidden="true" />
-          <select
+          <Select
             value={range}
             onChange={(event) => onRangeChange(Number(event.target.value) as RangeDays)}
             aria-label="بازه گزارش"
-          >
-            {RANGE_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {formatNumber(option)} روز گذشته
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={15} aria-hidden="true" />
+            options={RANGE_OPTIONS.map((option) => ({
+              value: String(option),
+              label: `${formatNumber(option)} روز گذشته`,
+            }))}
+          />
         </label>
       </div>
 
@@ -173,7 +171,7 @@ export function OverviewTab({
       )}
 
       <div className="admin-quick-actions">
-        <button type="button" className="admin-quick-action primary" onClick={onAddProduct}>
+        <VibeButton variant="ghost" type="button" className="admin-quick-action primary" onClick={onAddProduct}>
           <span className="admin-quick-icon">
             <Plus size={18} />
           </span>
@@ -182,8 +180,8 @@ export function OverviewTab({
             <small>رنگ، سایز و موجودی را ثبت کن</small>
           </span>
           <ArrowLeft size={15} aria-hidden="true" />
-        </button>
-        <button type="button" className="admin-quick-action" onClick={() => onNavigate('orders')}>
+        </VibeButton>
+        <VibeButton variant="ghost" type="button" className="admin-quick-action" onClick={() => onNavigate('orders')}>
           <span className="admin-quick-icon amber">
             <Clock3 size={18} />
           </span>
@@ -192,7 +190,7 @@ export function OverviewTab({
             <small>پیگیری پرداخت و آماده‌سازی</small>
           </span>
           <ArrowLeft size={15} aria-hidden="true" />
-        </button>
+        </VibeButton>
         <Link href="/" className="admin-quick-action" target="_blank">
           <span className="admin-quick-icon green">
             <ExternalLink size={18} />
@@ -207,7 +205,8 @@ export function OverviewTab({
 
       <div className="admin-stats-grid">
         {stats.map(({ key, label, value, money, delta, icon: Icon, tone, target }) => (
-          <button
+          <VibeButton
+            variant="ghost"
             type="button"
             key={key}
             className="admin-stat-card"
@@ -237,12 +236,12 @@ export function OverviewTab({
                 </>
               )}
             </span>
-          </button>
+          </VibeButton>
         ))}
       </div>
 
       {data.inventory.lowStockCount > 0 && (
-        <button type="button" className="admin-alert-banner" onClick={() => onNavigate('products')}>
+        <VibeButton variant="ghost" type="button" className="admin-alert-banner" onClick={() => onNavigate('products')}>
           <span className="admin-alert-icon">
             <AlertTriangle size={17} />
           </span>
@@ -251,7 +250,7 @@ export function OverviewTab({
             <small>برای جلوگیری از توقف فروش، موجودی انبار را بررسی کن.</small>
           </span>
           <ArrowLeft size={15} aria-hidden="true" />
-        </button>
+        </VibeButton>
       )}
 
       <div className="admin-panels">
@@ -261,7 +260,9 @@ export function OverviewTab({
               <h2>گزارش فروش</h2>
               <p>مبلغ پرداخت‌های موفق در {data.rangeLabel}</p>
             </div>
-            <button
+            <VibeButton
+              variant="ghost"
+              size="icon"
               type="button"
               className={`admin-dots ${refreshing ? 'is-busy' : ''}`}
               aria-label="به‌روزرسانی گزارش فروش"
@@ -269,7 +270,7 @@ export function OverviewTab({
               disabled={refreshing}
             >
               <RefreshCw size={16} />
-            </button>
+            </VibeButton>
           </div>
           <div className="admin-chart-summary">
             <strong>
@@ -336,7 +337,9 @@ export function OverviewTab({
               <h2>روش‌های پرداخت</h2>
               <p>سهم مبلغ پرداخت‌شده در {data.rangeLabel}</p>
             </div>
-            <button
+            <VibeButton
+              variant="ghost"
+              size="icon"
               type="button"
               className={`admin-dots ${refreshing ? 'is-busy' : ''}`}
               aria-label="به‌روزرسانی روش‌های پرداخت"
@@ -344,7 +347,7 @@ export function OverviewTab({
               disabled={refreshing}
             >
               <RefreshCw size={16} />
-            </button>
+            </VibeButton>
           </div>
           <div
             className={`channel-donut ${data.paymentMethods.length ? '' : 'is-empty'}`}
@@ -383,9 +386,9 @@ export function OverviewTab({
             <h2>سفارش‌های اخیر</h2>
             <p>آخرین سفارش‌های ثبت‌شده در فروشگاه</p>
           </div>
-          <button type="button" className="admin-view-all" onClick={() => onNavigate('orders')}>
+          <VibeButton variant="ghost" size="sm" type="button" className="admin-view-all" onClick={() => onNavigate('orders')}>
             مشاهده همه <ArrowLeft size={14} />
-          </button>
+          </VibeButton>
         </div>
         <div className="admin-table-wrap">
           <table className="admin-orders-table">
@@ -404,9 +407,9 @@ export function OverviewTab({
                 data.recentOrders.map((order) => (
                   <tr key={order.id} className="admin-clickable-row" onClick={() => onOpenOrder(order.id)}>
                     <td className="order-id">
-                      <button type="button" className="admin-order-link">
+                      <VibeButton variant="ghost" size="sm" type="button" className="admin-order-link">
                         {order.id}
-                      </button>
+                      </VibeButton>
                     </td>
                     <td>
                       <span className="order-customer-avatar">{order.customer[0]}</span>
@@ -453,7 +456,8 @@ export function OverviewTab({
         </div>
         <div className="admin-themes">
           {themes.map((item) => (
-            <button
+            <VibeButton
+              variant="ghost"
               key={item.id}
               type="button"
               onClick={() => setTheme(item.id)}
@@ -470,7 +474,7 @@ export function OverviewTab({
                 <small>{item.note}</small>
               </span>
               <span className="theme-check">{theme === item.id && <Check size={14} />}</span>
-            </button>
+            </VibeButton>
           ))}
         </div>
         <div className="theme-source-note">
@@ -482,9 +486,9 @@ export function OverviewTab({
         <span>
           <Package size={14} /> آخرین به‌روزرسانی گزارش: {data.rangeLabel}
         </span>
-        <button type="button" className="admin-view-all" onClick={() => onNavigate('products')}>
+        <VibeButton variant="ghost" size="sm" type="button" className="admin-view-all" onClick={() => onNavigate('products')}>
           مدیریت محصولات <ArrowLeft size={14} />
-        </button>
+        </VibeButton>
       </div>
     </div>
   );

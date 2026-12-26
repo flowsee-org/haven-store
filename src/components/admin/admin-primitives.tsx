@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { orderStatusLabel, orderStatusTone } from '@/lib/admin/order-status';
 import { formatNumber } from '@/lib/admin/format';
+import { Button as VibeButton } from '@/components/ui/button';
 
 export function Spinner({ size = 16, className = '' }: { size?: number; className?: string }) {
   return <Loader2 size={size} className={`admin-spin ${className}`} aria-hidden="true" />;
@@ -82,7 +83,9 @@ export function Pagination({
         نمایش {formatNumber(first)} تا {formatNumber(last)} از {formatNumber(total)}
       </span>
       <div className="admin-pagination-pages">
-        <button
+        <VibeButton
+          variant="ghost"
+          size="sm"
           type="button"
           className="admin-page-button"
           onClick={() => onPageChange(page - 1)}
@@ -90,9 +93,11 @@ export function Pagination({
           aria-label="صفحه قبل"
         >
           <ChevronRight size={15} />
-        </button>
+        </VibeButton>
         {pages.map((item) => (
-          <button
+          <VibeButton
+            variant="ghost"
+            size="sm"
             type="button"
             key={item}
             className={`admin-page-button ${item === page ? 'active' : ''}`}
@@ -101,9 +106,11 @@ export function Pagination({
             aria-current={item === page ? 'page' : undefined}
           >
             {formatNumber(item)}
-          </button>
+          </VibeButton>
         ))}
-        <button
+        <VibeButton
+          variant="ghost"
+          size="sm"
           type="button"
           className="admin-page-button"
           onClick={() => onPageChange(page + 1)}
@@ -111,7 +118,7 @@ export function Pagination({
           aria-label="صفحه بعد"
         >
           <ChevronLeft size={15} />
-        </button>
+        </VibeButton>
       </div>
     </div>
   );
@@ -177,9 +184,9 @@ export function AdminErrorState({
         <strong>ارتباط برقرار نشد</strong>
         <p>{message}</p>
       </div>
-      <button type="button" className="admin-button admin-button-ghost" onClick={onRetry}>
+      <VibeButton type="button" variant="ghost" className="admin-button admin-button-ghost" onClick={onRetry}>
         <RefreshCw size={14} /> تلاش دوباره
-      </button>
+      </VibeButton>
     </div>
   );
 }
@@ -231,11 +238,12 @@ export function ConfirmDialog({
         <h3 id="admin-confirm-title">{title}</h3>
         {description && <p>{description}</p>}
         <div className="admin-confirm-actions">
-          <button type="button" className="admin-button admin-button-ghost" onClick={onCancel} disabled={loading}>
+          <VibeButton type="button" variant="ghost" className="admin-button admin-button-ghost" onClick={onCancel} disabled={loading}>
             {cancelLabel}
-          </button>
-          <button
+          </VibeButton>
+          <VibeButton
             type="button"
+            variant={tone === 'danger' ? 'destructive' : 'default'}
             className={`admin-button ${tone === 'danger' ? 'admin-button-danger' : 'admin-button-primary'}`}
             onClick={onConfirm}
             disabled={loading}
@@ -243,7 +251,7 @@ export function ConfirmDialog({
           >
             {loading ? <Spinner size={15} /> : null}
             {confirmLabel}
-          </button>
+          </VibeButton>
         </div>
       </div>
     </div>,
@@ -298,8 +306,8 @@ export function CopyButton({ value, onCopied }: { value: string; onCopied: () =>
   };
 
   return (
-    <button type="button" className="admin-icon-button" onClick={copy} aria-label="کپی شماره سفارش" title="کپی">
+    <VibeButton variant="ghost" size="icon" type="button" className="admin-icon-button" onClick={copy} aria-label="کپی شماره سفارش" title="کپی">
       {copied ? <Check size={14} /> : <Copy size={14} />}
-    </button>
+    </VibeButton>
   );
 }
