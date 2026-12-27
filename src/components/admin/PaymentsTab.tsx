@@ -7,7 +7,7 @@ import {
   CreditCard,
   RefreshCw,
   Wallet,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import type { DashboardData, OrderListResponse } from '@/components/admin/types';
 import {
   AdminErrorState,

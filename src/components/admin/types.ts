@@ -55,6 +55,8 @@ export interface AdminOrderDetail {
   receiptReference: string | null;
   paymentExpiredAt: string | null;
   paymentVerifiedAt: string | null;
+  trackingNumber: string | null;
+  shippingCarrier: string | null;
 }
 
 export interface DashboardData {

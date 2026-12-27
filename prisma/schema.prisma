@@ -33,6 +33,7 @@ model Product {
   isActive    Boolean          @default(true)
   variants    ProductVariant[]
   favorites   Favorite[]
+  stockAlerts StockAlert[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 }
@@ -79,6 +80,10 @@ model Order {
   paymentExpiredAt  DateTime?   // Deadline after which the order is auto-cancelled
   paymentVerifiedBy String?     // Admin user who verified the payment
   paymentVerifiedAt DateTime?   // When the payment was verified
+
+  // ---- Shipping / postal tracking fields ----
+  trackingNumber    String?     // Postal tracking code given to the customer
+  shippingCarrier   String?     // Carrier name (Iran Post, Tipax, ...)
 
   @@index([accountPhone])
 }
@@ -169,8 +174,10 @@ model RefreshToken {
 
 model Address {
   id             String   @id @default(uuid())
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Phone of the signed-in account that saved the address (OTP sessions have no User row).
+  accountPhone   String
   title          String
   recipientName  String
   recipientPhone String
@@ -188,6 +195,7 @@ model Address {
   updatedAt      DateTime @updatedAt
 
   @@index([userId])
+  @@index([accountPhone])
 }
 
 model Favorite {
@@ -202,6 +210,14 @@ model Favorite {
 
   @@unique([userId, productId])
   @@unique([accountPhone, productId])
+}
+
+/// Cart snapshot keyed by phone so OTP accounts sync across devices without requiring a User row.
+model AccountCart {
+  accountPhone String   @id
+  items        Json     @default("[]")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 // ---- Discount codes managed from the admin panel ----
@@ -228,4 +244,40 @@ model ReceiptImage {
   createdAt   DateTime @default(now())
 
   @@index([orderNumber])
+}
+
+// ---- "Notify me when back in stock" requests ----
+model StockAlert {
+  id           String    @id @default(cuid())
+  productId    String
+  product      Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size         String
+  colorName    String?
+  phone        String
+  /// Phone of the signed-in account that asked, when available.
+  accountPhone String?
+  notifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@unique([productId, size, phone])
+  @@index([productId])
+}
+
+// ---- Customer account notifications (order updates, tracking, stock alerts) ----
+model Notification {
+  id           String    @id @default(cuid())
+  /// Phone of the signed-in account the notice belongs to.
+  accountPhone String
+  /// ORDER_STATUS, TRACKING or STOCK_ALERT.
+  type         String
+  title        String
+  body         String
+  href         String?
+  orderNumber  String?
+  productSlug  String?
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([accountPhone, createdAt])
+  @@index([accountPhone, readAt])
 }

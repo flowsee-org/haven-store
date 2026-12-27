@@ -3,13 +3,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { Clock, CreditCard, CheckCircle2, AlertCircle, Upload, Copy, Loader2 } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Copy,
+  CreditCard,
+  Loader2,
+  Upload,
+} from '@/components/ui/hugeicons';
 import { formatToman } from '@/lib/iranian/currency';
 import { ReceiptUpload } from '@/components/ui/receipt-upload';
 import { CardPaymentSection } from '@/components/ui/card-payment';
-import { LoadingButton } from '@/components/ui/loading-button';
-import { Button as VibeButton } from '@/components/ui/button';
-import { FormAlert } from '@/components/ui/form-feedback';
+import { VibeExpandCard } from '@/components/vibe/expandable';
+import { VibeToaster, toast } from '@/components/vibe/toast';
 import { cancelLocalOrder, markLocalOrderPaid, readLocalOrders } from '@/lib/client/orders';
 import { orderStatusLabel } from '@/lib/admin/order-status';
 
@@ -52,18 +59,23 @@ function CopyButton({ text, label }: { text: string; label: string }) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      toast({ tone: 'success', title: 'کپی شد', description: label });
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      /* clipboard unavailable */
+      toast({ tone: 'error', title: 'کپی انجام نشد', description: 'مرورگر اجازهٔ دسترسی به حافظه را نداد.' });
     }
   };
   return (
-    <>
-      <VibeButton variant="ghost" size="icon" className="copy-chip" onClick={copy} title={label} aria-label={label}>
-        {copied ? <CheckCircle2 size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-      </VibeButton>
-      {copied && <span className="copy-chip-note" role="status">کپی شد</span>}
-    </>
+    <button
+      type="button"
+      className={`vk-copy-btn${copied ? ' is-copied' : ''}`}
+      onClick={copy}
+      title={label}
+      aria-label={label}
+    >
+      {copied ? <CheckCircle2 size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+      <span>{copied ? 'کپی شد' : 'کپی'}</span>
+    </button>
   );
 }
 
@@ -167,6 +179,7 @@ export default function PaymentTrackingPage() {
       if (localOrder) {
         cancelLocalOrder(order.orderNumber);
         setConfirmingCancel(false);
+        toast({ tone: 'info', title: 'سفارش لغو شد', description: 'سفارش از فهرست پرداخت‌های در انتظار خارج شد.' });
         await load();
         return;
       }
@@ -175,13 +188,18 @@ export default function PaymentTrackingPage() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setCancelError(body.error ?? 'لغو سفارش انجام نشد. دوباره تلاش کن.');
+        const message = body.error ?? 'لغو سفارش انجام نشد. دوباره تلاش کن.';
+        setCancelError(message);
+        toast({ tone: 'error', title: 'لغو سفارش انجام نشد', description: message });
         return;
       }
       setConfirmingCancel(false);
+      toast({ tone: 'success', title: 'سفارش لغو شد', description: 'موجودی کالاها به فروشگاه برگشت.' });
       await load();
     } catch {
-      setCancelError('ارتباط با سرور برقرار نشد. دوباره تلاش کن.');
+      const message = 'ارتباط با سرور برقرار نشد. دوباره تلاش کن.';
+      setCancelError(message);
+      toast({ tone: 'error', title: 'ارتباط برقرار نشد', description: message });
     } finally {
       setCancelling(false);
     }
@@ -197,82 +215,97 @@ export default function PaymentTrackingPage() {
         : isFailed
           ? 'پرداخت ناموفق'
           : 'در انتظار تأیید پرداخت');
+  const statusTone = isPaid ? 'is-success' : isExpired || isFailed ? 'is-error' : 'is-pending';
 
   if (state === 'loading') {
     return (
-      <main id="main" className="section-shell page-shell">
-        <nav className="breadcrumb" aria-label="مسیر صفحه">
-          <Link href="/">هاون</Link>
-          <span>/</span>
-          <span>پیگیری پرداخت</span>
-        </nav>
-        <div className="track-page">
-          <div className="track-loading">
-            <Loader2 size={26} className="spinner" aria-hidden="true" />
+      <main id="main" className="vk-pay-page">
+        <div className="section-shell">
+          <nav className="vk-crumb" aria-label="مسیر صفحه">
+            <Link href="/">هاون</Link>
+            <span aria-hidden="true">/</span>
+            <span>پیگیری پرداخت</span>
+          </nav>
+          <div className="vk-pay-state-card is-loading" role="status">
+            <span className="vk-pay-state-icon" aria-hidden="true">
+              <Loader2 size={26} className="vk-spin" />
+            </span>
             <p>در حال دریافت وضعیت سفارش…</p>
           </div>
         </div>
+        <VibeToaster />
       </main>
     );
   }
 
   if (state === 'error') {
     return (
-      <main id="main" className="section-shell page-shell">
-        <nav className="breadcrumb" aria-label="مسیر صفحه">
-          <Link href="/">هاون</Link>
-          <span>/</span>
-          <span>پیگیری پرداخت</span>
-        </nav>
-        <div className="track-page">
-          <div className="track-state is-expired">
-            <AlertCircle size={32} aria-hidden="true" />
+      <main id="main" className="vk-pay-page">
+        <div className="section-shell">
+          <nav className="vk-crumb" aria-label="مسیر صفحه">
+            <Link href="/">هاون</Link>
+            <span aria-hidden="true">/</span>
+            <span>پیگیری پرداخت</span>
+          </nav>
+          <div className="vk-pay-state-card is-error" role="alert">
+            <span className="vk-pay-state-icon" aria-hidden="true">
+              <AlertCircle size={30} />
+            </span>
             <h1>ارتباط با سرور برقرار نشد</h1>
             <p>وضعیت پرداختت را نتوانستیم بگیریم. دوباره تلاش کن یا چند دقیقه بعد برگرد.</p>
-            <VibeButton variant="ghost" className="ghost-button" onClick={() => void load()}>تلاش دوباره</VibeButton>
+            <button type="button" className="vk-pill vk-pill--solid" onClick={() => void load()}>
+              تلاش دوباره
+            </button>
           </div>
         </div>
+        <VibeToaster />
       </main>
     );
   }
 
   if (state === 'not-found' || !order) {
     return (
-      <main id="main" className="section-shell page-shell">
-        <nav className="breadcrumb" aria-label="مسیر صفحه">
-          <Link href="/">هاون</Link>
-          <span>/</span>
-          <span>پیگیری پرداخت</span>
-        </nav>
-        <div className="track-page">
-          <div className="track-state is-expired">
-            <AlertCircle size={32} aria-hidden="true" />
+      <main id="main" className="vk-pay-page">
+        <div className="section-shell">
+          <nav className="vk-crumb" aria-label="مسیر صفحه">
+            <Link href="/">هاون</Link>
+            <span aria-hidden="true">/</span>
+            <span>پیگیری پرداخت</span>
+          </nav>
+          <div className="vk-pay-state-card is-muted" role="alert">
+            <span className="vk-pay-state-icon" aria-hidden="true">
+              <AlertCircle size={30} />
+            </span>
             <h1>سفارشی پیدا نشد</h1>
             <p>
               شماره سفارش <bdi dir="ltr">{orderNumber}</bdi> در سیستم پیدا نشد. شماره را بررسی کن یا سفارش تازه‌ای ثبت کن.
             </p>
-            <Link className="primary-button" href="/products">بازدید از فروشگاه</Link>
+            <Link className="vk-pill vk-pill--solid" href="/products">بازدید از فروشگاه</Link>
           </div>
         </div>
+        <VibeToaster />
       </main>
     );
   }
 
   return (
-    <main id="main" className="section-shell page-shell">
-      <nav className="breadcrumb" aria-label="مسیر صفحه">
-        <Link href="/">هاون</Link>
-        <span>/</span>
-        <span>پیگیری پرداخت</span>
-      </nav>
+    <main id="main" className="vk-pay-page">
+      <div className="section-shell">
+        <nav className="vk-crumb" aria-label="مسیر صفحه">
+          <Link href="/">هاون</Link>
+          <span aria-hidden="true">/</span>
+          <span>پیگیری پرداخت</span>
+        </nav>
 
-      <div className="track-page">
-        <header className="track-head">
-          <span className={`track-head-icon${isPaid ? ' is-paid' : ''}`}>
-            {isPaid ? <CheckCircle2 size={20} aria-hidden="true" /> : <CreditCard size={20} aria-hidden="true" />}
+        <header className={`vk-pay-head ${statusTone}`}>
+          <span className={`vk-pay-head-icon ${statusTone}`} aria-hidden="true">
+            {isPaid ? <CheckCircle2 size={22} /> : isExpired || isFailed ? <AlertCircle size={22} /> : <CreditCard size={22} />}
           </span>
-          <div>
-            <h1>پیگیری سفارش <bdi dir="ltr">{order.orderNumber}</bdi></h1>
+          <div className="vk-pay-head-copy">
+            <span className="vk-kicker">وضعیت پرداخت</span>
+            <h1>
+              پیگیری سفارش <bdi dir="ltr">{order.orderNumber}</bdi>
+            </h1>
             <p>
               {isPaid
                 ? 'پرداخت تأیید شد'
@@ -283,70 +316,172 @@ export default function PaymentTrackingPage() {
                     : 'در انتظار تأیید'}
             </p>
           </div>
+          <span className={`vk-pay-status-pill ${statusTone}`}>{statusText}</span>
         </header>
 
-        <div className="track-grid">
-          <div className="track-row">
-            <span>وضعیت سفارش</span>
-            <strong className={`track-value ${isPaid ? 'is-paid' : isExpired || isFailed ? 'is-expired' : 'is-pending'}`}>
-              {statusText}
-            </strong>
+        <div className="vk-pay-layout">
+          <div className="vk-pay-main">
+            {!isPaid && (isFailed || needsCardStep) ? (
+              <section className="vk-pay-section" aria-labelledby="pay-card-title">
+                <div className="vk-pay-section-head">
+                  <h2 id="pay-card-title">{isFailed ? 'پرداخت دوباره' : 'شروع پرداخت'}</h2>
+                  <p>
+                    {isFailed
+                      ? 'پرداخت قبلی تأیید نشد. شماره کارت و نام صاحب کارت را دوباره وارد کن تا شماره کارت مقصد و مهلت تازه بگیری.'
+                      : 'شماره کارت و نام صاحب کارتت را وارد کن تا شماره کارت مقصد و مهلت پرداخت را بگیری.'}
+                  </p>
+                </div>
+                <CardPaymentSection
+                  orderNumber={order.orderNumber}
+                  amountToman={order.totalAmount}
+                  onStatusChange={handleStatusChange}
+                />
+              </section>
+            ) : null}
+
+            {order.status === 'PENDING_PAYMENT' && order.paymentMethod === 'CARD_TO_CARD' && !order.receiptUrl ? (
+              <section className="vk-pay-section" aria-labelledby="card-destination-title">
+                <div className="vk-pay-section-head">
+                  <h2 id="card-destination-title">واریز به شماره کارت</h2>
+                </div>
+                <div className="vk-card-destination">
+                  <span className="vk-card-bank">{bankName}</span>
+                  <div className="vk-card-pan-row">
+                    <bdi className="vk-card-pan" dir="ltr">{maskedCard}</bdi>
+                    {maskedCard ? <CopyButton text={maskedCard} label="کپی شماره کارت" /> : null}
+                  </div>
+                  {order.paymentExpiredAt ? (
+                    <p className="vk-expiry">
+                      <Clock size={13} aria-hidden="true" />
+                      مهلت پرداخت تا {formatInstant(order.paymentExpiredAt)}
+                    </p>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+
+            {canUploadReceipt ? (
+              <section className="vk-pay-section" aria-label="ثبت فیش پرداخت">
+                <ReceiptUpload
+                  orderNumber={order.orderNumber}
+                  amountToman={order.totalAmount}
+                  merchantCardPan={maskedCard ?? undefined}
+                  paymentExpiredAt={order.paymentExpiredAt ?? undefined}
+                  onUploaded={() => void load()}
+                />
+              </section>
+            ) : null}
+
+            {order.receiptUrl && !isPaid ? (
+              <section className="vk-pay-section">
+                <div className="vk-status-banner is-wait" role="status">
+                  <span className="vk-status-icon" aria-hidden="true">
+                    <Upload size={18} />
+                  </span>
+                  <div>
+                    <strong>فیش پرداختت ثبت شد</strong>
+                    <p>
+                      فیش در انتظار بررسی تیم هاون است.
+                      {order.receiptReference ? (
+                        <> مرجع بانکی: <bdi dir="ltr">{order.receiptReference}</bdi></>
+                      ) : null}
+                    </p>
+                  </div>
+                </div>
+              </section>
+            ) : null}
+
+            {isPaid ? (
+              <section className="vk-pay-section">
+                <div className="vk-pay-state-card is-success" role="status">
+                  <span className="vk-result-icon" aria-hidden="true">
+                    <CheckCircle2 size={34} />
+                  </span>
+                  <h2>پرداخت تأیید شد</h2>
+                  <p>سفارشت پرداخت شد و در حال آماده‌سازی است.</p>
+                  {order.paidAt ? <p className="vk-pay-state-meta">زمان تأیید: {formatInstant(order.paidAt)}</p> : null}
+                </div>
+              </section>
+            ) : null}
+
+            {isExpired && !isPaid ? (
+              <section className="vk-pay-section">
+                <div className="vk-pay-state-card is-error" role="alert">
+                  <span className="vk-result-icon" aria-hidden="true">
+                    <AlertCircle size={34} />
+                  </span>
+                  <h2>مهلت پرداخت به پایان رسیده</h2>
+                  <p>برای خرید دوباره، سفارش تازه‌ای ثبت کن.</p>
+                  <Link className="vk-pill vk-pill--solid" href="/products">ادامه خرید</Link>
+                </div>
+              </section>
+            ) : null}
           </div>
 
-          <div className="track-row">
-            <span>مبلغ قابل پرداخت</span>
-            <strong className="track-value is-amount">{formatToman(order.totalAmount)}</strong>
-          </div>
-
-          {order.paymentReference && (
-            <div className="track-row">
-              <span>شماره مرجع پرداخت</span>
-              <div className="track-value-row">
-                <bdi dir="ltr" className="track-mono">{order.paymentReference}</bdi>
-                <CopyButton text={order.paymentReference} label="کپی شماره مرجع" />
+          <aside className="vk-pay-side">
+            <section className="vk-summary-card vk-pay-summary" aria-label="خلاصه سفارش">
+              <h2>جزئیات پرداخت</h2>
+              <div className="vk-pay-track-rows">
+                <div className="vk-pay-track-row">
+                  <span>وضعیت سفارش</span>
+                  <strong className={`vk-pay-track-value ${statusTone}`}>{statusText}</strong>
+                </div>
+                <div className="vk-pay-track-row">
+                  <span>مبلغ قابل پرداخت</span>
+                  <strong className="vk-pay-track-value is-amount">{formatToman(order.totalAmount)}</strong>
+                </div>
+                {order.paymentReference ? (
+                  <div className="vk-pay-track-row">
+                    <span>شماره مرجع پرداخت</span>
+                    <div className="vk-pay-reference-row">
+                      <bdi dir="ltr" className="vk-track-mono">{order.paymentReference}</bdi>
+                      <CopyButton text={order.paymentReference} label="کپی شماره مرجع" />
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            </div>
-          )}
-        </div>
+            </section>
 
-        {!isPaid && (isFailed || needsCardStep) && (
-          <section className="track-section">
-            <h2>{isFailed ? 'پرداخت دوباره' : 'شروع پرداخت'}</h2>
-            <p>
-              {isFailed
-                ? 'پرداخت قبلی تأیید نشد. شماره کارت و نام صاحب کارت را دوباره وارد کن تا شماره کارت مقصد و مهلت تازه بگیری.'
-                : 'شماره کارت و نام صاحب کارتت را وارد کن تا شماره کارت مقصد و مهلت پرداخت را بگیری.'}
-            </p>
-            <CardPaymentSection
-              orderNumber={order.orderNumber}
-              amountToman={order.totalAmount}
-              onStatusChange={handleStatusChange}
-            />
-          </section>
-        )}
-
-        {canCancel && (
-          <section className="track-section">
-            <h2>لغو سفارش</h2>
-            {confirmingCancel ? (
-              <>
-                <p>سفارش لغو شود؟ موجودی به فروشگاه برمی‌گردد و برای خرید باید سفارش تازه ثبت کنی.</p>
-                <FormAlert>{cancelError}</FormAlert>
-                <div className="track-cancel-actions">
-                  <LoadingButton
+            {canCancel ? (
+              <VibeExpandCard
+                id="cancel-step"
+                step={<AlertCircle size={15} />}
+                title="لغو سفارش"
+                summary={confirmingCancel ? 'تأیید لغو سفارش' : 'قبل از تأیید پرداخت می‌توانی لغو کنی'}
+                open={confirmingCancel}
+                onToggle={() => {
+                  if (cancelling) return;
+                  setCancelError('');
+                  setConfirmingCancel((open) => !open);
+                }}
+              >
+                <p className="vk-step-lead">
+                  سفارش لغو شود؟ موجودی به فروشگاه برمی‌گردد و برای خرید باید سفارش تازه ثبت کنی.
+                </p>
+                {cancelError ? (
+                  <div className="vk-alert is-error" role="alert">
+                    <AlertCircle size={16} aria-hidden="true" />
+                    <span>{cancelError}</span>
+                  </div>
+                ) : null}
+                <div className="vk-cancel-actions">
+                  <button
                     type="button"
-                    className="ghost-button"
-                    loading={cancelling}
-                    loadingText="در حال لغو..."
+                    className="vk-primary-action"
+                    disabled={cancelling}
+                    aria-busy={cancelling}
                     onClick={() => void cancelOrder()}
                   >
-                    بله، سفارش لغو شود
-                  </LoadingButton>
-                  <VibeButton
-                    variant="ghost"
-                    size="sm"
+                    {cancelling ? (
+                      <Loader2 size={16} className="vk-spin" aria-hidden="true" />
+                    ) : (
+                      <AlertCircle size={15} aria-hidden="true" />
+                    )}
+                    <span>{cancelling ? 'در حال لغو…' : 'بله، سفارش لغو شود'}</span>
+                  </button>
+                  <button
                     type="button"
-                    className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
+                    className="vk-pill vk-pill--glass"
                     disabled={cancelling}
                     onClick={() => {
                       setConfirmingCancel(false);
@@ -354,102 +489,18 @@ export default function PaymentTrackingPage() {
                     }}
                   >
                     بی‌خیال
-                  </VibeButton>
+                  </button>
                 </div>
-              </>
-            ) : (
-              <>
-                <p>اگر منصرف شدی، قبل از تأیید پرداخت می‌توانی سفارش را لغو کنی.</p>
-                <FormAlert>{cancelError}</FormAlert>
-                <VibeButton
-                  variant="ghost"
-                  className="ghost-button"
-                  onClick={() => {
-                    setCancelError('');
-                    setConfirmingCancel(true);
-                  }}
-                >
-                  لغو سفارش
-                </VibeButton>
-              </>
-            )}
-          </section>
-        )}
+              </VibeExpandCard>
+            ) : null}
+          </aside>
+        </div>
 
-        {order.status === 'PENDING_PAYMENT' && order.paymentMethod === 'CARD_TO_CARD' && !order.receiptUrl && (
-          <section className="track-section">
-            <h2>واریز به شماره کارت</h2>
-            <div className="track-card-box">
-              <p className="track-card-bank">{bankName}</p>
-              <div className="track-card-pan">
-                <span>{maskedCard}</span>
-                {maskedCard && <CopyButton text={maskedCard} label="کپی شماره کارت" />}
-              </div>
-              {order.paymentExpiredAt && (
-                <p className="track-expiry">
-                  <Clock size={13} aria-hidden="true" />
-                  مهلت پرداخت تا {formatInstant(order.paymentExpiredAt)}
-                </p>
-              )}
-            </div>
-          </section>
-        )}
-
-        {canUploadReceipt && (
-          <section className="track-section">
-            <h2>ثبت فیش پرداخت</h2>
-            <p>بعد از واریز مبلغ، لینک فیش و شماره پیگیری بانکی را ثبت کن تا سفارشت تأیید شود.</p>
-            <ReceiptUpload
-              orderNumber={order.orderNumber}
-              amountToman={order.totalAmount}
-              merchantCardPan={maskedCard ?? undefined}
-              paymentExpiredAt={order.paymentExpiredAt ?? undefined}
-              onUploaded={() => void load()}
-            />
-          </section>
-        )}
-
-        {order.receiptUrl && !isPaid && (
-          <section className="track-section">
-            <div className="pay-state is-wait">
-              <Upload size={17} aria-hidden="true" />
-              <div>
-                <strong>فیش پرداختت ثبت شد</strong>
-                <p>
-                  فیش در انتظار بررسی تیم هاون است.
-                  {order.receiptReference && <> مرجع بانکی: <bdi dir="ltr">{order.receiptReference}</bdi></>}
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {isPaid && (
-          <section className="track-section">
-            <div className="track-state is-success">
-              <CheckCircle2 size={36} aria-hidden="true" />
-              <h2>پرداخت تأیید شد</h2>
-              <p>سفارشت پرداخت شد و در حال آماده‌سازی است.</p>
-              {order.paidAt && <p className="track-state-meta">زمان تأیید: {formatInstant(order.paidAt)}</p>}
-            </div>
-          </section>
-        )}
-
-        {isExpired && !isPaid && (
-          <section className="track-section">
-            <div className="track-state is-expired">
-              <AlertCircle size={36} aria-hidden="true" />
-              <h2>مهلت پرداخت به پایان رسیده</h2>
-              <p>برای خرید دوباره، سفارش تازه‌ای ثبت کن.</p>
-              <Link className="primary-button" href="/products">ادامه خرید</Link>
-            </div>
-          </section>
-        )}
-
-        <p className="track-foot">
+        <p className="vk-pay-foot">
           <Link href="/products">بازدید از فروشگاه</Link>
         </p>
       </div>
+      <VibeToaster />
     </main>
   );
 }

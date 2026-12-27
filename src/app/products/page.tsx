@@ -1,9 +1,9 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, BadgeCheck, Filter, Grid, List, Search, Sparkles } from 'lucide-react';
-import { Catalog } from '@/components/ui/retail-client';
-import { categoryHref, getCatalogProducts, getCategories, patternHref, storePatterns } from '@/lib/storefront';
-import type { Metadata } from 'next';
+import { BadgeCheck, Search, Sparkles } from '@/components/ui/hugeicons';
+import { VibeCatalog } from '@/components/vibe/catalog';
+import { getCatalogProducts, getCategories } from '@/lib/storefront';
 
 export const revalidate = 300; // ISR: regenerate every 5 minutes
 
@@ -58,10 +58,17 @@ export default async function ProductsPage({
   const query = get('q');
   const category = get('category');
   const pattern = get('pattern');
+  const size = get('size');
+  const sort = get('sort');
+  const minPrice = get('minPrice');
+  const maxPrice = get('maxPrice');
 
   const activeCategory = categories.find((item) => item.slug === category || item.title === category);
   const categoryProducts = category
-    ? catalogProducts.filter((item) => item.categorySlug === category || item.category === (activeCategory?.title ?? category))
+    ? catalogProducts.filter(
+        (item) =>
+          item.categorySlug === category || item.category === (activeCategory?.title ?? category),
+      )
     : catalogProducts;
   const heroImage =
     activeCategory?.image ??
@@ -89,82 +96,75 @@ export default async function ProductsPage({
           : 'دسته‌بندی یا طرح مورد نظرت را انتخاب کن.';
 
   return (
-    <main id="main" className="section-shell catalog-page">
-      <nav className="breadcrumb" aria-label="مسیر صفحه">
+    <main id="main" className="section-shell vk-catalog-page">
+      <nav className="vk-crumb" aria-label="مسیر صفحه">
         <Link href="/">هاون</Link>
-        <span>/</span>
+        <span aria-hidden="true">/</span>
         <Link href="/products">فروشگاه</Link>
-        {category && (
+        {category ? (
           <>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <span>{activeCategory?.title ?? category}</span>
           </>
-        )}
-        {pattern && !category && (
+        ) : null}
+        {pattern && !category ? (
           <>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <span>طرح {pattern}</span>
           </>
-        )}
-        {query && (
+        ) : null}
+        {query ? (
           <>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <span>نتایج جستجو</span>
           </>
-        )}
-        {isSaved && (
+        ) : null}
+        {isSaved ? (
           <>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <span>علاقه‌مندی‌ها</span>
           </>
-        )}
+        ) : null}
       </nav>
 
-      <header className={`page-intro catalog-hero${heroImage ? '' : ' catalog-hero--solo'}`}>
-        <div className="catalog-hero-copy">
-          <span className="eyebrow">
-            {isSaved ? <Sparkles size={14} /> : category ? <BadgeCheck size={14} /> : pattern ? <Sparkles size={14} /> : <Search size={14} />}
-            {isSaved ? 'انتخاب‌های تو' : category ? `دسته‌بندی ${activeCategory?.title ?? category}` : pattern ? `طرح ${pattern}` : 'فروشگاه هاون'}
+      <header className={`vk-cat-hero${heroImage ? '' : ' vk-cat-hero--solo'}`}>
+        <div className="vk-cat-hero-copy">
+          <span className="vk-cat-hero-kicker">
+            {isSaved ? (
+              <Sparkles size={14} aria-hidden="true" />
+            ) : category ? (
+              <BadgeCheck size={14} aria-hidden="true" />
+            ) : pattern ? (
+              <Sparkles size={14} aria-hidden="true" />
+            ) : (
+              <Search size={14} aria-hidden="true" />
+            )}
+            {isSaved
+              ? 'انتخاب‌های تو'
+              : category
+                ? `دسته‌بندی ${activeCategory?.title ?? category}`
+                : pattern
+                  ? `طرح ${pattern}`
+                  : 'فروشگاه هاون'}
           </span>
           <h1>{heading}</h1>
           <p>{description}</p>
         </div>
-        {heroImage && (
-          <div className="catalog-hero-image" aria-hidden="true">
-            <Image src={heroImage} alt="" fill sizes="320px" />
+        {heroImage ? (
+          <div className="vk-cat-hero-art" aria-hidden="true">
+            <Image src={heroImage} alt="" fill sizes="(max-width: 700px) 96px, 180px" />
           </div>
-        )}
+        ) : null}
       </header>
 
-      {(!isSaved && !query && (
-        <div className="ds-chips" aria-label="دسته‌بندی‌ها">
-          <Link href="/products" aria-current={category || pattern ? undefined : 'true'}>همه</Link>
-          {categories.map((item) => (
-            <Link
-              key={item.slug}
-              href={categoryHref(item.slug)}
-              aria-current={category === item.slug || category === item.title ? 'true' : undefined}
-            >
-              {item.title}
-            </Link>
-          ))}
-          {storePatterns.map((item) => (
-            <Link
-              key={item}
-              href={patternHref(item)}
-              aria-current={pattern === item ? 'true' : undefined}
-              className="ds-chips-pattern"
-            >
-              {item}
-            </Link>
-          ))}
-        </div>
-      ))}
-
-      <Catalog
-        query={query}
-        category={category}
-        pattern={pattern}
+      <VibeCatalog
+        initialQuery={query}
+        initialCategory={category}
+        initialPattern={pattern}
+        initialSize={size}
+        initialSort={sort}
+        initialMinPrice={minPrice}
+        initialMaxPrice={maxPrice}
         onlySaved={isSaved}
         catalogProducts={catalogProducts}
         categories={categories}

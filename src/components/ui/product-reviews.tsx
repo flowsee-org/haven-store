@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Send, ThumbsUp } from 'lucide-react';
+import { CheckCircle2, Send, ThumbsUp } from '@/components/ui/hugeicons';
 import { StarRating } from '@/components/ui/star-rating';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

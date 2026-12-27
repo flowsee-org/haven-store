@@ -9,7 +9,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { ArrowLeft, KeyRound, Mail, UserRound, X } from 'lucide-react';
+import { ArrowLeft, KeyRound, Mail, UserRound, X } from '@/components/ui/hugeicons';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { LoadingButton } from '@/components/ui/loading-button';

@@ -130,7 +130,7 @@ export function Field({
 /**
  * Usage:
  * ```tsx
- * import { Mail } from "lucide-react";
+ * import { Mail } from "@/components/ui/hugeicons";
  * import { Field, Input } from "@/components/ui/input";
  *
  * <Field label="شماره موبایل" htmlFor="phone" hint="۱۱ رقم، با ۰۹ شروع شود.">

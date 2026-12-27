@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "@/components/ui/hugeicons";
 import { cn, en, fa } from "@/lib/utils";
 
 export interface NumberFieldProps {

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, CreditCard, Headset, RotateCcw, Truck } from 'lucide-react';
-import { HomeBanner } from '@/components/ui/home-banner';
-import { ProductCard } from '@/components/ui/store-shell';
+import { ArrowLeft, CreditCard, Headset, RotateCcw, Truck } from '@/components/ui/hugeicons';
+import { VibeHero } from '@/components/vibe/home-hero';
+import { Magnetic, Reveal } from '@/components/vibe/primitives';
+import { VibeProductCard } from '@/components/vibe/product-card';
 import {
   categoryHref,
   categoryImage,
@@ -27,6 +28,12 @@ const promises = [
   { icon: CreditCard, title: 'پرداخت کارت‌به‌کارت', text: 'بدون درگاه، امن و ساده' },
   { icon: RotateCcw, title: 'تعویض آسان', text: 'تا ۷ روز بعد از تحویل' },
   { icon: Headset, title: 'پشتیبانی هاون', text: 'پاسخ از طریق ایمیل' },
+];
+
+const aboutFigures = [
+  { value: '۸+', label: 'مدل منتخب' },
+  { value: '۷ روز', label: 'مهلت تعویض' },
+  { value: '۲۴ ساعت', label: 'آماده ارسال' },
 ];
 
 export default async function HomePage() {
@@ -74,160 +81,226 @@ export default async function HomePage() {
   });
 
   return (
-    <main id="main" className="home">
+    <main id="main" className="vk-home">
       <h1 className="sr-only">هاون، فروشگاه پوشاک روزمره</h1>
-      {bannerSlides.length > 0 && <HomeBanner slides={bannerSlides} />}
+      <div className="section-shell">
+        <VibeHero slides={bannerSlides} />
+      </div>
 
-      <section className="hv-promises" aria-label="خدمات هاون">
-        <ul className="section-shell hv-promises-row">
-          {promises.map(({ icon: Icon, title, text }) => (
-            <li key={title}>
-              <span className="hv-promise-icon"><Icon size={19} aria-hidden="true" /></span>
-              <span className="hv-promise-copy">
-                <strong>{title}</strong>
-                <small>{text}</small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="hv-section" aria-labelledby="category-title">
-        <div className="section-shell">
-          <header className="hv-section-head">
-            <div>
-              <span className="hv-kicker">دسته‌بندی‌ها</span>
-              <h2 id="category-title">از کجا شروع می‌کنی؟</h2>
-            </div>
-            <Link href="/products" className="hv-more">
-              همه محصولات <ArrowLeft size={15} aria-hidden="true" />
-            </Link>
-          </header>
-          <div className="hv-cats">
-            {categoryCards.map((category) => (
-              <Link key={category.slug} href={category.href} className="hv-cat">
-                {category.image ? (
-                  <Image src={category.image} alt="" fill sizes="(max-width: 700px) 50vw, 25vw" />
-                ) : null}
-                <span className="hv-cat-copy">
-                  <strong>{category.title}</strong>
-                  {category.description ? <small>{category.description}</small> : null}
+      <section className="vk-promises section-shell" aria-label="خدمات هاون">
+        <Reveal>
+          <ul className="vk-promises-row">
+            {promises.map(({ icon: Icon, title, text }) => (
+              <li key={title}>
+                <span className="vk-promise-icon">
+                  <Icon size={19} aria-hidden="true" />
                 </span>
-              </Link>
+                <span className="vk-promise-copy">
+                  <strong>{title}</strong>
+                  <small>{text}</small>
+                </span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </Reveal>
       </section>
 
-      {collection.length > 0 && (
-        <section className="hv-section" aria-labelledby="collection-title">
-          <div className="section-shell">
-            <header className="hv-section-head">
+      <section className="vk-section" aria-labelledby="category-title">
+        <div className="section-shell">
+          <Reveal>
+            <header className="vk-section-head">
               <div>
-                <span className="hv-kicker">تازه رسیده</span>
-                <h2 id="collection-title">جدیدترین‌های هاون</h2>
+                <span className="vk-kicker">دسته‌بندی‌ها</span>
+                <h2 id="category-title">از کجا شروع می‌کنی؟</h2>
               </div>
-              <Link href="/products" className="hv-more">
-                دیدن همه <ArrowLeft size={15} aria-hidden="true" />
+              <Link href="/products" className="vk-more">
+                همه محصولات <ArrowLeft size={15} aria-hidden="true" />
               </Link>
             </header>
-            <div className="hv-grid">
-              {collection.map((product) => (
-                <ProductCard key={product.slug} product={product} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
-      {setProduct && setProduct.image && (
-        <section className="hv-set" aria-labelledby="set-title">
-          <div className="section-shell">
-            <div className="hv-set-inner">
-              <Link href={`/products/${setProduct.slug}`} className="hv-set-media" aria-label={`مشاهده ${setProduct.name}`}>
-                <Image
-                  src={setProduct.image}
-                  alt={setProduct.name}
-                  fill
-                  sizes="(max-width: 700px) 100vw, 48vw"
-                />
-              </Link>
-              <div className="hv-set-copy">
-                <span className="hv-kicker hv-kicker--light">ست آماده</span>
-                <h2 id="set-title">یک ست، یک استایل کامل</h2>
-                <p>
-                  تکه‌های هماهنگ هاون؛ همان ترکیبی که در عکس می‌بینی، با هم و آماده‌ی پوشیدن.
-                </p>
-                {setProduct.tag ? <p className="hv-set-note">{setProduct.tag}</p> : null}
-                <div className="hv-set-price">
-                  {setProduct.price ? <strong>{formatToman(setProduct.price)}</strong> : null}
-                  {setProduct.oldPrice ? <del>{formatToman(setProduct.oldPrice)}</del> : null}
-                </div>
-                <Link href={`/products/${setProduct.slug}`} className="hv-set-cta">
-                  دیدن ست <ArrowLeft size={16} aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className="hv-section" aria-labelledby="pattern-title">
-        <div className="section-shell">
-          <header className="hv-section-head">
-            <div>
-              <span className="hv-kicker">انتخاب طرح</span>
-              <h2 id="pattern-title">بر اساس طرح بگرد</h2>
-            </div>
-          </header>
-          <div className="hv-patterns">
-            {patternCards
-              .filter((pattern) => pattern.image)
-              .map((pattern) => (
-                <Link key={pattern.slug} href={pattern.href} className="hv-pattern">
-                  <Image src={pattern.image as string} alt="" fill sizes="(max-width: 700px) 34vw, 30vw" />
-                  <span className="hv-pattern-copy">
-                    <strong>{pattern.title}</strong>
-                    <span>دیدن این طرح‌ها <ArrowLeft size={13} aria-hidden="true" /></span>
+            <div className="vk-cats">
+              {categoryCards.map((category) => (
+                <Link key={category.slug} href={category.href} className="vk-cat">
+                  {category.image ? (
+                    <Image src={category.image} alt="" fill sizes="(max-width: 700px) 50vw, 25vw" />
+                  ) : null}
+                  <span className="vk-cat-go" aria-hidden="true">
+                    <ArrowLeft size={16} />
+                  </span>
+                  <span className="vk-cat-copy">
+                    <strong>{category.title}</strong>
+                    {category.description ? <small>{category.description}</small> : null}
                   </span>
                 </Link>
               ))}
-          </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {moreProducts.length > 0 && (
-        <section className="hv-section" aria-labelledby="more-title">
+      {collection.length > 0 ? (
+        <section className="vk-section" aria-labelledby="collection-title">
           <div className="section-shell">
-            <header className="hv-section-head">
-              <div>
-                <span className="hv-kicker">ادامه کالکشن</span>
-                <h2 id="more-title">این‌ها را هم ببین</h2>
-              </div>
-              <Link href="/products" className="hv-more">
-                دیدن همه <ArrowLeft size={15} aria-hidden="true" />
-              </Link>
-            </header>
-            <div className="hv-rail">
-              {moreProducts.map((product) => (
-                <ProductCard key={product.slug} product={product} />
+            <Reveal>
+              <header className="vk-section-head">
+                <div>
+                  <span className="vk-kicker">تازه رسیده</span>
+                  <h2 id="collection-title">جدیدترین‌های هاون</h2>
+                </div>
+                <Link href="/products" className="vk-more">
+                  دیدن همه <ArrowLeft size={15} aria-hidden="true" />
+                </Link>
+              </header>
+            </Reveal>
+
+            <div className="vk-grid">
+              {collection.map((product, index) => (
+                <Reveal key={product.slug} delay={index * 70}>
+                  <VibeProductCard product={product} />
+                </Reveal>
               ))}
             </div>
           </div>
         </section>
-      )}
+      ) : null}
 
-      <section className="section-shell hv-about" aria-labelledby="about-title">
-        <span className="hv-kicker">هاون</span>
-        <h2 id="about-title">لباس روزمره، به سبک خودت</h2>
-        <p>
-          هاون با چند مدل محدود شروع شد: شلوارهای راحتی، تیشرت‌های ساده و بلوزهایی که با هر روزت جور باشند.
-          هر مدل را با عکس نزدیک، جنس پارچه و سایزهای موجودش می‌بینی تا انتخاب مطمئن باشد.
-        </p>
-        <Link href="/about" className="ghost-button">
-          درباره هاون <ArrowLeft size={16} aria-hidden="true" />
-        </Link>
+      {setProduct && setProduct.image ? (
+        <section className="vk-set" aria-labelledby="set-title">
+          <div className="section-shell">
+            <Reveal>
+              <div className="vk-set-inner">
+                <Link
+                  href={`/products/${setProduct.slug}`}
+                  className="vk-set-media"
+                  aria-label={`مشاهده ${setProduct.name}`}
+                >
+                  <Image
+                    src={setProduct.image}
+                    alt={setProduct.name}
+                    fill
+                    sizes="(max-width: 900px) 100vw, 52vw"
+                  />
+                </Link>
+
+                <div className="vk-set-copy">
+                  <span className="vk-kicker vk-kicker--light">ست آماده</span>
+                  <h2 id="set-title">یک ست، یک استایل کامل</h2>
+                  <p>
+                    تکه‌های هماهنگ هاون؛ همان ترکیبی که در عکس می‌بینی، با هم و آماده‌ی پوشیدن.
+                  </p>
+                  {setProduct.tag ? <p className="vk-set-note">{setProduct.tag}</p> : null}
+                  <div className="vk-set-price">
+                    {setProduct.price ? <strong>{formatToman(setProduct.price)}</strong> : null}
+                    {setProduct.oldPrice ? <del>{formatToman(setProduct.oldPrice)}</del> : null}
+                  </div>
+                  <Magnetic>
+                    <Link
+                      href={`/products/${setProduct.slug}`}
+                      className="vk-pill vk-pill--light vk-set-cta"
+                    >
+                      دیدن ست <ArrowLeft size={16} aria-hidden="true" />
+                    </Link>
+                  </Magnetic>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="vk-section" aria-labelledby="pattern-title">
+        <div className="section-shell">
+          <Reveal>
+            <header className="vk-section-head">
+              <div>
+                <span className="vk-kicker">انتخاب طرح</span>
+                <h2 id="pattern-title">بر اساس طرح بگرد</h2>
+              </div>
+            </header>
+
+            <div className="vk-patterns">
+              {patternCards
+                .filter((pattern) => pattern.image)
+                .map((pattern) => (
+                  <Link key={pattern.slug} href={pattern.href} className="vk-pattern">
+                    <Image
+                      src={pattern.image as string}
+                      alt=""
+                      fill
+                      sizes="(max-width: 700px) 34vw, 32vw"
+                    />
+                    <span className="vk-pattern-copy">
+                      <strong>{pattern.title}</strong>
+                      <span>
+                        دیدن این طرح‌ها <ArrowLeft size={13} aria-hidden="true" />
+                      </span>
+                    </span>
+                  </Link>
+                ))}
+            </div>
+          </Reveal>
+        </div>
       </section>
+
+      {moreProducts.length > 0 ? (
+        <section className="vk-section" aria-labelledby="more-title">
+          <div className="section-shell">
+            <Reveal>
+              <header className="vk-section-head">
+                <div>
+                  <span className="vk-kicker">ادامه کالکشن</span>
+                  <h2 id="more-title">این‌ها را هم ببین</h2>
+                </div>
+                <Link href="/products" className="vk-more">
+                  دیدن همه <ArrowLeft size={15} aria-hidden="true" />
+                </Link>
+              </header>
+            </Reveal>
+
+            <Reveal delay={80}>
+              <div className="vk-rail">
+                {moreProducts.map((product) => (
+                  <VibeProductCard key={product.slug} product={product} />
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+      ) : null}
+
+      <div className="section-shell">
+        <Reveal>
+          <section className="vk-about" aria-labelledby="about-title">
+            <div>
+              <span className="vk-kicker">هاون</span>
+              <h2 id="about-title">لباس روزمره، به سبک خودت</h2>
+              <p>
+                هاون با چند مدل محدود شروع شد: شلوارهای راحتی، تیشرت‌های ساده و بلوزهایی که با هر روزت جور باشند.
+                هر مدل را با عکس نزدیک، جنس پارچه و سایزهای موجودش می‌بینی تا انتخاب مطمئن باشد.
+              </p>
+              <div className="vk-about-actions">
+                <Magnetic>
+                  <Link href="/about" className="vk-pill vk-pill--solid">
+                    درباره هاون <ArrowLeft size={16} aria-hidden="true" />
+                  </Link>
+                </Magnetic>
+                <Link href="/products" className="vk-pill vk-pill--glass">
+                  گشت‌وگذار در فروشگاه
+                </Link>
+              </div>
+            </div>
+
+            <ul className="vk-about-figures" aria-label="هاون در یک نگاه">
+              {aboutFigures.map((item) => (
+                <li key={item.label}>
+                  <strong>{item.value}</strong>
+                  <span>{item.label}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </Reveal>
+      </div>
     </main>
   );
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import '../admin.css';
+import '../admin-vibe.css';
+import { VibeToaster } from '@/components/vibe/toast';
 
 export const metadata: Metadata = {
   title: 'پنل مدیریت',
@@ -9,5 +11,10 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <VibeToaster />
+    </>
+  );
 }

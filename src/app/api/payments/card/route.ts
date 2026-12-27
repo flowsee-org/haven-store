@@ -5,6 +5,7 @@ import { processCardPayment } from '@/lib/payments/card';
 import { formatShetabCard, getShetabBankInfo } from '@/lib/iranian/shetab';
 import { isDatabaseConfigured } from '@/lib/catalog';
 import { normalizeOrderStatus } from '@/lib/admin/order-status';
+import { buildOrderStatusNotification } from '@/lib/notifications-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -243,6 +244,11 @@ export async function POST(req: NextRequest) {
       data: updateData,
       include: { items: true },
     });
+
+    if (isSimulation) {
+      const notification = buildOrderStatusNotification(order, 'PAID');
+      if (notification) await prisma.notification.create({ data: notification });
+    }
 
     return NextResponse.json({
       order: updated,

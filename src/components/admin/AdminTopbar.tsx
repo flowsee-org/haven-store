@@ -14,7 +14,7 @@ import {
   RefreshCw,
   Search,
   Sparkles,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import type { TabId } from '@/components/admin/types';
 import { Spinner } from '@/components/admin/admin-primitives';
 import { formatNumber, formatTime } from '@/lib/admin/format';

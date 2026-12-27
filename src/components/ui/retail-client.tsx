@@ -16,7 +16,7 @@ import {
   Grid,
   List,
   Loader2,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import { products, type HavenProduct } from '@/lib/mock-products';
 import { getReviewStats } from '@/lib/reviews';
 import { formatToman, toPersianDigits } from '@/lib/iranian/currency';
@@ -26,8 +26,11 @@ import { Button as VibeButton } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useSaved } from '@/lib/client/favorites';
+import { useSession } from '@/components/ui/auth-modal';
+import { cartLineLimit, mergeCartItems, normalizeCartItems, type CartItem } from '@/lib/cart';
 
-export { useSaved };
+export { useSaved, cartLineLimit };
+export type { CartItem };
 
 export interface StoreCategorySummary {
   slug: string;
@@ -671,94 +674,254 @@ export function ProductGallery({ product: p }: { product: HavenProduct }) {
   );
 }
 
-export type CartItem = {
-  variantId: string;
-  quantity: number;
-  unitPrice: number;
-  name: string;
-  image: string;
-  slug: string;
-  colorHex: string;
-  colorName?: string;
-  size: string;
-  /** Stock of this variant when it was added, so the cart never asks for more. */
-  stock?: number;
-};
-
 const CART_STORAGE_KEY = 'haven-cart';
-const MAX_LINE_QUANTITY = 100;
+const CART_ACCOUNT_KEY = 'haven-cart-account';
+type CartListener = (items: CartItem[]) => void;
+type CartMutation = (items: CartItem[]) => CartItem[];
 
-/** Most units of a line the cart allows: the variant's stock when known. */
-export function cartLineLimit(stock: number | undefined): number {
-  if (typeof stock !== 'number' || !Number.isFinite(stock)) return MAX_LINE_QUANTITY;
-  return Math.max(1, Math.min(MAX_LINE_QUANTITY, Math.trunc(stock)));
-}
+let cachedCart: CartItem[] = [];
+let cartHydrated = false;
+let activeCartPhone: string | null = null;
+let syncedCartPhone: string | null | undefined = undefined;
+let cartSyncInFlight: Promise<void> | null = null;
+let syncingCartPhone: string | null = null;
+let accountCartSyncEnabled = false;
+let pendingCartMutations: CartMutation[] = [];
+let accountCartWrites: Promise<void> = Promise.resolve();
+const cartListeners = new Set<CartListener>();
 
 function readCart(): CartItem[] {
+  if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    return normalizeCartItems(raw ? JSON.parse(raw) : []);
   } catch {
     return [];
   }
 }
 
+function publishCart(next: unknown) {
+  const normalized = normalizeCartItems(next);
+  const changed = JSON.stringify(normalized) !== JSON.stringify(cachedCart);
+  cachedCart = normalized;
+  cartHydrated = true;
+  if (!changed) return;
+  for (const listener of cartListeners) listener(cachedCart);
+}
+
+function currentCart(): CartItem[] {
+  if (!cartHydrated) publishCart(readCart());
+  return cachedCart;
+}
+
+function writeLocalCart(next: CartItem[]) {
+  const normalized = normalizeCartItems(next);
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(normalized));
+    } catch {
+      /* storage can be full or blocked */
+    }
+    window.dispatchEvent(new Event('haven-cart'));
+  }
+  publishCart(normalized);
+}
+
+function readCartOwner(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(CART_ACCOUNT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeCartOwner(phone: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CART_ACCOUNT_KEY, phone);
+  } catch {
+    /* storage can be full or blocked */
+  }
+}
+
+interface AccountCartResponse {
+  items?: unknown;
+  preview?: boolean;
+  error?: string;
+}
+
+async function requestAccountCart(method: 'GET' | 'POST' | 'PUT', items?: CartItem[]): Promise<AccountCartResponse> {
+  let response: Response;
+  try {
+    response = await fetch('/api/account/cart', {
+      method,
+      cache: 'no-store',
+      ...(method === 'GET'
+        ? {}
+        : {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items }),
+          }),
+    });
+  } catch {
+    throw new Error('Cart request could not reach the server.');
+  }
+  const body = (await response.json().catch(() => null)) as AccountCartResponse | null;
+  if (!response.ok) throw new Error(body?.error ?? 'Cart request failed.');
+  return body ?? {};
+}
+
+async function syncAccountCart(phone: string | null): Promise<void> {
+  if (syncedCartPhone === phone) return;
+  if (cartSyncInFlight) {
+    await cartSyncInFlight;
+    if (syncedCartPhone === phone) return;
+  }
+
+  const task = (async () => {
+    if (phone === null) {
+      activeCartPhone = null;
+      accountCartSyncEnabled = false;
+      syncedCartPhone = null;
+      return;
+    }
+
+    activeCartPhone = phone;
+    accountCartSyncEnabled = false;
+    syncingCartPhone = phone;
+    pendingCartMutations = [];
+    const guestCart = currentCart();
+
+    try {
+      const response = await requestAccountCart('GET');
+      if (response.preview || !Array.isArray(response.items)) {
+        syncedCartPhone = phone;
+        return;
+      }
+
+      let accountItems = normalizeCartItems(response.items);
+      if (readCartOwner() === null && guestCart.length > 0) {
+        const merged = await requestAccountCart('POST', guestCart);
+        if (merged.preview || !Array.isArray(merged.items)) {
+          syncedCartPhone = phone;
+          return;
+        }
+        accountItems = normalizeCartItems(merged.items);
+      }
+
+      writeCartOwner(phone);
+      writeLocalCart(accountItems);
+
+      while (pendingCartMutations.length > 0) {
+        const mutations = pendingCartMutations.splice(0);
+        accountItems = mutations.reduce((items, mutate) => normalizeCartItems(mutate(items)), accountItems);
+        writeLocalCart(accountItems);
+        const saved = await requestAccountCart('PUT', accountItems);
+        if (saved.preview || !Array.isArray(saved.items)) {
+          syncedCartPhone = phone;
+          return;
+        }
+        accountItems = normalizeCartItems(saved.items);
+        if (pendingCartMutations.length === 0) writeLocalCart(accountItems);
+      }
+
+      accountCartSyncEnabled = true;
+      syncedCartPhone = phone;
+    } catch {
+      accountCartSyncEnabled = false;
+      syncedCartPhone = phone;
+    } finally {
+      if (syncingCartPhone === phone) syncingCartPhone = null;
+      pendingCartMutations = [];
+    }
+  })();
+
+  cartSyncInFlight = task;
+  try {
+    await task;
+  } finally {
+    if (cartSyncInFlight === task) cartSyncInFlight = null;
+  }
+}
+
+function queueAccountCartWrite(phone: string, items: CartItem[]) {
+  const snapshot = normalizeCartItems(items);
+  accountCartWrites = accountCartWrites
+    .catch(() => undefined)
+    .then(async () => {
+      if (activeCartPhone !== phone || !accountCartSyncEnabled) return;
+      try {
+        const response = await requestAccountCart('PUT', snapshot);
+        if (response.preview && activeCartPhone === phone) accountCartSyncEnabled = false;
+      } catch {
+        /* The browser copy remains available if the account API is offline. */
+      }
+    });
+}
+
 export function useCart() {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const { user, loading: sessionLoading } = useSession();
+  const [items, setItems] = useState<CartItem[]>(() => (cartHydrated ? cachedCart : []));
+
   useEffect(() => {
-    const read = () => setItems(readCart());
-    read();
-    window.addEventListener('haven-cart', read);
-    window.addEventListener('storage', read);
+    const listener: CartListener = (next) => setItems(next);
+    cartListeners.add(listener);
+    if (!cartHydrated) publishCart(readCart());
+    else setItems(cachedCart);
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === CART_STORAGE_KEY) publishCart(readCart());
+    };
+    const onCartChange = () => publishCart(readCart());
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('haven-cart', onCartChange);
     return () => {
-      window.removeEventListener('haven-cart', read);
-      window.removeEventListener('storage', read);
+      cartListeners.delete(listener);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('haven-cart', onCartChange);
     };
   }, []);
-  const persist = (next: CartItem[]) => {
-    try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(next));
-    } catch { }
-    window.dispatchEvent(new Event('haven-cart'));
-  };
-  const addItem = (item: CartItem) => {
-    const limit = cartLineLimit(item.stock);
-    const next = items.some((x) => x.variantId === item.variantId)
-      ? items.map((x) =>
-        x.variantId === item.variantId
-          ? {
-            ...x,
-            stock: item.stock ?? x.stock,
-            quantity: Math.min(limit, x.quantity + Math.max(1, item.quantity)),
-          }
-          : x
-      )
-      : [...items, { ...item, quantity: Math.min(limit, Math.max(1, item.quantity)) }];
-    persist(next);
-    setItems(next);
-  };
-  const setQuantity = (variantId: string, quantity: number) => {
-    const current = items.find((x) => x.variantId === variantId);
-    const limit = cartLineLimit(current?.stock);
-    const next =
-      quantity <= 0
-        ? items.filter((x) => x.variantId !== variantId)
-        : items.map((x) =>
-          x.variantId === variantId ? { ...x, quantity: Math.min(limit, Math.trunc(quantity)) } : x
-        );
-    persist(next);
-    setItems(next);
-  };
-  const removeItem = (variantId: string) => {
-    const next = items.filter((x) => x.variantId !== variantId);
-    persist(next);
-    setItems(next);
-  };
-  const clearCart = () => {
-    persist([]);
-    setItems([]);
-  };
+
+  const phone = user?.phone ?? null;
+  useEffect(() => {
+    if (sessionLoading) return;
+    void syncAccountCart(phone);
+  }, [phone, sessionLoading]);
+
+  const mutate = useCallback((mutation: CartMutation) => {
+    const next = normalizeCartItems(mutation(currentCart()));
+    writeLocalCart(next);
+    if (activeCartPhone && syncingCartPhone === activeCartPhone && cartSyncInFlight) {
+      pendingCartMutations.push(mutation);
+    } else if (activeCartPhone && accountCartSyncEnabled) {
+      queueAccountCartWrite(activeCartPhone, next);
+    }
+  }, []);
+
+  const addItem = useCallback((item: CartItem) => {
+    mutate((current) => mergeCartItems(current, [item]));
+  }, [mutate]);
+
+  const setQuantity = useCallback((variantId: string, quantity: number) => {
+    mutate((current) => {
+      const item = current.find((entry) => entry.variantId === variantId);
+      if (quantity <= 0) return current.filter((entry) => entry.variantId !== variantId);
+      const limit = cartLineLimit(item?.stock);
+      return current.map((entry) => (
+        entry.variantId === variantId
+          ? { ...entry, quantity: Math.max(1, Math.min(limit, Math.trunc(quantity))) }
+          : entry
+      ));
+    });
+  }, [mutate]);
+
+  const removeItem = useCallback((variantId: string) => {
+    mutate((current) => current.filter((entry) => entry.variantId !== variantId));
+  }, [mutate]);
+
+  const clearCart = useCallback(() => mutate(() => []), [mutate]);
+
   return { items, addItem, setQuantity, removeItem, clearCart };
 }
 

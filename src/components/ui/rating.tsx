@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Star } from "lucide-react";
+import { Star } from "@/components/ui/hugeicons";
 import { cn, fa } from "@/lib/utils";
 
 export interface RatingProps {

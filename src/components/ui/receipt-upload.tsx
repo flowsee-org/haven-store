@@ -9,23 +9,18 @@ import {
   type FormEvent,
 } from 'react';
 import {
+  AlertCircle,
   Camera,
   CheckCircle2,
   Clock,
   Image as ImageIcon,
+  Loader2,
   Receipt,
   Trash2,
   Upload,
-} from 'lucide-react';
-import { LoadingButton } from '@/components/ui/loading-button';
-import { Input } from '@/components/ui/input';
-import { Button as VibeButton } from '@/components/ui/button';
-import {
-  FieldError,
-  FormAlert,
-  focusFirstInvalid,
-  useFieldErrors,
-} from '@/components/ui/form-feedback';
+} from '@/components/ui/hugeicons';
+import { focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
+import { toast } from '@/components/vibe/toast';
 import { formatToman } from '@/lib/iranian/currency';
 import { toAsciiDigits } from '@/lib/iranian/national-code';
 
@@ -185,6 +180,11 @@ export function ReceiptUpload({
     setUploadedUrl(null);
   };
 
+  const failReceipt = (message: string) => {
+    setError(message);
+    toast({ tone: 'error', title: 'ثبت فیش انجام نشد', description: message });
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -219,12 +219,12 @@ export function ReceiptUpload({
         const upload = await fetch('/api/payments/receipt/upload', { method: 'POST', body: payload });
         const uploadBody = await upload.json().catch(() => ({}));
         if (!upload.ok) {
-          setError(uploadBody.error || 'آپلود عکس فیش انجام نشد. دوباره تلاش کن.');
+          failReceipt(uploadBody.error || 'آپلود عکس فیش انجام نشد. دوباره تلاش کن.');
           return;
         }
         receiptUrl = typeof uploadBody.receiptUrl === 'string' ? uploadBody.receiptUrl : null;
         if (!receiptUrl) {
-          setError('آپلود عکس فیش انجام نشد. دوباره تلاش کن.');
+          failReceipt('آپلود عکس فیش انجام نشد. دوباره تلاش کن.');
           return;
         }
         setUploadedUrl(receiptUrl);
@@ -237,13 +237,18 @@ export function ReceiptUpload({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.error || 'فیش پرداختت ثبت نشد. دوباره تلاش کن.');
+        failReceipt(body.error || 'فیش پرداختت ثبت نشد. دوباره تلاش کن.');
         return;
       }
       setUploaded(true);
+      toast({
+        tone: 'success',
+        title: 'فیش پرداخت ثبت شد',
+        description: 'فیشت دریافت شد؛ نتیجهٔ بررسی برایت ثبت می‌شود.',
+      });
       onUploaded?.();
     } catch {
-      setError('نتوانستیم به سرور وصل شویم. اتصالت را بررسی کن و دوباره تلاش کن.');
+      failReceipt('نتوانستیم به سرور وصل شویم. اتصالت را بررسی کن و دوباره تلاش کن.');
     } finally {
       setSubmitting(false);
     }
@@ -262,8 +267,10 @@ export function ReceiptUpload({
 
   if (uploaded) {
     return (
-      <div className="receipt-done" role="status">
-        <CheckCircle2 size={30} aria-hidden="true" />
+      <div className="vk-receipt-done" role="status">
+        <span className="vk-receipt-done-icon" aria-hidden="true">
+          <CheckCircle2 size={30} />
+        </span>
         <h3>فیش پرداخت ثبت شد</h3>
         <p>فیشت دریافت شد؛ بعد از بررسی تیم هاون، سفارشت تأیید می‌شود.</p>
       </div>
@@ -275,68 +282,73 @@ export function ReceiptUpload({
     : '';
 
   return (
-    <div className="receipt-card">
-      <div className="pay-card-head">
-        <span className="pay-card-icon"><Upload size={18} aria-hidden="true" /></span>
+    <div className="vk-receipt-card">
+      <div className="vk-payment-head">
+        <span className="vk-payment-icon" aria-hidden="true">
+          <Upload size={19} />
+        </span>
         <div>
           <h2>ثبت فیش پرداخت</h2>
           <p>بعد از واریز، عکس فیش را انتخاب یا بگیر و شماره پیگیری بانکی را وارد کن.</p>
         </div>
       </div>
 
-      <div className="pay-amount">
+      <div className="vk-payment-amount">
         <span>مبلغ قابل پرداخت</span>
         <strong>{formatToman(amountToman)}</strong>
       </div>
 
-      {merchantCardPan && (
-        <div className="pay-destination">
-          <h3><Receipt size={14} aria-hidden="true" /> شماره کارت مقصد</h3>
-          <p className="pay-pan">{merchantCardPan}</p>
+      {merchantCardPan ? (
+        <div className="vk-pay-box">
+          <h3>
+            <Receipt size={15} aria-hidden="true" /> شماره کارت مقصد
+          </h3>
+          <div className="vk-pan-row">
+            <span className="vk-pan">{merchantCardPan}</span>
+          </div>
         </div>
-      )}
+      ) : null}
 
-      {expiryLabel && (
-        <p className="pay-expiry">
-          <Clock size={12} aria-hidden="true" />
+      {expiryLabel ? (
+        <p className="vk-expiry">
+          <Clock size={13} aria-hidden="true" />
           {expiryLabel}
         </p>
-      )}
+      ) : null}
 
-      <form className="pay-form" onSubmit={handleSubmit} noValidate>
-        <div className="pay-field">
-          <span className="pay-label">عکس فیش پرداخت</span>
+      <form className="vk-payment-form" onSubmit={handleSubmit} noValidate>
+        <div className="vk-field">
+          <span className="vk-field-label">عکس فیش پرداخت</span>
 
           {image ? (
-            <div className="receipt-picked">
+            <div className="vk-receipt-picked">
               {/* Local preview of the photo that will be uploaded. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                className="receipt-picked-img"
+                className="vk-receipt-picked-img"
                 src={image.previewUrl}
                 alt="پیش‌نمایش عکس فیش پرداخت"
               />
-              <div className="receipt-picked-copy">
+              <div className="vk-receipt-picked-copy">
                 <strong>عکس فیش آماده است</strong>
                 <small>{sizeLabel}</small>
               </div>
-              <VibeButton
-                variant="ghost"
-                size="icon"
-                className="icon-button"
+              <button
+                type="button"
+                className="vk-receipt-remove"
                 aria-label="حذف عکس فیش"
                 onClick={removeImage}
                 disabled={busy}
               >
-                <Trash2 size={16} />
-              </VibeButton>
+                <Trash2 size={16} aria-hidden="true" />
+              </button>
             </div>
           ) : null}
 
-          <div className="receipt-pick-actions" role="group" aria-label="انتخاب عکس فیش پرداخت">
-            <VibeButton
-              variant="outline"
-              className="receipt-pick-btn"
+          <div className="vk-receipt-pick-actions" role="group" aria-label="انتخاب عکس فیش پرداخت">
+            <button
+              type="button"
+              className="vk-pick-btn"
               onClick={() => galleryRef.current?.click()}
               disabled={busy}
               aria-invalid={errors.image ? true : undefined}
@@ -344,18 +356,23 @@ export function ReceiptUpload({
             >
               <ImageIcon size={18} aria-hidden="true" />
               <span>{preparing ? 'در حال آماده‌سازی عکس…' : image ? 'انتخاب دوباره از گالری' : 'انتخاب از گالری'}</span>
-            </VibeButton>
-            <VibeButton
-              variant="outline"
-              className="receipt-pick-btn"
+            </button>
+            <button
+              type="button"
+              className="vk-pick-btn"
               onClick={() => cameraRef.current?.click()}
               disabled={busy}
             >
               <Camera size={18} aria-hidden="true" />
               <span>{image ? 'گرفتن عکس دوباره' : 'گرفتن عکس'}</span>
-            </VibeButton>
+            </button>
           </div>
-          <FieldError id="receipt-image-error">{errors.image}</FieldError>
+          {errors.image ? (
+            <p className="vk-field-error" id="receipt-image-error" role="alert">
+              <AlertCircle size={12} aria-hidden="true" />
+              {errors.image}
+            </p>
+          ) : null}
         </div>
 
         <input
@@ -382,10 +399,11 @@ export function ReceiptUpload({
           aria-label="گرفتن عکس فیش پرداخت با دوربین"
         />
 
-        <div className="pay-field">
+        <div className="vk-field">
           <label htmlFor="receipt-reference">شماره پیگیری بانکی</label>
-          <Input
+          <input
             id="receipt-reference"
+            className="vk-input is-ltr"
             inputMode="numeric"
             dir="ltr"
             value={receiptReference}
@@ -397,21 +415,34 @@ export function ReceiptUpload({
             aria-invalid={Boolean(errors.receiptReference) || undefined}
             aria-describedby={errors.receiptReference ? 'receipt-reference-error' : undefined}
           />
-          <FieldError id="receipt-reference-error">{errors.receiptReference}</FieldError>
+          {errors.receiptReference ? (
+            <p className="vk-field-error" id="receipt-reference-error" role="alert">
+              <AlertCircle size={12} aria-hidden="true" />
+              {errors.receiptReference}
+            </p>
+          ) : null}
         </div>
 
-        <FormAlert>{error}</FormAlert>
+        {error ? (
+          <div className="vk-alert is-error" role="alert">
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        ) : null}
 
-        <LoadingButton
-          fullWidth
-          disabled={submitting || preparing}
-          loading={submitting}
-          loadingText="در حال ثبت فیش..."
+        <button
           type="submit"
-          rightIcon={<Upload size={16} />}
+          className="vk-primary-action vk-receipt-submit"
+          disabled={submitting || preparing}
+          aria-busy={submitting}
         >
-          ثبت فیش و تأیید درخواست پرداخت
-        </LoadingButton>
+          {submitting ? (
+            <Loader2 size={17} className="vk-spin" aria-hidden="true" />
+          ) : (
+            <Upload size={17} aria-hidden="true" />
+          )}
+          <span>{submitting ? 'در حال ثبت فیش…' : 'ثبت فیش و تأیید درخواست پرداخت'}</span>
+        </button>
       </form>
     </div>
   );

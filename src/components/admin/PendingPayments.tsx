@@ -1,9 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Clock, CreditCard, RefreshCw, Loader2 as LucideSpinner, X, Copy } from 'lucide-react';
+import { CheckCircle2, Clock, Copy, CreditCard, RefreshCw } from '@/components/ui/hugeicons';
 import { formatToman } from '@/lib/admin/format';
 import { Button as VibeButton } from '@/components/ui/button';
+import {
+  AdminErrorState,
+  EmptyState,
+  Spinner,
+} from '@/components/admin/admin-primitives';
+import { toast } from '@/components/vibe/toast';
 import { receiptImageIdFromUrl } from '@/lib/receipts/image';
 
 interface PendingPayment {
@@ -32,6 +38,7 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
   const [verifying, setVerifying] = useState<string | null>(null); // orderNumber being verified
   const [cancellingExpired, setCancellingExpired] = useState(false);
   const [notice, setNotice] = useState('');
+  const [noticeTone, setNoticeTone] = useState<'success' | 'error'>('success');
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -73,9 +80,15 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
       }
       if (!res.ok) throw new Error(body.error ?? 'پرداخت تأیید نشد. وضعیت سفارش را بررسی کن و دوباره تلاش کن.');
       setData((current) => current.filter((p) => p.orderNumber !== orderNumber));
+      toast({
+        tone: action === 'approve' ? 'success' : 'info',
+        title: action === 'approve' ? 'پرداخت تأیید شد' : 'پرداخت رد شد',
+        description: `سفارش ${orderNumber} بررسی و به‌روزرسانی شد.`,
+      });
       onPaymentVerified();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'پرداخت تأیید نشد. وضعیت سفارش را بررسی کن و دوباره تلاش کن.');
+      const message = err instanceof Error ? err.message : 'پرداخت تأیید نشد. وضعیت سفارش را بررسی کن و دوباره تلاش کن.';
+      toast({ tone: 'error', title: 'تأیید پرداخت انجام نشد', description: message });
     } finally {
       setVerifying(null);
     }
@@ -94,12 +107,27 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
       if (!res.ok) {
         throw new Error(body.error ?? 'لغو سفارش‌های منقضی انجام نشد. دوباره تلاش کن.');
       }
-      setNotice(body.message ?? 'سفارش‌های منقضی لغو شدند و موجودی‌شان برگشت.');
+      const message = body.message ?? 'سفارش‌های منقضی لغو شدند و موجودی‌شان برگشت.';
+      setNoticeTone('success');
+      setNotice(message);
+      toast({ tone: 'success', title: 'سفارش‌های منقضی لغو شدند', description: message });
       await loadPayments();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'لغو سفارش‌های منقضی انجام نشد. دوباره تلاش کن.');
+      const message = err instanceof Error ? err.message : 'لغو سفارش‌های منقضی انجام نشد. دوباره تلاش کن.';
+      setNoticeTone('error');
+      setNotice(message);
+      toast({ tone: 'error', title: 'لغو سفارش‌های منقضی انجام نشد', description: message });
     } finally {
       setCancellingExpired(false);
+    }
+  };
+
+  const copyOrderNumber = async (orderNumber: string) => {
+    try {
+      await navigator.clipboard.writeText(orderNumber);
+      toast({ tone: 'success', title: 'کپی شد', description: `شماره سفارش ${orderNumber}` });
+    } catch {
+      toast({ tone: 'error', title: 'کپی انجام نشد', description: 'مرورگر اجازهٔ دسترسی به حافظه را نداد.' });
     }
   };
 
@@ -117,48 +145,43 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
 
   if (loading) {
     return (
-      <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--muted, #777b85)' }}>
-        <LucideSpinner size={24} style={{ animation: 'spin 1s linear infinite' }} />
-        <p style={{ marginTop: '0.5rem' }}>در حال دریافت پرداخت‌های در انتظار…</p>
-      </div>
+      <section className="admin-panel admin-pending-panel" aria-busy="true">
+        <div className="admin-pending-loading">
+          <Spinner size={22} />
+          <span>در حال دریافت پرداخت‌های در انتظار…</span>
+        </div>
+      </section>
     );
   }
 
   if (error) {
     return (
-      <div style={{ padding: '2rem', textAlign: 'center', color: '#b91c1c' }}>
-        <AlertCircle size={24} style={{ marginBottom: '0.5rem' }} />
-        <p>{error}</p>
-        <VibeButton
-          variant="default"
-          type="button"
-          className="admin-button admin-button-primary"
-          style={{ marginTop: '1rem' }}
-          onClick={() => void loadPayments()}
-        >
-          تلاش دوباره
-        </VibeButton>
-      </div>
-    );
-  }
-
-  if (data.length === 0) {
-    return (
-      <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--muted, #777b85)' }}>
-        <CheckCircle2 size={32} style={{ marginBottom: '0.5rem', color: '#16a34a' }} />
-        <p>هیچ پرداخت در انتظار تایید یافت نشد.</p>
-      </div>
+      <section className="admin-panel admin-pending-panel">
+        <AdminErrorState message={error} onRetry={() => void loadPayments()} compact />
+      </section>
     );
   }
 
   return (
-    <div style={{ padding: '1.5rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <h2 style={{ margin: 0, fontSize: '18px', color: 'var(--ink, #1f2430)' }}>پرداخت‌های در انتظار تایید</h2>
+    <section className="admin-panel admin-pending-panel">
+      <div className="admin-panel-head admin-panel-head-wrap">
+        <div className="admin-pending-title">
+          <span className="admin-pending-icon" aria-hidden="true">
+            <CreditCard size={18} />
+          </span>
+          <div>
+            <h2>پرداخت‌های در انتظار تایید</h2>
+            <p>
+              {data.length > 0
+                ? `${data.length.toLocaleString('fa-IR')} سفارش با روش کارت به کارت در انتظار تایید هستند.`
+                : 'در حال حاضر سفارشی در انتظار تایید فیش نیست.'}
+            </p>
+          </div>
+        </div>
         <VibeButton
-          variant="default"
+          variant="ghost"
           type="button"
-          className="admin-button admin-button-primary"
+          className="admin-button admin-button-ghost"
           onClick={() => void loadPayments()}
           disabled={loading}
         >
@@ -167,139 +190,172 @@ export function PendingPayments({ onUnauthorized, onPaymentVerified }: PendingPa
         </VibeButton>
       </div>
 
-      <p style={{ fontSize: '13px', color: 'var(--muted, #777b85)', marginBottom: '1rem' }}>
-        {data.length} سفارش با روش کارت به کارت در انتظار تایید هستند.
-      </p>
-
       {notice && (
-        <p role="status" style={{ marginBottom: '1rem', padding: '0.7rem 0.9rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', fontSize: '12px', color: '#166534' }}>
-          {notice}
-        </p>
-      )}
-
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-        <thead>
-          <tr style={{ textAlign: 'right', borderBottom: '2px solid var(--line, #e5e7eb)' }}>
-            <th style={{ padding: '0.75rem', color: 'var(--muted, #777b85)', fontWeight: 600 }}>شماره سفارش</th>
-            <th style={{ padding: '0.75rem', color: 'var(--muted, #777b85)', fontWeight: 600 }}>مشتری</th>
-            <th style={{ padding: '0.75rem', color: 'var(--muted, #777b85)', fontWeight: 600 }}>مبلغ</th>
-            <th style={{ padding: '0.75rem', color: 'var(--muted, #777b85)', fontWeight: 600 }}>مرجع پرداخت</th>
-            <th style={{ padding: '0.75rem', color: 'var(--muted, #777b85)', fontWeight: 600 }}>فیش</th>
-            <th style={{ padding: '0.75rem', color: 'var(--muted, #777b85)', fontWeight: 600 }}>مهلت</th>
-            <th style={{ padding: '0.75rem', color: 'var(--muted, #777b85)', fontWeight: 600 }}>عملیات</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((payment) => {
-            const isVerifying = verifying === payment.orderNumber;
-            return (
-              <tr key={payment.orderNumber} style={{ borderBottom: '1px solid var(--line, #e5e7eb)' }}>
-                <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontSize: '12px', color: 'var(--ink, #1f2430)' }}>
-                  {payment.orderNumber}
-                  <VibeButton
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    className="admin-icon-button"
-                    onClick={() => navigator.clipboard.writeText(payment.orderNumber)}
-                    aria-label="کپی شماره سفارش"
-                    title="کپی شماره سفارش"
-                  >
-                    <Copy size={12} />
-                  </VibeButton>
-                </td>
-                <td style={{ padding: '0.75rem', color: 'var(--ink, #1f2430)' }}>
-                  <strong>{payment.customerName}</strong><br />
-                  <span style={{ fontSize: '11px', color: 'var(--muted, #777b85)' }}>{payment.customerPhone}</span>
-                </td>
-                <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--ink, #1f2430)' }}>
-                  {formatToman(payment.totalAmount)}
-                </td>
-                <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontSize: '11px', color: 'var(--muted, #777b85)' }}>
-                  {payment.paymentReference ?? '-'}
-                </td>
-                <td style={{ padding: '0.75rem', color: 'var(--muted, #777b85)' }}>
-                  {payment.receiptUrl ? (
-                    <a
-                      href={payment.receiptUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title="مشاهده عکس فیش"
-                      style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', color: 'var(--accent, #bc264b)', textDecoration: 'underline', fontSize: '11px' }}
-                    >
-                      {/* Only receipt photos kept with the order get an inline thumbnail. */}
-                      {receiptImageIdFromUrl(payment.receiptUrl) ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={payment.receiptUrl}
-                          alt={`فیش پرداخت ${payment.orderNumber}`}
-                          loading="lazy"
-                          style={{ width: '64px', height: '64px', objectFit: 'contain', borderRadius: '6px', border: '1px solid var(--line, #e5e7eb)', background: '#fff' }}
-                        />
-                      ) : null}
-                      مشاهده فیش
-                    </a>
-                  ) : (
-                    <span style={{ color: '#9ca3af', fontSize: '11px' }}>وارد نشده</span>
-                  )}
-                </td>
-                <td style={{ padding: '0.75rem', fontSize: '11px', color: payment.isExpired ? '#b91c1c' : 'var(--muted, #777b85)' }}>
-                  {payment.isExpired ? 'منقضی شده' : formatExpiry(payment.paymentExpiredAt)}
-                </td>
-                <td style={{ padding: '0.75rem' }}>
-                  <div style={{ display: 'flex', gap: '0.3rem', justifyContent: 'center' }}>
-                    {!isVerifying && payment.receiptUrl ? (
-                      <VibeButton
-                        variant="default"
-                        size="sm"
-                        type="button"
-                        className="admin-button admin-button-primary"
-                        onClick={() => void verifyPayment(payment.orderNumber, 'approve')}
-                        disabled={isVerifying}
-                      >
-                        تایید
-                      </VibeButton>
-                    ) : null}
-                    {!isVerifying ? (
-                      <VibeButton
-                        variant="destructive"
-                        size="sm"
-                        type="button"
-                        className="admin-button admin-button-danger"
-                        onClick={() => void verifyPayment(payment.orderNumber, 'reject')}
-                        disabled={isVerifying}
-                      >
-                        رد
-                      </VibeButton>
-                    ) : (
-                      <LucideSpinner size={14} style={{ animation: 'spin 1s linear infinite' }} />
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-
-      {data.some((p) => p.isExpired) && (
-        <div style={{ marginTop: '1rem', padding: '0.75rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', fontSize: '12px', color: '#991b1b' }}>
-          <Clock size={14} style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} />
-          برخی سفارش‌ها مهلت پرداختشان تمام شده است. با لغو آن‌ها موجودی‌شان به فروشگاه برمی‌گردد.
-          <div style={{ marginTop: '0.6rem' }}>
-            <VibeButton
-              variant="destructive"
-              size="sm"
-              type="button"
-              className="admin-button admin-button-danger"
-              onClick={() => void cancelExpired()}
-              disabled={cancellingExpired}
-            >
-              {cancellingExpired ? 'در حال لغو…' : 'لغو منقضی‌ها و برگشت موجودی'}
-            </VibeButton>
-          </div>
+        <div className={`admin-notice admin-pending-notice ${noticeTone === 'error' ? 'is-error' : ''}`} role="status">
+          <span>
+            <CheckCircle2 size={15} /> {notice}
+          </span>
+          <VibeButton variant="ghost" size="sm" onClick={() => setNotice('')}>
+            بستن
+          </VibeButton>
         </div>
       )}
-    </div>
+
+      {data.length === 0 ? (
+        <EmptyState
+          icon={CheckCircle2}
+          title="هیچ پرداخت در انتظار تایید یافت نشد"
+          description="وقتی مشتری عکس فیش کارت‌به‌کارت را ثبت کند، اینجا برای بررسی نمایش داده می‌شود."
+        />
+      ) : (
+        <div className="admin-table-wrap admin-pending-table-wrap">
+          <table className="admin-orders-table admin-pending-table">
+            <thead>
+              <tr>
+                <th>شماره سفارش</th>
+                <th>مشتری</th>
+                <th>مبلغ</th>
+                <th>مرجع پرداخت</th>
+                <th>فیش</th>
+                <th>مهلت</th>
+                <th>عملیات</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((payment) => {
+                const isVerifying = verifying === payment.orderNumber;
+                return (
+                  <tr key={payment.orderNumber}>
+                    <td>
+                      <span className="admin-pending-order">
+                        <bdi dir="ltr">{payment.orderNumber}</bdi>
+                        <VibeButton
+                          variant="ghost"
+                          size="icon"
+                          type="button"
+                          className="admin-icon-button"
+                          onClick={() => void copyOrderNumber(payment.orderNumber)}
+                          aria-label="کپی شماره سفارش"
+                          title="کپی شماره سفارش"
+                        >
+                          <Copy size={13} />
+                        </VibeButton>
+                      </span>
+                    </td>
+                    <td>
+                      <span className="admin-customer-cell">
+                        <strong>{payment.customerName}</strong>
+                        <small dir="ltr">{payment.customerPhone}</small>
+                      </span>
+                    </td>
+                    <td>
+                      <span className="admin-price">{formatToman(payment.totalAmount)}</span>
+                    </td>
+                    <td>
+                      <bdi className="admin-pending-ref" dir="ltr">{payment.paymentReference ?? '-'}</bdi>
+                    </td>
+                    <td>
+                      {payment.receiptUrl ? (
+                        <a
+                          href={payment.receiptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="مشاهده عکس فیش"
+                          className="admin-receipt-link"
+                        >
+                          {/* Only receipt photos kept with the order get an inline thumbnail. */}
+                          {receiptImageIdFromUrl(payment.receiptUrl) ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={payment.receiptUrl}
+                              alt={`فیش پرداخت ${payment.orderNumber}`}
+                              loading="lazy"
+                              className="admin-receipt-thumb"
+                            />
+                          ) : null}
+                          <span>مشاهده فیش</span>
+                        </a>
+                      ) : (
+                        <span className="admin-muted">وارد نشده</span>
+                      )}
+                    </td>
+                    <td>
+                      {payment.isExpired ? (
+                        <span className="order-status red">
+                          <i aria-hidden="true" />
+                          منقضی شده
+                        </span>
+                      ) : (
+                        <span className="admin-date-cell">
+                          <Clock size={12} aria-hidden="true" />
+                          {formatExpiry(payment.paymentExpiredAt)}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="admin-row-actions admin-pending-actions">
+                        {!isVerifying && payment.receiptUrl ? (
+                          <VibeButton
+                            variant="default"
+                            size="sm"
+                            type="button"
+                            className="admin-button admin-button-primary admin-button-sm"
+                            onClick={() => void verifyPayment(payment.orderNumber, 'approve')}
+                            disabled={isVerifying}
+                          >
+                            <CheckCircle2 size={13} /> تایید
+                          </VibeButton>
+                        ) : null}
+                        {!isVerifying ? (
+                          <VibeButton
+                            variant="destructive"
+                            size="sm"
+                            type="button"
+                            className="admin-button admin-button-danger admin-button-sm"
+                            onClick={() => void verifyPayment(payment.orderNumber, 'reject')}
+                            disabled={isVerifying}
+                          >
+                            رد
+                          </VibeButton>
+                        ) : (
+                          <span className="admin-pending-verifying">
+                            <Spinner size={15} />
+                            در حال بررسی…
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {data.some((p) => p.isExpired) && (
+        <div className="admin-expired-note">
+          <span className="admin-expired-icon" aria-hidden="true">
+            <Clock size={16} />
+          </span>
+          <div>
+            <strong>برخی سفارش‌ها مهلت پرداختشان تمام شده است.</strong>
+            <p>با لغو آن‌ها موجودی‌شان به فروشگاه برمی‌گردد.</p>
+          </div>
+          <VibeButton
+            variant="destructive"
+            size="sm"
+            type="button"
+            className="admin-button admin-button-danger admin-button-sm"
+            onClick={() => void cancelExpired()}
+            disabled={cancellingExpired}
+            aria-busy={cancellingExpired}
+          >
+            {cancellingExpired ? <Spinner size={14} /> : <RefreshCw size={14} />}
+            {cancellingExpired ? 'در حال لغو…' : 'لغو منقضی‌ها و برگشت موجودی'}
+          </VibeButton>
+        </div>
+      )}
+    </section>
   );
 }

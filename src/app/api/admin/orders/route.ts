@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Prisma } from '@prisma/client';
 import { requireAdminAuth } from '@/lib/auth/require-admin';
 import { prisma } from '@/lib/prisma';
 import {
@@ -9,8 +8,8 @@ import {
   normalizeOrderStatus,
   orderStatusLabel,
   paymentMethodLabel,
-  statusFilterValues,
 } from '@/lib/admin/order-status';
+import { parseOrderFilters } from '@/lib/admin/order-filters';
 import { formatDateTime } from '@/lib/admin/format';
 
 export const dynamic = 'force-dynamic';
@@ -28,39 +27,15 @@ export async function GET(request: NextRequest) {
   if (authError) return authError;
 
   const params = request.nextUrl.searchParams;
-  const q = (params.get('q') ?? '').trim().slice(0, 100);
-  const statusParam = (params.get('status') ?? 'ALL').trim();
-  const paidOnly = params.get('paid') === 'true';
   const page = clampInt(params.get('page'), 1, 1, 10_000);
   const requestedPageSize = clampInt(params.get('pageSize'), 10, 1, 100);
   const pageSize = PAGE_SIZES.includes(requestedPageSize) ? requestedPageSize : 10;
 
-  if (statusParam !== 'ALL' && !normalizeOrderStatus(statusParam)) {
-    return NextResponse.json({ error: 'فیلتر وضعیت سفارش معتبر نیست.' }, { status: 400 });
+  const parsedFilters = parseOrderFilters(params);
+  if (!parsedFilters.ok) {
+    return NextResponse.json({ error: parsedFilters.error }, { status: 400 });
   }
-
-  const filters: Prisma.OrderWhereInput[] = [];
-
-  if (q) {
-    filters.push({
-      OR: [
-        { orderNumber: { contains: q, mode: 'insensitive' } },
-        { customerName: { contains: q, mode: 'insensitive' } },
-        { customerPhone: { contains: q } },
-        { items: { some: { title: { contains: q, mode: 'insensitive' } } } },
-      ],
-    });
-  }
-
-  if (statusParam !== 'ALL') {
-    filters.push({ status: { in: statusFilterValues(statusParam) } });
-  }
-
-  if (paidOnly) {
-    filters.push({ status: { in: [...PAID_ORDER_STATUS_VALUES] } });
-  }
-
-  const where: Prisma.OrderWhereInput = filters.length ? { AND: filters } : {};
+  const { where } = parsedFilters.filters;
 
   try {
     const [orders, total, statusGroups, aggregate, paidAggregate] = await Promise.all([

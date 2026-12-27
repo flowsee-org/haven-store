@@ -16,8 +16,8 @@ import {
   PackageOpen,
   RefreshCw,
   X,
-  type LucideIcon,
-} from 'lucide-react';
+  type HugeIconComponent,
+} from '@/components/ui/hugeicons';
 import { orderStatusLabel, orderStatusTone } from '@/lib/admin/order-status';
 import { formatNumber } from '@/lib/admin/format';
 import { Button as VibeButton } from '@/components/ui/button';
@@ -130,7 +130,7 @@ export function EmptyState({
   description,
   action,
 }: {
-  icon?: LucideIcon;
+  icon?: HugeIconComponent;
   title: string;
   description?: string;
   action?: ReactNode;

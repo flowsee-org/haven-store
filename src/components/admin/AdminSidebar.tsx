@@ -15,7 +15,7 @@ import {
   Store,
   Users,
   X,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import type { TabId } from '@/components/admin/types';
 import { formatNumber } from '@/lib/admin/format';
 import { Button as VibeButton } from '@/components/ui/button';

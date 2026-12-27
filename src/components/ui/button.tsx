@@ -30,7 +30,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
  *
  * Usage:
  * ```tsx
- * import { ArrowLeft, Plus } from "lucide-react";
+ * import { ArrowLeft, Plus } from "@/components/ui/hugeicons";
  * import { Button } from "@/components/ui/button";
  *
  * <Button>ثبت سفارش</Button>

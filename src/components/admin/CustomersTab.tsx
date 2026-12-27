@@ -9,7 +9,7 @@ import {
   UserRound,
   Users,
   X,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import type { CustomerListResponse } from '@/components/admin/types';
 import {
   AdminErrorState,

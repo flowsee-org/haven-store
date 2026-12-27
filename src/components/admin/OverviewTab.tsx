@@ -18,7 +18,7 @@ import {
   TrendingUp,
   Users,
   Wallet,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import type { CSSProperties } from 'react';
 import type { DashboardData, TabId } from '@/components/admin/types';
 import { StatusBadge } from '@/components/admin/admin-primitives';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState, type ReactNode, type SetStateAction } from 'react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from '@/components/ui/hugeicons';
 
 /**
  * Persian form feedback primitives shared by the storefront forms.

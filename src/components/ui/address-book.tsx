@@ -1,113 +1,30 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { MapPin, Pencil, Plus, Trash2, X } from '@/components/ui/hugeicons';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { Input } from '@/components/ui/input';
 import { Button as VibeButton } from '@/components/ui/button';
 import { FieldError, FormAlert, focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
 import { toAsciiDigits } from '@/lib/iranian/national-code';
 import { isValidIranianMobile } from '@/lib/iranian/phone-number';
+import {
+  readAddresses,
+  useSavedAddresses,
+  writeAddresses,
+  type SavedAddress,
+} from '@/lib/client/addresses';
+
+export { readAddresses, writeAddresses, useSavedAddresses };
+export type { SavedAddress };
 
 /* ------------------------------------------------------------------ */
-/* Shared address book. Addresses live in localStorage under the same  */
-/* key the account page used before, so nothing a user saved is lost.  */
-/* Every writer announces its change, so the account page and the      */
-/* checkout page stay in sync.                                         */
+/* Shared address book. Addresses live in the customer's account when   */
+/* signed in (API + database) and in localStorage otherwise, so nothing */
+/* a user saved is lost. Every writer announces its change, so the      */
+/* account page and the checkout page stay in sync.                     */
 /* ------------------------------------------------------------------ */
-
-export interface SavedAddress {
-  id: string;
-  title: string;
-  recipientName: string;
-  recipientPhone: string;
-  city: string;
-  postalCode: string;
-  addressLine: string;
-  isDefault: boolean;
-}
-
-const ADDRESSES_KEY = 'haven-addresses';
-const ADDRESSES_EVENT = 'haven:addresses-changed';
-
-export function readAddresses(): SavedAddress[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(ADDRESSES_KEY) ?? 'null');
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
-      .map((item) => ({
-        id: String(item.id ?? crypto.randomUUID()),
-        title: String(item.title ?? ''),
-        recipientName: String(item.recipientName ?? ''),
-        recipientPhone: String(item.recipientPhone ?? ''),
-        city: String(item.city ?? ''),
-        postalCode: String(item.postalCode ?? ''),
-        addressLine: String(item.addressLine ?? ''),
-        isDefault: Boolean(item.isDefault),
-      }));
-  } catch {
-    return [];
-  }
-}
-
-export function writeAddresses(list: SavedAddress[]) {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(ADDRESSES_KEY, JSON.stringify(list));
-  window.dispatchEvent(new CustomEvent(ADDRESSES_EVENT));
-}
-
-export function useSavedAddresses() {
-  const [addresses, setAddresses] = useState<SavedAddress[]>([]);
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    const sync = () => setAddresses(readAddresses());
-    sync();
-    setReady(true);
-    window.addEventListener(ADDRESSES_EVENT, sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener(ADDRESSES_EVENT, sync);
-      window.removeEventListener('storage', sync);
-    };
-  }, []);
-
-  const save = useCallback((address: SavedAddress): SavedAddress => {
-    const current = readAddresses();
-    const exists = current.some((item) => item.id === address.id);
-    let saved = address;
-    if (!exists && !current.some((item) => item.isDefault)) {
-      saved = { ...address, isDefault: true };
-    }
-    let next: SavedAddress[];
-    if (saved.isDefault) {
-      next = [saved, ...current.filter((item) => item.id !== saved.id).map((item) => ({ ...item, isDefault: false }))];
-    } else {
-      next = exists
-        ? current.map((item) => (item.id === saved.id ? saved : item))
-        : [saved, ...current];
-    }
-    writeAddresses(next);
-    return saved;
-  }, []);
-
-  const remove = useCallback((id: string) => {
-    const next = readAddresses().filter((item) => item.id !== id);
-    if (next.length > 0 && !next.some((item) => item.isDefault)) {
-      next[0] = { ...next[0], isDefault: true };
-    }
-    writeAddresses(next);
-  }, []);
-
-  const setDefault = useCallback((id: string) => {
-    writeAddresses(readAddresses().map((item) => ({ ...item, isDefault: item.id === id })));
-  }, []);
-
-  return { addresses, ready, save, remove, setDefault };
-}
 
 /* ------------------------------------------------------------------ */
 /* Validation and the form fields, shared by the account page and the  */
@@ -261,15 +178,19 @@ export function AddressFormModal({ open, initial = null, onClose, onSaved }: Add
     setBusy(true);
     try {
       const postalCode = toAsciiDigits(draft.postalCode).replace(/\D/g, '');
-      const saved = save({
+      const saved = await save({
         ...(initial ?? { id: crypto.randomUUID(), isDefault: false }),
         ...draft,
         postalCode,
       });
       onSaved?.(saved);
       onClose();
-    } catch {
-      setFormError('آدرس ذخیره نشد. دوباره تلاش کن.');
+    } catch (error) {
+      setFormError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'آدرس ذخیره نشد. دوباره تلاش کن.'
+      );
     } finally {
       setBusy(false);
     }
@@ -356,7 +277,9 @@ export function AddressManager() {
                     size="sm"
                     type="button"
                     className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
-                    onClick={() => setDefault(address.id)}
+                    onClick={() => {
+                      void setDefault(address.id);
+                    }}
                   >
                     پیش‌فرض
                   </VibeButton>
@@ -378,7 +301,9 @@ export function AddressManager() {
                   size="sm"
                   type="button"
                   className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
-                  onClick={() => remove(address.id)}
+                  onClick={() => {
+                    void remove(address.id);
+                  }}
                 >
                   <Trash2 size={13} /> حذف
                 </VibeButton>
@@ -416,57 +341,71 @@ export function AddressManager() {
 export function AddressPicker({
   selectedId,
   onSelect,
+  onAdded,
 }: {
   selectedId: string;
   onSelect: (id: string) => void;
+  onAdded?: (address: SavedAddress) => void;
 }) {
   const { addresses } = useSavedAddresses();
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
-    <div className="address-picker" role="radiogroup" aria-label="آدرس تحویل سفارش">
+    <div className="vk-address-picker" role="radiogroup" aria-label="آدرس تحویل سفارش">
       {addresses.length === 0 && (
-        <div className="address-picker-empty">
-          <MapPin size={20} aria-hidden="true" />
-          <span>هنوز نشانی ذخیره‌شده‌ای نداری؛ یک آدرس اضافه کن تا برای سفارش انتخابش کنی.</span>
+        <div className="vk-address-empty">
+          <span className="vk-address-empty-icon" aria-hidden="true">
+            <MapPin size={20} />
+          </span>
+          <div>
+            <strong>هنوز نشانی ذخیره‌شده‌ای نداری</strong>
+            <p>یک آدرس اضافه کن تا برای سفارش انتخابش کنی.</p>
+          </div>
         </div>
       )}
-      {addresses.map((address) => (
-        <label key={address.id} className={`address-option${address.id === selectedId ? ' is-selected' : ''}`}>
-          <input
-            type="radio"
-            name="delivery-address"
-            checked={address.id === selectedId}
-            onChange={() => onSelect(address.id)}
-          />
-          <span className="address-option-marker" aria-hidden="true" />
-          <span className="address-option-body">
-            <span className="address-option-title">
-              <MapPin size={14} aria-hidden="true" />
-              {address.title}
-              {address.isDefault && <span className="address-default-chip">پیش‌فرض</span>}
-            </span>
-            <span className="address-option-meta">
-              {address.recipientName} · <bdi dir="ltr">{address.recipientPhone}</bdi> · {address.city}
-            </span>
-            <small className="address-option-line">
-              {address.addressLine}{address.postalCode ? ` · کد پستی ${address.postalCode}` : ''}
-            </small>
-          </span>
-        </label>
-      ))}
 
-      <div className="address-picker-links">
-        <VibeButton
-          variant="ghost"
-          size="sm"
+      {addresses.length > 0 && (
+        <div className="vk-address-grid">
+          {addresses.map((address) => (
+            <label
+              key={address.id}
+              className={`vk-address-card${address.id === selectedId ? ' is-selected' : ''}`}
+            >
+              <input
+                type="radio"
+                name="delivery-address"
+                checked={address.id === selectedId}
+                onChange={() => onSelect(address.id)}
+              />
+              <span className="vk-address-marker" aria-hidden="true" />
+              <span className="vk-address-body">
+                <span className="vk-address-title">
+                  <MapPin size={14} aria-hidden="true" />
+                  {address.title}
+                  {address.isDefault && <span className="vk-address-default">پیش‌فرض</span>}
+                </span>
+                <span className="vk-address-meta">
+                  {address.recipientName} · <bdi dir="ltr">{address.recipientPhone}</bdi> · {address.city}
+                </span>
+                <small className="vk-address-line">
+                  {address.addressLine}
+                  {address.postalCode ? ` · کد پستی ${address.postalCode}` : ''}
+                </small>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+
+      <div className="vk-address-links">
+        <button
           type="button"
-          className="text-link h-auto rounded-none px-0 hover:bg-transparent active:scale-100"
+          className="vk-pill vk-pill--glass vk-address-add"
           onClick={() => setModalOpen(true)}
         >
-          <Plus size={14} /> افزودن آدرس جدید
-        </VibeButton>
-        <Link className="text-link" href="/account#addresses">
+          <Plus size={14} aria-hidden="true" /> افزودن آدرس جدید
+        </button>
+        <Link className="vk-address-manage" href="/account#addresses">
           مدیریت آدرس‌ها در حساب کاربری
         </Link>
       </div>
@@ -474,7 +413,10 @@ export function AddressPicker({
       <AddressFormModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSaved={(saved) => onSelect(saved.id)}
+        onSaved={(saved) => {
+          onSelect(saved.id);
+          onAdded?.(saved);
+        }}
       />
     </div>
   );

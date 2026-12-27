@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { statusFilterValues } from '@/lib/admin/order-status';
 import { restoreOrderStock } from '@/lib/orders/restock';
 import { releaseDiscountUse } from '@/lib/orders/discount-use';
+import { buildOrderStatusNotification } from '@/lib/notifications-server';
 
 /**
  * Cancels card-to-card orders whose payment deadline has passed and no receipt
@@ -35,6 +36,8 @@ export async function cancelExpiredOrders(): Promise<string[]> {
         where: { orderNumber: order.orderNumber },
         data: { status: 'CANCELLED' },
       });
+      const notification = buildOrderStatusNotification(order, 'CANCELLED');
+      if (notification) await tx.notification.create({ data: notification });
       numbers.push(order.orderNumber);
     }
     return numbers;

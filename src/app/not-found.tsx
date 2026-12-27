@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Search } from '@/components/ui/hugeicons';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {

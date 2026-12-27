@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback, forwardRef } from 'react';
-import { Loader2, Check, ShoppingBag, ArrowLeft, Heart, X } from 'lucide-react';
+import { Loader2, Check, ShoppingBag, ArrowLeft, Heart, X } from '@/components/ui/hugeicons';
 import { Button as VibeButton } from '@/components/ui/button';
 
 export interface LoadingButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

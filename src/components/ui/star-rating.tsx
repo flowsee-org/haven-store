@@ -1,6 +1,6 @@
 'use client';
 
-import { Star, StarHalf } from 'lucide-react';
+import { Star, StarHalf } from '@/components/ui/hugeicons';
 import { starsOf } from '@/lib/star-math';
 import { toPersianDigits } from '@/lib/iranian/currency';
 

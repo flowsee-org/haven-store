@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminAuth } from '@/lib/auth/require-admin';
 import { prisma } from '@/lib/prisma';
 import { normalizeOrderStatus } from '@/lib/admin/order-status';
+import { buildOrderStatusNotification } from '@/lib/notifications-server';
 import { z } from 'zod';
 import { sendSms } from '@/lib/sms';
 import { sendEmail, orderConfirmationEmail } from '@/lib/email';
@@ -70,15 +71,20 @@ export async function POST(req: NextRequest) {
     const now = new Date();
 
     if (action === 'approve') {
-      const updated = await prisma.order.update({
-        where: { orderNumber },
-        data: {
-          status: 'PAID',
-          paidAt: now,
-          paymentVerifiedBy: 'admin',
-          paymentVerifiedAt: now,
-        },
-        include: { items: true },
+      const updated = await prisma.$transaction(async (tx) => {
+        const next = await tx.order.update({
+          where: { orderNumber },
+          data: {
+            status: 'PAID',
+            paidAt: now,
+            paymentVerifiedBy: 'admin',
+            paymentVerifiedAt: now,
+          },
+          include: { items: true },
+        });
+        const notification = buildOrderStatusNotification(order, 'PAID');
+        if (notification) await tx.notification.create({ data: notification });
+        return next;
       });
 
       // Instant notification to customer (feature 4)
@@ -94,12 +100,17 @@ export async function POST(req: NextRequest) {
     }
 
     // reject
-    const updated = await prisma.order.update({
-      where: { orderNumber },
-      data: {
-        status: 'PAYMENT_FAILED',
-      },
-      include: { items: true },
+    const updated = await prisma.$transaction(async (tx) => {
+      const next = await tx.order.update({
+        where: { orderNumber },
+        data: {
+          status: 'PAYMENT_FAILED',
+        },
+        include: { items: true },
+      });
+      const notification = buildOrderStatusNotification(order, 'PAYMENT_FAILED');
+      if (notification) await tx.notification.create({ data: notification });
+      return next;
     });
 
     // Instant notification to customer (feature 4)

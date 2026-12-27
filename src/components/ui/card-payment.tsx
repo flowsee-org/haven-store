@@ -1,15 +1,23 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, Clock, Copy, CreditCard, Lock, AlertCircle } from 'lucide-react';
-import { LoadingButton } from '@/components/ui/loading-button';
-import { Input } from '@/components/ui/input';
-import { Button as VibeButton } from '@/components/ui/button';
-import { FieldError, FormAlert, focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Copy,
+  CreditCard,
+  Loader2,
+  Lock,
+} from '@/components/ui/hugeicons';
+import { focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
+import { toast } from '@/components/vibe/toast';
 import { formatToman } from '@/lib/iranian/currency';
 import { toAsciiDigits } from '@/lib/iranian/national-code';
 import { getShetabBankInfo, isValidShetabCard } from '@/lib/iranian/shetab';
 import { ReceiptUpload } from './receipt-upload';
+import { BluBankCard } from '@/components/vibe/blubank-card';
 
 type CardField = 'cardNumber' | 'cardHolder';
 
@@ -77,7 +85,9 @@ export function CardPaymentSection({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.error || 'پرداختت تکمیل نشد. شماره کارت را بررسی کن و دوباره تلاش کن.');
+        const message = body.error || 'پرداختت تکمیل نشد. شماره کارت را بررسی کن و دوباره تلاش کن.';
+        setError(message);
+        toast({ tone: 'error', title: 'پرداخت انجام نشد', description: message });
         return;
       }
       setBankName(body.payment?.bankName ?? null);
@@ -85,12 +95,24 @@ export function CardPaymentSection({
       setMerchantCardPan(body.payment?.merchantCardPan ?? null);
       setMerchantBankName(body.payment?.merchantBankName ?? null);
       setPaymentExpiredAt(body.payment?.paymentExpiredAt ?? null);
-      setPaymentStatus(
-        body.payment?.status === 'PAID' ? 'PAID' : 'PENDING_PAYMENT'
-      );
-      onStatusChange(body.payment?.status === 'PAID' ? 'PAID' : 'PENDING_PAYMENT');
+      const nextStatus = body.payment?.status === 'PAID' ? 'PAID' : 'PENDING_PAYMENT';
+      setPaymentStatus(nextStatus);
+      if (nextStatus === 'PAID') {
+        toast({ tone: 'success', title: 'پرداخت تأیید شد', description: 'سفارشت پرداخت شد و در حال آماده‌سازی است.' });
+      } else {
+        toast({
+          tone: 'info',
+          title: 'اطلاعات پرداخت صادر شد',
+          description: body.payment?.merchantCardPan
+            ? 'شماره کارت مقصد و مهلت پرداخت آماده است.'
+            : 'برای تکمیل خرید، فیش پرداخت را ثبت کن.',
+        });
+      }
+      onStatusChange(nextStatus);
     } catch {
-      setError('نتوانستیم به سرور وصل شویم. اتصالت را بررسی کن و دوباره تلاش کن.');
+      const message = 'نتوانستیم به سرور وصل شویم. اتصالت را بررسی کن و دوباره تلاش کن.';
+      setError(message);
+      toast({ tone: 'error', title: 'ارتباط برقرار نشد', description: message });
     } finally {
       setSubmitting(false);
     }
@@ -102,47 +124,56 @@ export function CardPaymentSection({
   const showReceiptUpload = paymentStatus === 'PENDING_PAYMENT';
 
   return (
-    <div className="pay-card">
-      <div className="pay-card-head">
-        <span className="pay-card-icon"><CreditCard size={18} aria-hidden="true" /></span>
+    <div className="vk-payment-card">
+      <div className="vk-payment-head">
+        <span className="vk-payment-icon" aria-hidden="true">
+          <CreditCard size={19} />
+        </span>
         <div>
           <h2>پرداخت با کارت به کارت</h2>
           <p>تنها روش پرداخت هاون</p>
         </div>
       </div>
 
-      <div className="pay-amount">
+      <div className="vk-payment-amount">
         <span>مبلغ قابل پرداخت</span>
         <strong>{amountLabel}</strong>
       </div>
 
-      {paymentStatus === 'PAID' && (
-        <div className="pay-state is-success" role="status">
-          <CheckCircle2 size={18} aria-hidden="true" />
+      {!paymentStatus || paymentStatus === 'PAYMENT_FAILED' ? <BluBankCard /> : null}
+
+      {paymentStatus === 'PAID' ? (
+        <div className="vk-status-banner is-success" role="status">
+          <span className="vk-status-icon" aria-hidden="true">
+            <CheckCircle2 size={18} />
+          </span>
           <div>
             <strong>پرداخت تأیید شد</strong>
             <p>سفارشت پرداخت شد و در حال آماده‌سازی است.</p>
           </div>
         </div>
-      )}
+      ) : null}
 
-      {paymentStatus === 'PAYMENT_FAILED' && (
-        <div className="pay-state is-fail" role="status">
-          <AlertCircle size={18} aria-hidden="true" />
+      {paymentStatus === 'PAYMENT_FAILED' ? (
+        <div className="vk-status-banner is-error" role="status">
+          <span className="vk-status-icon" aria-hidden="true">
+            <AlertCircle size={18} />
+          </span>
           <div>
             <strong>پرداخت قبلی تأیید نشد</strong>
             <p>شماره کارتت را دوباره بررسی کن و یک بار دیگر تلاش کن.</p>
           </div>
         </div>
-      )}
+      ) : null}
 
       {(!paymentStatus || paymentStatus === 'PAYMENT_FAILED') && (
-        <form className="pay-form" onSubmit={handlePay} noValidate>
-          <div className="pay-field">
+        <form className="vk-payment-form" onSubmit={handlePay} noValidate>
+          <div className="vk-field">
             <label htmlFor="card-number">شماره کارت</label>
-            <div className="pay-input-wrap">
-              <Input
+            <div className="vk-input-wrap">
+              <input
                 id="card-number"
+                className="vk-input is-ltr"
                 inputMode="numeric"
                 dir="ltr"
                 autoComplete="cc-number"
@@ -157,19 +188,25 @@ export function CardPaymentSection({
               />
               <Lock size={14} aria-hidden="true" />
             </div>
-            {detectedBank && !errors.cardNumber && (
-              <p className="pay-bank-hint">
+            {detectedBank && !errors.cardNumber ? (
+              <p className="vk-field-hint is-ok">
                 <CheckCircle2 size={12} aria-hidden="true" />
                 {detectedBank.nameFa}
               </p>
-            )}
-            <FieldError id="card-number-error">{errors.cardNumber}</FieldError>
+            ) : null}
+            {errors.cardNumber ? (
+              <p className="vk-field-error" id="card-number-error" role="alert">
+                <AlertCircle size={12} aria-hidden="true" />
+                {errors.cardNumber}
+              </p>
+            ) : null}
           </div>
 
-          <div className="pay-field">
+          <div className="vk-field">
             <label htmlFor="card-holder">نام و نام خانوادگی صاحب کارت</label>
-            <Input
+            <input
               id="card-holder"
+              className="vk-input"
               autoComplete="cc-name"
               value={cardHolder}
               onChange={(event) => {
@@ -180,40 +217,55 @@ export function CardPaymentSection({
               aria-invalid={Boolean(errors.cardHolder) || undefined}
               aria-describedby={errors.cardHolder ? 'card-holder-error' : undefined}
             />
-            <FieldError id="card-holder-error">{errors.cardHolder}</FieldError>
+            {errors.cardHolder ? (
+              <p className="vk-field-error" id="card-holder-error" role="alert">
+                <AlertCircle size={12} aria-hidden="true" />
+                {errors.cardHolder}
+              </p>
+            ) : null}
           </div>
 
-          <FormAlert>{error}</FormAlert>
+          {error ? (
+            <div className="vk-alert is-error" role="alert">
+              <AlertCircle size={16} aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          ) : null}
 
-          <LoadingButton
-            fullWidth
-            disabled={submitting}
-            loading={submitting}
-            loadingText="در حال پرداخت..."
+          <button
             type="submit"
-            rightIcon={<ArrowLeft size={16} />}
+            className="vk-primary-action vk-payment-submit"
+            disabled={submitting}
+            aria-busy={submitting}
           >
-            {`پرداخت ${amountLabel} با کارت به کارت`}
-          </LoadingButton>
+            {submitting ? (
+              <Loader2 size={17} className="vk-spin" aria-hidden="true" />
+            ) : (
+              <ArrowLeft size={17} aria-hidden="true" />
+            )}
+            <span>{submitting ? 'در حال پرداخت…' : `پرداخت ${amountLabel} با کارت به کارت`}</span>
+          </button>
 
-          <p className="pay-footnote">
+          <p className="vk-payment-footnote">
             پرداخت از طریق کارت به کارت انجام می‌شود؛ شماره کارت تو فقط برای شناسایی بانک مبدأ استفاده می‌شود.
           </p>
         </form>
       )}
 
-      {paymentStatus === 'PENDING_PAYMENT' && (
+      {paymentStatus === 'PENDING_PAYMENT' ? (
         <>
-          {merchantCardPan && (
-            <div className="pay-destination">
-              <h3><CreditCard size={14} aria-hidden="true" /> واریز به کارت {merchantBankName ?? 'بانک تجارت'}</h3>
-              <div className="pay-pan">
-                <span>{merchantCardPan}</span>
+          {merchantCardPan ? (
+            <div className="vk-pay-box">
+              <h3>
+                <CreditCard size={15} aria-hidden="true" /> واریز به کارت {merchantBankName ?? 'بانک تجارت'}
+              </h3>
+              <div className="vk-pan-row">
+                <span className="vk-pan">{merchantCardPan}</span>
                 <CopyChip value={merchantCardPan} label="کپی شماره کارت" />
               </div>
-              {paymentExpiredAt && (
-                <p className="pay-expiry">
-                  <Clock size={12} aria-hidden="true" />
+              {paymentExpiredAt ? (
+                <p className="vk-expiry">
+                  <Clock size={13} aria-hidden="true" />
                   مهلت پرداخت تا{' '}
                   {new Date(paymentExpiredAt).toLocaleString('fa-IR', {
                     timeZone: 'Asia/Tehran',
@@ -224,21 +276,21 @@ export function CardPaymentSection({
                     minute: '2-digit',
                   })}
                 </p>
-              )}
+              ) : null}
             </div>
-          )}
+          ) : null}
 
-          {paymentReference && (
-            <div className="pay-reference">
+          {paymentReference ? (
+            <div className="vk-pay-box">
               <h3>شماره مرجع پرداخت</h3>
-              <div className="pay-pan">
-                <span>{paymentReference}</span>
+              <div className="vk-pan-row">
+                <span className="vk-pan">{paymentReference}</span>
                 <CopyChip value={paymentReference} label="کپی شماره مرجع" />
               </div>
             </div>
-          )}
+          ) : null}
 
-          {showReceiptUpload && (
+          {showReceiptUpload ? (
             <ReceiptUpload
               orderNumber={orderNumber}
               amountToman={amount}
@@ -249,13 +301,13 @@ export function CardPaymentSection({
                 onStatusChange('PENDING_PAYMENT');
               }}
             />
-          )}
+          ) : null}
         </>
-      )}
+      ) : null}
 
-      {bankName && paymentStatus === 'PAID' && (
-        <p className="pay-bank-name">بانک: {bankName}</p>
-      )}
+      {bankName && paymentStatus === 'PAID' ? (
+        <p className="vk-pay-bank-name">بانک: {bankName}</p>
+      ) : null}
     </div>
   );
 }
@@ -267,15 +319,23 @@ function CopyChip({ value, label }: { value: string; label: string }) {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
+      toast({ tone: 'success', title: 'کپی شد', description: label });
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      /* clipboard unavailable */
+      toast({ tone: 'error', title: 'کپی انجام نشد', description: 'مرورگر اجازهٔ دسترسی به حافظه را نداد.' });
     }
   };
 
   return (
-    <VibeButton variant="ghost" size="icon" className="copy-chip" onClick={copy} title={label} aria-label={label}>
-      {copied ? <CheckCircle2 size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-    </VibeButton>
+    <button
+      type="button"
+      className={`vk-copy-btn${copied ? ' is-copied' : ''}`}
+      onClick={copy}
+      title={label}
+      aria-label={label}
+    >
+      {copied ? <CheckCircle2 size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+      <span>{copied ? 'کپی شد' : 'کپی'}</span>
+    </button>
   );
 }

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Metadata } from 'next';
-import { ArrowLeft, Heart, Leaf, PackageCheck, Ruler, Sparkles } from 'lucide-react';
+import { ArrowLeft, Heart, Leaf, PackageCheck, Ruler, Sparkles } from '@/components/ui/hugeicons';
 
 export const metadata: Metadata = {
   title: 'درباره هاون',

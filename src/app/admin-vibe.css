@@ -1,0 +1,3662 @@
+/* ==========================================================================
+   HAVEN ADMIN × VIBEKIT
+   Loaded after admin.css from the admin layout. Restyles the dashboard,
+   tables, filters, product/discount forms, payments and the login gate with
+   the same base language as the storefront: warm ivory surfaces, bordeaux
+   gradients, pill controls, soft 24–30px cards, spring hover/active motion
+   and the shared VibeKit toast. Admin permissions and operations are intact.
+   ========================================================================== */
+
+.vk-root .admin-shell,
+.vk-root .admin-gate,
+.vk-root .admin-boot {
+  --admin-radius: 24px;
+  --admin-shadow-sm: 0 6px 18px -12px rgba(28, 16, 14, 0.18);
+  --admin-shadow-md: 0 18px 40px -26px rgba(28, 16, 14, 0.28);
+  --admin-shadow-lg: 0 36px 90px -34px rgba(20, 10, 8, 0.42);
+}
+
+.vk-root .admin-shell {
+  background:
+    radial-gradient(1100px 460px at 100% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 62%),
+    var(--canvas);
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+/* ---------- Sidebar ---------- */
+.vk-root .admin-shell .admin-sidebar {
+  padding: 20px 14px 14px;
+  background: var(--surface);
+  border-left: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  gap: 0;
+}
+
+.vk-root .admin-shell .admin-brand {
+  gap: 12px;
+  padding: 0 6px 18px;
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.vk-root .admin-shell .admin-brand small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: var(--font-iran-sans), Tahoma, sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.vk-root .admin-shell .admin-brand-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--vk-wine);
+  color: #ffffff;
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 26px;
+  box-shadow: var(--vk-glow);
+}
+
+.vk-root .admin-shell .admin-store-switch {
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 10px 11px;
+  border: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-muted) 62%, var(--surface));
+  transition:
+    background-color 0.25s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    translate 0.4s var(--vk-spring),
+    box-shadow 0.35s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-store-switch:hover {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: var(--surface);
+  translate: -2px 0;
+  box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.vk-root .admin-shell .admin-store-switch .store-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 13px;
+}
+
+.vk-root .admin-shell .admin-overline {
+  margin: 22px 10px 8px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.vk-root .admin-shell .admin-menu {
+  gap: 6px;
+}
+
+.vk-root .admin-shell .admin-menu button,
+.vk-root .admin-shell .admin-theme-shortcut {
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: var(--vk-pill);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  transition:
+    background-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease),
+    translate 0.4s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-menu button:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+  translate: -3px 0;
+}
+
+.vk-root .admin-shell .admin-menu button:active {
+  scale: 0.97;
+}
+
+.vk-root .admin-shell .admin-menu button.active {
+  background: var(--vk-wine);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: var(--vk-glow);
+  translate: -2px 0;
+}
+
+.vk-root .admin-shell .admin-menu .admin-menu-badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-menu button.active .admin-menu-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.vk-root .admin-shell .admin-menu .admin-menu-badge.warning {
+  background: #fbf0d8;
+  color: #8a5a12;
+}
+
+.vk-root .admin-shell .admin-theme-shortcut {
+  width: 100%;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent-soft) 55%, transparent);
+}
+
+.vk-root .admin-shell .admin-theme-shortcut:hover {
+  background: var(--accent-soft);
+  translate: -2px 0;
+}
+
+.vk-root .admin-shell .admin-sidebar-bottom {
+  gap: 4px;
+}
+
+.vk-root .admin-shell .admin-sidebar-bottom > button,
+.vk-root .admin-shell .admin-sidebar-bottom > a {
+  min-height: 42px;
+  padding: 0 13px;
+  border-radius: var(--vk-pill);
+  gap: 10px;
+  font-size: 11.5px;
+  transition:
+    background-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-sidebar-bottom > button:hover,
+.vk-root .admin-shell .admin-sidebar-bottom > a:hover {
+  background: var(--surface-muted);
+  color: var(--accent-strong);
+  translate: -2px 0;
+}
+
+.vk-root .admin-shell .admin-sidebar-bottom > button:active,
+.vk-root .admin-shell .admin-sidebar-bottom > a:active {
+  scale: 0.97;
+}
+
+.vk-root .admin-shell .admin-profile {
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px 6px 2px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  font-size: 11.5px;
+}
+
+.vk-root .admin-shell .profile-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-profile-logout {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  transition: background-color 0.2s, color 0.2s, scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-profile-logout:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  scale: 1.06;
+}
+
+/* ---------- Topbar ---------- */
+.vk-root .admin-shell .admin-topbar {
+  min-height: 68px;
+  padding: 0 32px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(20px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+}
+
+.vk-root .admin-shell .admin-breadcrumb {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.vk-root .admin-shell .admin-breadcrumb strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-top-actions {
+  gap: 8px;
+}
+
+.vk-root .admin-shell .admin-last-updated {
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--vk-pill);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-shell .admin-search-trigger {
+  width: 240px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--vk-pill);
+  background: color-mix(in srgb, var(--surface-muted) 66%, transparent);
+  color: var(--muted);
+  font-size: 11.5px;
+  transition:
+    border-color 0.25s var(--vk-ease),
+    background-color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease),
+    translate 0.35s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-search-trigger:hover {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: var(--surface);
+  translate: 0 -1px;
+  box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.vk-root .admin-shell .admin-search-trigger kbd {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.vk-root .admin-shell .admin-top-icon {
+  width: 40px;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  transition:
+    background-color 0.25s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring),
+    box-shadow 0.35s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-top-icon:hover {
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  translate: 0 -2px;
+  box-shadow: 0 12px 26px -20px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.vk-root .admin-shell .admin-top-icon:active {
+  scale: 0.92;
+}
+
+.vk-root .admin-shell .admin-bell-dot {
+  top: 8px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  outline-color: var(--surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.vk-root .admin-shell .admin-profile-button {
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--vk-pill);
+  background: color-mix(in srgb, var(--surface-muted) 62%, transparent);
+  transition:
+    background-color 0.25s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-profile-button:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  background: var(--surface);
+  translate: 0 -1px;
+}
+
+.vk-root .admin-shell .admin-profile-button:active {
+  scale: 0.97;
+}
+
+.vk-root .admin-shell .admin-profile-button .profile-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.vk-root .admin-shell .admin-profile-copy strong {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.vk-root .admin-shell .admin-profile-copy small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.vk-root .admin-shell .admin-popover {
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 28px 70px -28px rgba(20, 12, 10, 0.42);
+  animation: vk-admin-pop 0.42s var(--vk-spring) both;
+}
+
+.vk-root .admin-shell .admin-popover-head {
+  padding: 8px 10px 12px;
+}
+
+.vk-root .admin-shell .admin-popover-head strong {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-popover-head span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-shell .admin-notif-item {
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
+  transition:
+    background-color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-notif-item:hover {
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
+  translate: -2px 0;
+}
+
+.vk-root .admin-shell .admin-notif-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+
+.vk-root .admin-shell .admin-notif-item strong {
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.vk-root .admin-shell .admin-notif-item small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.75;
+}
+
+.vk-root .admin-shell .admin-profile-popover > button,
+.vk-root .admin-shell .admin-profile-popover > a {
+  min-height: 40px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  gap: 9px;
+  color: var(--text);
+  font-size: 11.5px;
+  transition:
+    background-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-profile-popover > button:hover,
+.vk-root .admin-shell .admin-profile-popover > a:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  translate: -2px 0;
+}
+
+.vk-root .admin-shell .admin-profile-popover > button.danger:hover {
+  background: #fdecee;
+  color: #a83232;
+}
+
+/* ---------- Content & headings ---------- */
+.vk-root .admin-shell .admin-content {
+  width: min(100%, 1420px);
+  padding: 30px 34px 64px;
+}
+
+.vk-root .admin-shell .admin-page-heading {
+  margin-bottom: 22px;
+  gap: 14px 18px;
+}
+
+.vk-root .admin-shell .admin-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.vk-root .admin-shell .admin-eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  border-radius: var(--vk-pill);
+  background: currentColor;
+}
+
+.vk-root .admin-shell .admin-page-heading h1 {
+  margin: 7px 0 4px;
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.vk-root .admin-shell .admin-page-heading h1 span {
+  font-size: 0.7em;
+}
+
+.vk-root .admin-shell .admin-page-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.95;
+}
+
+.vk-root .admin-shell .admin-date-button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--vk-pill);
+  background: var(--surface);
+  color: var(--ink);
+  gap: 8px;
+  font-size: 11.5px;
+  transition:
+    border-color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease),
+    translate 0.35s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-date-button:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  translate: 0 -1px;
+  box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.vk-root .admin-shell .admin-date-button select {
+  padding: 11px 2px;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.vk-root .admin-shell .admin-demo-note,
+.vk-root .admin-shell .admin-notice {
+  padding: 11px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--accent-soft) 62%, transparent);
+  color: var(--text);
+  font-size: 11.5px;
+  line-height: 1.85;
+}
+
+.vk-root .admin-shell .admin-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #eef8f2;
+  border-color: color-mix(in srgb, #2b8a63 22%, var(--line));
+  color: #1f7a56;
+}
+
+.vk-root .admin-shell .admin-notice > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.vk-root .admin-shell .admin-notice.is-error {
+  background: #fdf0f0;
+  border-color: color-mix(in srgb, #c04444 22%, var(--line));
+  color: #a83232;
+}
+
+.vk-root .admin-shell .admin-notice button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--vk-pill);
+  background: rgba(255, 255, 255, 0.6);
+  color: currentColor;
+  font-size: 10.5px;
+  font-weight: 650;
+  transition: background-color 0.2s, scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-notice button:hover {
+  background: #ffffff;
+}
+
+.vk-root .admin-shell .admin-notice button:active {
+  scale: 0.94;
+}
+
+.vk-root .admin-shell .admin-inline-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fdf0f0;
+  border-color: color-mix(in srgb, #c04444 22%, var(--line));
+  color: #a83232;
+}
+
+/* ---------- Quick actions ---------- */
+.vk-root .admin-shell .admin-quick-actions {
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.vk-root .admin-shell .admin-quick-action {
+  gap: 11px;
+  min-height: 68px;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 36px -34px color-mix(in srgb, var(--ink) 32%, transparent);
+  transition:
+    translate 0.45s var(--vk-spring-soft),
+    box-shadow 0.35s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-quick-action:hover {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+  translate: 0 -4px;
+  box-shadow: 0 22px 42px -28px color-mix(in srgb, var(--ink) 36%, transparent);
+}
+
+.vk-root .admin-shell .admin-quick-action:active {
+  scale: 0.98;
+}
+
+.vk-root .admin-shell .admin-quick-action.primary {
+  border-color: transparent;
+  background: var(--vk-wine);
+  color: #ffffff;
+  box-shadow: var(--vk-glow);
+}
+
+.vk-root .admin-shell .admin-quick-action.primary strong {
+  color: #ffffff;
+}
+
+.vk-root .admin-shell .admin-quick-action.primary small {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.vk-root .admin-shell .admin-quick-action.primary .admin-quick-icon {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.vk-root .admin-shell .admin-quick-action.primary > svg:last-child {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.vk-root .admin-shell .admin-quick-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-shell .admin-quick-icon.amber {
+  background: #fbf0d8;
+  color: #9a6a1a;
+}
+
+.vk-root .admin-shell .admin-quick-icon.green {
+  background: #e7f5ee;
+  color: #1f7a56;
+}
+
+.vk-root .admin-shell .admin-quick-action strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-quick-action small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-shell .admin-quick-action > svg:last-child {
+  color: var(--muted);
+  transition: translate 0.35s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-quick-action:hover > svg:last-child {
+  translate: -4px 0;
+}
+
+/* ---------- Stat cards ---------- */
+.vk-root .admin-shell .admin-stats-grid {
+  gap: 12px;
+}
+
+.vk-root .admin-shell .admin-stat-card {
+  padding: 17px 18px 15px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface) 84%, var(--surface-muted));
+  color: var(--text);
+  box-shadow: 0 16px 38px -34px color-mix(in srgb, var(--ink) 34%, transparent);
+  transition:
+    translate 0.45s var(--vk-spring-soft),
+    box-shadow 0.35s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-stat-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+  translate: 0 -4px;
+  box-shadow: 0 24px 48px -30px color-mix(in srgb, var(--ink) 36%, transparent);
+}
+
+.vk-root .admin-shell .admin-stat-card:active {
+  scale: 0.985;
+}
+
+.vk-root .admin-shell .admin-stat-top {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.vk-root .admin-shell .admin-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+}
+
+.vk-root .admin-shell .admin-stat-value {
+  margin: 12px 0 8px;
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.vk-root .admin-shell .admin-stat-value small {
+  margin-right: 5px;
+  color: var(--muted);
+  font-family: var(--font-iran-sans), Tahoma, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.vk-root .admin-shell .admin-stat-foot {
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.vk-root .admin-shell .admin-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: var(--vk-pill);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-delta.positive {
+  background: #e7f5ee;
+  color: #1f7a56;
+}
+
+.vk-root .admin-shell .admin-delta.negative {
+  background: #fdecee;
+  color: #a83232;
+}
+
+.vk-root .admin-shell .admin-delta.neutral {
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* ---------- Panels, chart, donut ---------- */
+.vk-root .admin-shell .admin-panels {
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.vk-root .admin-shell .admin-panel {
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: 0 22px 54px -44px color-mix(in srgb, var(--ink) 34%, transparent);
+}
+
+.vk-root .admin-shell .admin-panel-head {
+  gap: 12px;
+}
+
+.vk-root .admin-shell .admin-panel-head h2 {
+  margin: 0 0 3px;
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.vk-root .admin-shell .admin-panel-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.85;
+}
+
+.vk-root .admin-shell .admin-dots {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  transition:
+    background-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-dots:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  translate: 0 -2px;
+}
+
+.vk-root .admin-shell .admin-dots:active {
+  scale: 0.9;
+}
+
+.vk-root .admin-shell .admin-chart-summary {
+  margin: 18px 0 8px;
+  gap: 10px;
+}
+
+.vk-root .admin-shell .admin-chart-summary strong {
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-chart-summary small {
+  color: var(--muted);
+  font-family: var(--font-iran-sans), Tahoma, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.vk-root .admin-shell .chart-y,
+.vk-root .admin-shell .chart-x {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.vk-root .admin-shell .channel-donut {
+  width: 150px;
+  height: 150px;
+  margin: 18px auto 14px;
+}
+
+.vk-root .admin-shell .channel-donut:before {
+  inset: 18px;
+}
+
+.vk-root .admin-shell .channel-donut strong {
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 24px;
+}
+
+.vk-root .admin-shell .channel-donut small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-shell .channel-legend {
+  gap: 10px;
+}
+
+.vk-root .admin-shell .channel-legend span {
+  gap: 8px;
+  color: var(--text);
+  font-size: 11px;
+}
+
+.vk-root .admin-shell .channel-legend i {
+  width: 9px;
+  height: 9px;
+}
+
+.vk-root .admin-shell .channel-legend b {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-shell .admin-alert-banner {
+  gap: 11px;
+  margin: 14px 0;
+  padding: 13px 15px;
+  border: 1px solid #efd8a8;
+  border-radius: 22px;
+  background: #fff8e9;
+  color: var(--text);
+  transition:
+    translate 0.4s var(--vk-spring-soft),
+    box-shadow 0.35s var(--vk-ease),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-alert-banner:hover {
+  translate: 0 -3px;
+  box-shadow: 0 18px 36px -28px rgba(140, 93, 12, 0.4);
+}
+
+.vk-root .admin-shell .admin-alert-banner:active {
+  scale: 0.99;
+}
+
+.vk-root .admin-shell .admin-alert-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  background: #f8e9c5;
+  color: #8c5d0c;
+}
+
+.vk-root .admin-shell .admin-alert-banner strong {
+  color: #7a4f0c;
+  font-size: 12px;
+}
+
+.vk-root .admin-shell .admin-alert-banner small {
+  color: #92723c;
+  font-size: 10.5px;
+}
+
+.vk-root .admin-shell .admin-orders-panel {
+  margin-top: 16px;
+}
+
+.vk-root .admin-shell .admin-view-all {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: var(--vk-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  transition:
+    background-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-view-all:hover {
+  background: var(--accent);
+  color: #ffffff;
+  translate: 0 -1px;
+}
+
+.vk-root .admin-shell .admin-view-all:active {
+  scale: 0.95;
+}
+
+.vk-root .admin-shell .admin-overview-footer {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-shell .admin-inventory-note {
+  margin: 12px 4px 0;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+/* ---------- Theme picker (dashboard) ---------- */
+.vk-root .admin-shell .theme-panel {
+  margin-top: 16px;
+  scroll-margin-top: 86px;
+}
+
+.vk-root .admin-shell .theme-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--vk-pill);
+  background: #e7f5ee;
+  color: #1f7a56;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.vk-root .admin-shell .admin-themes {
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.vk-root .admin-shell .admin-theme-card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-muted);
+  transition:
+    border-color 0.25s var(--vk-ease),
+    background-color 0.25s var(--vk-ease),
+    translate 0.4s var(--vk-spring),
+    box-shadow 0.35s var(--vk-ease),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-theme-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: var(--surface);
+  translate: 0 -3px;
+  box-shadow: 0 14px 30px -24px color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.vk-root .admin-shell .admin-theme-card:active {
+  scale: 0.98;
+}
+
+.vk-root .admin-shell .admin-theme-card.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.vk-root .admin-shell .theme-preview {
+  border-radius: 12px;
+}
+
+.vk-root .admin-shell .theme-card-copy strong {
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.vk-root .admin-shell .theme-card-copy small {
+  font-size: 10px;
+}
+
+.vk-root .admin-shell .theme-check {
+  width: 22px;
+  height: 22px;
+}
+
+.vk-root .admin-shell .theme-source-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+/* ---------- Toolbars & filters ---------- */
+.vk-root .admin-shell .admin-toolbar {
+  gap: 8px;
+}
+
+.vk-root .admin-shell .admin-search-field {
+  width: 270px;
+}
+
+.vk-root .admin-shell .admin-search-field > svg {
+  right: 13px;
+  color: var(--muted);
+}
+
+.vk-root .admin-shell .admin-search-field input {
+  height: 42px;
+  padding: 0 37px 0 38px;
+  border: 1px solid var(--line);
+  border-radius: var(--vk-pill);
+  background: color-mix(in srgb, var(--surface-muted) 72%, transparent);
+  color: var(--ink);
+  font-size: 11.5px;
+  transition:
+    border-color 0.25s var(--vk-ease),
+    background-color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-search-field input:focus {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.vk-root .admin-shell .admin-search-field > button {
+  left: 7px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: background-color 0.2s, color 0.2s, scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-search-field > button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-shell .admin-search-field > button:active {
+  scale: 0.9;
+}
+
+.vk-root .admin-shell .admin-filter-select select {
+  height: 42px;
+  padding: 0 14px 0 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--vk-pill);
+  background: color-mix(in srgb, var(--surface) 88%, var(--surface-muted));
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition:
+    border-color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease),
+    background-color 0.25s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-filter-select select:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  background: var(--surface);
+}
+
+.vk-root .admin-shell .admin-filter-select select:focus {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.vk-root .admin-shell .admin-filter-select svg {
+  left: 12px;
+  color: var(--muted);
+}
+
+.vk-root .admin-shell .admin-mini-stats {
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.vk-root .admin-shell .admin-mini-stats > div {
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 84%, var(--surface-muted));
+  box-shadow: 0 14px 32px -32px color-mix(in srgb, var(--ink) 32%, transparent);
+  transition:
+    translate 0.4s var(--vk-spring-soft),
+    border-color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-mini-stats > div:hover {
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
+  translate: 0 -2px;
+  box-shadow: 0 18px 36px -28px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.vk-root .admin-shell .admin-mini-stats span {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-shell .admin-mini-stats strong {
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.vk-root .admin-shell .admin-mini-stats > div.paid {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 66%, var(--surface));
+}
+
+.vk-root .admin-shell .admin-mini-stats > div.paid strong {
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-shell .admin-mini-stats > div.warning strong {
+  color: #8c5d0c;
+}
+
+/* ---------- Tables ---------- */
+.vk-root .admin-shell .admin-table-wrap {
+  margin-top: 14px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 22px;
+  background: var(--surface);
+  overscroll-behavior: contain;
+}
+
+.vk-root .admin-shell .admin-orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+.vk-root .admin-shell .admin-orders-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 12px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-muted) 70%, var(--surface));
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.vk-root .admin-shell .admin-orders-table td {
+  padding: 13px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+  background: transparent;
+  color: var(--text);
+  font-size: 11.5px;
+  vertical-align: middle;
+}
+
+.vk-root .admin-shell .admin-orders-table tbody tr {
+  transition: background-color 0.22s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-orders-table tbody tr:hover {
+  background: color-mix(in srgb, var(--accent-soft) 38%, transparent);
+}
+
+.vk-root .admin-shell .admin-orders-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.vk-root .admin-shell .admin-orders-table td small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-shell .admin-orders-table-full th:last-child,
+.vk-root .admin-shell .admin-orders-table-full td:last-child,
+.vk-root .admin-shell .admin-products-table th:last-child,
+.vk-root .admin-shell .admin-products-table td:last-child,
+.vk-root .admin-shell .admin-customers-table th:last-child,
+.vk-root .admin-shell .admin-customers-table td:last-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  box-shadow: 8px 0 12px -10px color-mix(in srgb, var(--ink) 34%, transparent);
+}
+
+.vk-root .admin-shell .admin-orders-table-full tbody tr:hover td:last-child,
+.vk-root .admin-shell .admin-products-table tbody tr:hover td:last-child,
+.vk-root .admin-shell .admin-customers-table tbody tr:hover td:last-child {
+  background: color-mix(in srgb, var(--accent-soft) 38%, var(--surface));
+}
+
+.vk-root .admin-shell .admin-clickable-row {
+  cursor: pointer;
+}
+
+.vk-root .admin-shell .admin-order-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--vk-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 10.5px;
+  font-weight: 700;
+  direction: ltr;
+  transition:
+    background-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-order-link:hover {
+  background: var(--accent);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.vk-root .admin-shell .admin-order-link:active {
+  scale: 0.94;
+}
+
+.vk-root .admin-shell .order-customer-avatar {
+  width: 32px;
+  height: 32px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-customer-cell,
+.vk-root .admin-shell .admin-item-cell,
+.vk-root .admin-shell .admin-product-name,
+.vk-root .admin-shell .admin-product-meta {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.vk-root .admin-shell .admin-customer-cell strong,
+.vk-root .admin-shell .admin-item-cell strong,
+.vk-root .admin-shell .admin-product-name strong,
+.vk-root .admin-shell .admin-product-meta strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.vk-root .admin-shell .admin-customer-cell small,
+.vk-root .admin-shell .admin-item-cell small,
+.vk-root .admin-shell .admin-product-name small,
+.vk-root .admin-shell .admin-product-meta small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-shell .order-status,
+.vk-root .admin-shell .admin-payment-badge,
+.vk-root .admin-shell .admin-stock-badge,
+.vk-root .admin-shell .admin-mock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--vk-pill);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.vk-root .admin-shell .order-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.vk-root .admin-shell .admin-payment-badge.paid,
+.vk-root .admin-shell .admin-stock-badge.ok,
+.vk-root .admin-shell .order-status.green {
+  background: #e7f5ee;
+  color: #1f7a56;
+}
+
+.vk-root .admin-shell .admin-payment-badge.pending,
+.vk-root .admin-shell .admin-stock-badge.low,
+.vk-root .admin-shell .order-status.amber {
+  background: #fbf2df;
+  color: #8c5d0c;
+}
+
+.vk-root .admin-shell .admin-stock-badge.out,
+.vk-root .admin-shell .order-status.pink,
+.vk-root .admin-shell .order-status.red {
+  background: #fdecee;
+  color: #a83232;
+}
+
+.vk-root .admin-shell .order-status.blue {
+  background: #eaf2fb;
+  color: #356b9f;
+}
+
+.vk-root .admin-shell .order-status.gray {
+  background: var(--surface-muted);
+  color: #6b7280;
+}
+
+.vk-root .admin-shell .order-status.violet {
+  background: #efecfa;
+  color: #6d5bb5;
+}
+
+.vk-root .admin-shell .admin-payment-method {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.vk-root .admin-shell .admin-payment-method-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-size: 11px;
+}
+
+.vk-root .admin-status-select {
+  max-width: 160px;
+  min-height: 34px;
+  padding: 0 30px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--vk-pill);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.25s var(--vk-ease), box-shadow 0.3s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-status-select:focus {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.vk-root .admin-shell .admin-date-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.vk-root .admin-shell .admin-product-thumb {
+  width: 48px;
+  height: 58px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-muted);
+}
+
+.vk-root .admin-shell .admin-product-thumb-empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.vk-root .admin-shell .admin-color-dots {
+  gap: 4px;
+}
+
+.vk-root .admin-shell .admin-color-dots i {
+  width: 16px;
+  height: 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 50%;
+}
+
+.vk-root .admin-shell .admin-color-dots b,
+.vk-root .admin-shell .admin-size-chips b {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.vk-root .admin-shell .admin-size-chips {
+  gap: 4px;
+}
+
+.vk-root .admin-shell .admin-size-chips i {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--vk-pill);
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.vk-root .admin-shell .admin-stock-variants {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.vk-root .admin-shell .admin-price {
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.vk-root .admin-shell .admin-price small {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 400;
+}
+
+.vk-root .admin-shell .admin-muted {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-shell .admin-switch {
+  width: 44px;
+  height: 25px;
+  border-radius: var(--vk-pill);
+  background: color-mix(in srgb, var(--ink) 16%, var(--line));
+  transition: background-color 0.3s var(--vk-ease), scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-switch > span:first-child {
+  inset-inline-start: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 28%, transparent);
+  transition: transform 0.45s var(--vk-spring), box-shadow 0.3s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-switch.on {
+  background: var(--accent);
+}
+
+.vk-root .admin-shell .admin-switch.on > span:first-child {
+  transform: translateX(-19px);
+}
+
+.vk-root .admin-shell .admin-switch:hover:not(:disabled) {
+  scale: 1.04;
+}
+
+.vk-root .admin-shell .admin-switch:active:not(:disabled) {
+  scale: 0.94;
+}
+
+.vk-root .admin-shell .admin-row-actions {
+  gap: 4px;
+}
+
+.vk-root .admin-shell .admin-icon-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background-color 0.25s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-icon-button:hover {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  translate: 0 -2px;
+}
+
+.vk-root .admin-shell .admin-icon-button:active {
+  scale: 0.9;
+}
+
+.vk-root .admin-shell .admin-icon-button.danger {
+  color: #b04d68;
+}
+
+.vk-root .admin-shell .admin-icon-button.danger:hover {
+  background: #fdecee;
+  color: #a83232;
+}
+
+.vk-root .admin-shell .admin-count-badge {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-phone-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-size: 11px;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.vk-root .admin-shell .admin-phone-link:hover {
+  color: var(--accent-strong);
+}
+
+/* ---------- Buttons & pagination ---------- */
+.vk-root .admin-shell .admin-button,
+.vk-root .admin-shell .admin-login-button,
+.vk-root .admin-gate .admin-login-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--vk-pill);
+  font-family: var(--font-iran-sans), Tahoma, sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.25s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-button:active:not(:disabled),
+.vk-root .admin-gate .admin-login-button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.vk-root .admin-shell .admin-button-primary {
+  border-color: transparent;
+  background: var(--vk-wine);
+  color: #ffffff;
+  box-shadow: var(--vk-glow);
+}
+
+.vk-root .admin-shell .admin-button-primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--vk-wine);
+  color: #ffffff;
+  translate: 0 -2px;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.vk-root .admin-shell .admin-button-ghost {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 16px -14px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.vk-root .admin-shell .admin-button-ghost:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  background: var(--surface-muted);
+  color: var(--ink);
+  translate: 0 -2px;
+}
+
+.vk-root .admin-shell .admin-button-danger {
+  border-color: transparent;
+  background: linear-gradient(135deg, #b23b4b 0%, #8e2434 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 28px -16px rgba(142, 36, 52, 0.55);
+}
+
+.vk-root .admin-shell .admin-button-danger:hover:not(:disabled) {
+  border-color: transparent;
+  color: #ffffff;
+  translate: 0 -2px;
+  box-shadow: 0 16px 34px -16px rgba(142, 36, 52, 0.62);
+}
+
+.vk-root .admin-shell .admin-button-sm {
+  height: 32px;
+  padding: 0 13px;
+  gap: 5px;
+  font-size: 10.5px;
+}
+
+.vk-root .admin-shell .admin-pagination {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  gap: 12px;
+}
+
+.vk-root .admin-shell .admin-pagination-summary {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-shell .admin-pagination-pages {
+  gap: 6px;
+}
+
+.vk-root .admin-shell .admin-page-button {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  transition:
+    background-color 0.22s var(--vk-ease),
+    border-color 0.22s var(--vk-ease),
+    color 0.22s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring),
+    box-shadow 0.3s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-page-button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  translate: 0 -2px;
+}
+
+.vk-root .admin-shell .admin-page-button:active:not(:disabled) {
+  scale: 0.9;
+}
+
+.vk-root .admin-shell .admin-page-button.active {
+  border-color: transparent;
+  background: var(--vk-wine);
+  color: #ffffff;
+  box-shadow: var(--vk-glow);
+}
+
+/* ---------- Empty, error & skeleton ---------- */
+.vk-root .admin-shell .admin-empty {
+  gap: 8px;
+  padding: 42px 18px;
+}
+
+.vk-root .admin-shell .admin-empty-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-shell .admin-empty strong {
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-empty p {
+  max-width: 380px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.95;
+}
+
+.vk-root .admin-shell .admin-empty .admin-button {
+  margin-top: 8px;
+}
+
+.vk-root .admin-shell .admin-error-state {
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #f0cfd8;
+  border-radius: 20px;
+  background: #fdf3f6;
+  color: #963d56;
+}
+
+.vk-root .admin-shell .admin-error-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #f9e2e8;
+  color: #b04d68;
+}
+
+.vk-root .admin-shell .admin-error-state strong {
+  color: #7e3047;
+  font-size: 12.5px;
+}
+
+.vk-root .admin-shell .admin-error-state p {
+  color: #9c5b6d;
+  font-size: 11px;
+  line-height: 1.85;
+}
+
+.vk-root .admin-shell .admin-skeleton-line {
+  border-radius: var(--vk-pill);
+}
+
+/* ---------- Login gate & boot ---------- */
+.vk-root .admin-gate {
+  min-height: 100vh;
+  padding: 28px 18px;
+  background:
+    radial-gradient(900px 460px at 85% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 62%),
+    radial-gradient(700px 420px at 0% 100%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%),
+    var(--canvas);
+}
+
+.vk-root .admin-gate-card {
+  width: min(100%, 440px);
+  padding: 34px 30px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 32px;
+  background: var(--surface);
+  box-shadow: 0 36px 90px -42px rgba(20, 12, 10, 0.36);
+}
+
+.vk-root .admin-gate-card > .admin-brand-icon {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 14px;
+  border-radius: 20px;
+  background: var(--vk-wine);
+  color: #ffffff;
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 30px;
+  box-shadow: var(--vk-glow);
+}
+
+.vk-root .admin-gate-card > .mini-label {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--vk-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.vk-root .admin-gate-card h1 {
+  margin: 12px 0 6px;
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.vk-root .admin-gate-card p {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.95;
+  text-align: center;
+}
+
+.vk-root .admin-gate-card label {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.vk-root .admin-gate-card input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 13px;
+  transition:
+    border-color 0.25s var(--vk-ease),
+    background-color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease);
+}
+
+.vk-root .admin-gate-card input:focus {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.vk-root .admin-password-field input {
+  padding-left: 46px;
+}
+
+.vk-root .admin-password-toggle {
+  left: 6px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--muted);
+  transition: background-color 0.2s, color 0.2s, scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-password-toggle:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-password-toggle:active {
+  scale: 0.9;
+}
+
+.vk-root .admin-gate-card .admin-login-button {
+  width: 100%;
+  height: 50px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: var(--vk-pill);
+  background: var(--vk-wine);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 750;
+  box-shadow: var(--vk-glow);
+  transition:
+    box-shadow 0.35s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-gate-card .admin-login-button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--vk-wine);
+  color: #ffffff;
+  translate: 0 -2px;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.vk-root .admin-gate-error {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border: 1px solid #f0cfd8;
+  border-radius: 16px;
+  background: #fdecee;
+  color: #a83232;
+  font-size: 11.5px;
+  line-height: 1.85;
+  animation: vk-feedback-in 0.4s var(--vk-spring-soft) both;
+}
+
+.vk-root .admin-gate-error[hidden] {
+  display: none;
+}
+
+.vk-root .admin-login-security {
+  gap: 7px;
+  margin-top: 16px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: color-mix(in srgb, #e7f5ee 72%, var(--surface));
+  color: #1f7a56;
+  font-size: 10.5px;
+  line-height: 1.85;
+}
+
+.vk-root .admin-gate-card > small {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.9;
+  text-align: center;
+}
+
+.vk-root .admin-gate-card > a:last-child {
+  align-self: center;
+  margin-top: 14px;
+  padding: 8px 14px;
+  border-radius: var(--vk-pill);
+  color: var(--accent-strong);
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: center;
+  transition: background-color 0.25s var(--vk-ease), scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-gate-card > a:last-child:hover {
+  background: var(--accent-soft);
+}
+
+.vk-root .admin-gate-card > a:last-child:active {
+  scale: 0.96;
+}
+
+.vk-root .admin-boot {
+  gap: 8px;
+  padding: 24px;
+  background:
+    radial-gradient(900px 460px at 85% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 62%),
+    var(--canvas);
+}
+
+.vk-root .admin-boot .admin-brand-icon {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 12px;
+  border-radius: 20px;
+  background: var(--vk-wine);
+  color: #ffffff;
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 32px;
+  box-shadow: var(--vk-glow);
+}
+
+.vk-root .admin-boot strong {
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.vk-root .admin-boot p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.vk-root .admin-boot .admin-button {
+  margin-top: 10px;
+}
+
+.vk-root .admin-boot .admin-error-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  background: #fdecee;
+  color: #a83232;
+}
+
+/* ---------- Modals & confirm ---------- */
+.vk-root .admin-modal-backdrop {
+  padding: 22px;
+  background: color-mix(in srgb, #120c0b 56%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.vk-root .admin-modal {
+  width: min(100%, 780px);
+  max-height: 90vh;
+  border: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow: 0 40px 96px -38px rgba(20, 12, 10, 0.5);
+  animation: vk-admin-modal-in 0.5s var(--vk-spring) both;
+}
+
+.vk-root .admin-modal-lg {
+  width: min(100%, 960px);
+}
+
+.vk-root .admin-modal-head {
+  padding: 20px 24px 16px;
+  gap: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+.vk-root .admin-modal-head h2 {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.vk-root .admin-modal-head .admin-eyebrow {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vk-root .admin-modal-body {
+  padding: 20px 24px;
+}
+
+.vk-root .admin-modal-foot {
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.vk-root .admin-modal-foot .admin-button {
+  min-height: 42px;
+  padding-inline: 20px;
+}
+
+.vk-root .admin-confirm-backdrop {
+  z-index: 120;
+}
+
+.vk-root .admin-confirm {
+  width: min(100%, 440px);
+  padding: 26px;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 40px 96px -38px rgba(20, 12, 10, 0.5);
+  animation: vk-admin-modal-in 0.45s var(--vk-spring) both;
+}
+
+.vk-root .admin-confirm-icon {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: #fdecee;
+  color: #a83232;
+}
+
+.vk-root .admin-confirm-icon.primary {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-confirm h3 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.vk-root .admin-confirm p {
+  max-width: 360px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 2;
+}
+
+.vk-root .admin-confirm-actions {
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.vk-root .admin-confirm-actions .admin-button {
+  min-height: 42px;
+  padding-inline: 20px;
+}
+
+/* ---------- Product & discount forms ---------- */
+.vk-root .admin-modal .admin-form-section {
+  margin-bottom: 14px;
+  padding: 16px 16px 17px;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface-muted) 52%, var(--surface));
+}
+
+.vk-root .admin-modal .admin-form-section:last-of-type {
+  margin-bottom: 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+}
+
+.vk-root .admin-shell .admin-form-section {
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface-muted) 48%, var(--surface));
+}
+
+.vk-root .admin-shell .admin-form-section:last-of-type {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+}
+
+.vk-root .admin-form-section-head {
+  margin-bottom: 12px;
+}
+
+.vk-root .admin-form-section-head h3 {
+  margin: 0 0 3px;
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.vk-root .admin-form-section-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.85;
+}
+
+.vk-root .admin-form-grid {
+  gap: 12px;
+}
+
+.vk-root .admin-field {
+  gap: 6px;
+}
+
+.vk-root .admin-field > span {
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.vk-root .admin-field input,
+.vk-root .admin-field select,
+.vk-root .admin-field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  outline: 0;
+  transition:
+    border-color 0.25s var(--vk-ease),
+    background-color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease);
+}
+
+.vk-root .admin-field select {
+  padding-inline: 13px 38px;
+}
+
+.vk-root .admin-field textarea {
+  min-height: 90px;
+  padding: 10px 13px;
+  line-height: 1.85;
+}
+
+.vk-root .admin-field input::placeholder,
+.vk-root .admin-field textarea::placeholder {
+  color: var(--muted);
+}
+
+.vk-root .admin-field input:focus,
+.vk-root .admin-field select:focus,
+.vk-root .admin-field textarea:focus {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.vk-root .admin-field small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.8;
+}
+
+.vk-root .admin-form-error {
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border: 1px solid #f0cfd8;
+  border-radius: 16px;
+  background: #fdf3f6;
+  color: #963d56;
+  font-size: 11.5px;
+  line-height: 1.85;
+  animation: vk-feedback-in 0.4s var(--vk-spring-soft) both;
+}
+
+.vk-root .admin-form-error > button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  transition: background-color 0.2s, scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-form-error > button:hover {
+  background: rgba(150, 61, 86, 0.1);
+}
+
+.vk-root .admin-form-error > button:active {
+  scale: 0.9;
+}
+
+.vk-root .admin-image-list {
+  gap: 8px;
+}
+
+.vk-root .admin-image-row {
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  transition: border-color 0.25s var(--vk-ease), box-shadow 0.3s var(--vk-ease);
+}
+
+.vk-root .admin-image-row:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+}
+
+.vk-root .admin-image-row .admin-product-thumb {
+  width: 42px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.vk-root .admin-image-row input {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 11px;
+  transition: border-color 0.25s, box-shadow 0.3s, background-color 0.25s;
+}
+
+.vk-root .admin-image-row input:focus {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.vk-root .admin-image-main {
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: var(--vk-pill);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.vk-root .admin-variant-head {
+  padding: 0 8px 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-variant-list {
+  gap: 8px;
+}
+
+.vk-root .admin-variant-row {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  transition:
+    border-color 0.25s var(--vk-ease),
+    box-shadow 0.3s var(--vk-ease),
+    translate 0.35s var(--vk-spring-soft);
+}
+
+.vk-root .admin-variant-row:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  translate: 0 -2px;
+  box-shadow: 0 14px 30px -26px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.vk-root .admin-variant-row input,
+.vk-root .admin-variant-row select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 11px;
+  transition: border-color 0.25s, box-shadow 0.3s, background-color 0.25s;
+}
+
+.vk-root .admin-variant-row select {
+  padding-inline: 10px 30px;
+}
+
+.vk-root .admin-variant-row input:focus,
+.vk-root .admin-variant-row select:focus {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--surface);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.vk-root .admin-color-input {
+  gap: 6px;
+}
+
+.vk-root .admin-variant-row .admin-icon-button,
+.vk-root .admin-image-row .admin-icon-button {
+  width: 30px;
+  height: 30px;
+}
+
+.vk-root .admin-color-input input[type='color'] {
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.vk-root .admin-color-input input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.vk-root .admin-color-input input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 8px;
+}
+
+.vk-root .admin-color-input span {
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.vk-root .admin-variant-footer {
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.vk-root .admin-variant-summary {
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-variant-summary span {
+  gap: 5px;
+}
+
+.vk-root .admin-variant-summary svg {
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-toggle-field {
+  gap: 11px;
+  padding: 14px 15px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface) 84%, var(--surface-muted));
+  transition: border-color 0.25s var(--vk-ease), background-color 0.25s var(--vk-ease);
+}
+
+.vk-root .admin-toggle-field:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+}
+
+.vk-root .admin-toggle-copy {
+  gap: 3px;
+}
+
+.vk-root .admin-toggle-copy strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.vk-root .admin-toggle-copy small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.8;
+}
+
+/* ---------- Order detail ---------- */
+.vk-root .admin-modal .admin-detail-loading {
+  gap: 10px;
+  padding: 44px 12px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.vk-root .admin-modal .admin-detail-top {
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.vk-root .admin-modal .admin-detail-grid {
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.vk-root .admin-modal .admin-detail-item {
+  gap: 4px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-muted) 58%, var(--surface));
+}
+
+.vk-root .admin-modal .admin-detail-item > span {
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-modal .admin-detail-item strong,
+.vk-root .admin-modal .admin-detail-item a {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.85;
+}
+
+.vk-root .admin-modal .admin-detail-item a {
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-modal .admin-detail-item small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-modal .admin-detail-items {
+  margin-top: 6px;
+}
+
+.vk-root .admin-modal .admin-detail-total {
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--accent-soft) 66%, var(--surface));
+}
+
+.vk-root .admin-modal .admin-detail-total span {
+  gap: 6px;
+  color: var(--accent-strong);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.vk-root .admin-modal .admin-detail-total strong {
+  color: var(--accent-strong);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* ---------- Payments ---------- */
+.vk-root .admin-shell .admin-range-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: var(--vk-pill);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.vk-root .admin-shell .admin-method-grid {
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.vk-root .admin-shell .admin-method-card {
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 84%, var(--surface-muted));
+  transition:
+    translate 0.4s var(--vk-spring-soft),
+    border-color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease);
+}
+
+.vk-root .admin-shell .admin-method-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  translate: 0 -3px;
+  box-shadow: 0 18px 38px -30px color-mix(in srgb, var(--ink) 34%, transparent);
+}
+
+.vk-root .admin-shell .admin-method-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+}
+
+.vk-root .admin-shell .admin-method-card strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.vk-root .admin-shell .admin-method-card small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-shell .admin-method-amount strong {
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vk-root .admin-shell .admin-method-bar {
+  height: 6px;
+  border-radius: var(--vk-pill);
+  background: var(--surface-muted);
+}
+
+.vk-root .admin-shell .admin-method-bar i {
+  border-radius: inherit;
+  transition: width 0.6s var(--vk-spring);
+}
+
+/* Pending payments panel */
+.vk-root .admin-shell .admin-pending-panel {
+  margin-top: 16px;
+}
+
+.vk-root .admin-shell .admin-pending-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 44px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.vk-root .admin-shell .admin-pending-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.vk-root .admin-shell .admin-pending-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-shell .admin-pending-notice {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+
+.vk-root .admin-shell .admin-pending-table-wrap {
+  margin-top: 14px;
+}
+
+.vk-root .admin-shell .admin-pending-table {
+  min-width: 920px;
+}
+
+.vk-root .admin-pending-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  direction: ltr;
+}
+
+.vk-root .admin-shell .admin-pending-order .admin-icon-button {
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
+}
+
+.vk-root .admin-shell .admin-pending-ref {
+  display: inline-flex;
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vk-root .admin-shell .admin-receipt-link {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-muted);
+  color: var(--accent-strong);
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    border-color 0.25s var(--vk-ease),
+    background-color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-shell .admin-receipt-link:hover {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
+  background: var(--surface);
+  translate: 0 -2px;
+}
+
+.vk-root .admin-shell .admin-receipt-link:active {
+  scale: 0.95;
+}
+
+.vk-root .admin-shell .admin-receipt-thumb {
+  width: 62px;
+  height: 62px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  object-fit: contain;
+}
+
+.vk-root .admin-shell .admin-pending-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vk-root .admin-shell .admin-pending-verifying {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-shell .admin-expired-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 11px;
+  margin-top: 14px;
+  padding: 13px 14px;
+  border: 1px solid #f0cfd8;
+  border-radius: 20px;
+  background: #fdf3f6;
+  color: #963d56;
+}
+
+.vk-root .admin-shell .admin-expired-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: #f9e2e8;
+  color: #b04d68;
+}
+
+.vk-root .admin-shell .admin-expired-note > div {
+  flex: 1;
+  min-width: 180px;
+}
+
+.vk-root .admin-shell .admin-expired-note strong {
+  display: block;
+  color: #7e3047;
+  font-size: 12px;
+}
+
+.vk-root .admin-shell .admin-expired-note p {
+  margin: 2px 0 0;
+  color: #9c5b6d;
+  font-size: 10.5px;
+  line-height: 1.8;
+}
+
+/* ---------- Global search & help ---------- */
+.vk-root .admin-search-backdrop {
+  padding: 11vh 16px 24px;
+  background: color-mix(in srgb, #120c0b 48%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.vk-root .admin-search-modal {
+  width: min(100%, 660px);
+  max-height: 74vh;
+  border: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 40px 100px -34px rgba(20, 12, 10, 0.5);
+  animation: vk-admin-modal-in 0.45s var(--vk-spring) both;
+}
+
+.vk-root .admin-search-input-row {
+  gap: 10px;
+  padding: 16px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+}
+
+.vk-root .admin-search-input-row > svg {
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-search-input-row input {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.vk-root .admin-search-input-row input::placeholder {
+  color: var(--muted);
+}
+
+.vk-root .admin-search-input-row kbd,
+.vk-root .admin-search-foot kbd {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.vk-root .admin-search-results {
+  padding: 8px;
+}
+
+.vk-root .admin-search-hint,
+.vk-root .admin-search-loading {
+  gap: 7px;
+  padding: 40px 16px;
+  color: var(--muted);
+}
+
+.vk-root .admin-search-hint svg {
+  color: var(--accent);
+}
+
+.vk-root .admin-search-hint strong {
+  color: var(--ink);
+  font-family: var(--font-rokh), Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.vk-root .admin-search-hint p {
+  max-width: 380px;
+  font-size: 11.5px;
+  line-height: 1.95;
+}
+
+.vk-root .admin-search-hint span {
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: var(--vk-pill);
+  background: var(--surface-muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-search-group > p {
+  gap: 6px;
+  padding: 8px 10px 5px;
+  color: var(--accent-strong);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.vk-root .admin-search-result {
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: 16px;
+  color: var(--text);
+  transition:
+    background-color 0.22s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-search-result:hover {
+  background: color-mix(in srgb, var(--accent-soft) 62%, transparent);
+  translate: -2px 0;
+}
+
+.vk-root .admin-search-result:active {
+  scale: 0.985;
+}
+
+.vk-root .admin-search-result-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-search-result strong {
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.vk-root .admin-search-result small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-search-result .admin-product-thumb {
+  width: 36px;
+  height: 42px;
+  border-radius: 10px;
+}
+
+.vk-root .admin-search-foot {
+  padding: 11px 16px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.vk-root .admin-help-modal {
+  width: min(100%, 620px);
+}
+
+.vk-root .admin-help-list {
+  gap: 14px;
+}
+
+.vk-root .admin-help-list > div {
+  gap: 11px;
+}
+
+.vk-root .admin-help-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.vk-root .admin-help-list strong {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.vk-root .admin-help-list p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 2;
+}
+
+.vk-root .admin-help-shortcuts {
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.vk-root .admin-help-shortcuts strong {
+  color: var(--ink);
+  font-size: 11px;
+}
+
+/* ---------- Portal parity: product & confirm dialogs render above the shell ---------- */
+.vk-root .admin-modal-backdrop .admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--vk-pill);
+  font-family: var(--font-iran-sans), Tahoma, sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.25s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    box-shadow 0.35s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-modal-backdrop .admin-button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.vk-root .admin-modal-backdrop .admin-button-primary {
+  border-color: transparent;
+  background: var(--vk-wine);
+  color: #ffffff;
+  box-shadow: var(--vk-glow);
+}
+
+.vk-root .admin-modal-backdrop .admin-button-primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--vk-wine);
+  color: #ffffff;
+  translate: 0 -2px;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.vk-root .admin-modal-backdrop .admin-button-ghost {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 16px -14px color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+.vk-root .admin-modal-backdrop .admin-button-ghost:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  background: var(--surface-muted);
+  color: var(--ink);
+  translate: 0 -2px;
+}
+
+.vk-root .admin-modal-backdrop .admin-button-danger {
+  border-color: transparent;
+  background: linear-gradient(135deg, #b23b4b 0%, #8e2434 100%);
+  color: #ffffff;
+  box-shadow: 0 12px 28px -16px rgba(142, 36, 52, 0.55);
+}
+
+.vk-root .admin-modal-backdrop .admin-button-danger:hover:not(:disabled) {
+  border-color: transparent;
+  color: #ffffff;
+  translate: 0 -2px;
+}
+
+.vk-root .admin-modal-backdrop .admin-button-sm {
+  height: 32px;
+  padding: 0 13px;
+  gap: 5px;
+  font-size: 10.5px;
+}
+
+.vk-root .admin-modal-backdrop .admin-icon-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background-color 0.25s var(--vk-ease),
+    border-color 0.25s var(--vk-ease),
+    color 0.25s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+
+.vk-root .admin-modal-backdrop .admin-icon-button:hover {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  translate: 0 -2px;
+}
+
+.vk-root .admin-modal-backdrop .admin-icon-button:active {
+  scale: 0.9;
+}
+
+.vk-root .admin-modal-backdrop .admin-icon-button.danger {
+  color: #b04d68;
+}
+
+.vk-root .admin-modal-backdrop .admin-icon-button.danger:hover {
+  background: #fdecee;
+  color: #a83232;
+}
+
+.vk-root .admin-modal-backdrop .order-status,
+.vk-root .admin-modal-backdrop .admin-payment-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--vk-pill);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.vk-root .admin-modal-backdrop .order-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.vk-root .admin-modal-backdrop .admin-payment-badge.paid,
+.vk-root .admin-modal-backdrop .order-status.green {
+  background: #e7f5ee;
+  color: #1f7a56;
+}
+
+.vk-root .admin-modal-backdrop .admin-payment-badge.pending,
+.vk-root .admin-modal-backdrop .order-status.amber {
+  background: #fbf2df;
+  color: #8c5d0c;
+}
+
+.vk-root .admin-modal-backdrop .order-status.pink,
+.vk-root .admin-modal-backdrop .order-status.red {
+  background: #fdecee;
+  color: #a83232;
+}
+
+.vk-root .admin-modal-backdrop .admin-table-wrap {
+  margin-top: 6px;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 20px;
+  background: var(--surface);
+}
+
+.vk-root .admin-modal-backdrop .admin-orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+.vk-root .admin-modal-backdrop .admin-orders-table th {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-muted) 70%, var(--surface));
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.vk-root .admin-modal-backdrop .admin-orders-table td {
+  padding: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 58%, transparent);
+  color: var(--text);
+  font-size: 11.5px;
+}
+
+.vk-root .admin-modal-backdrop .admin-orders-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.vk-root .admin-modal-backdrop .admin-error-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid #f0cfd8;
+  border-radius: 20px;
+  background: #fdf3f6;
+  color: #963d56;
+}
+
+.vk-root .admin-modal-backdrop .admin-error-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #f9e2e8;
+  color: #b04d68;
+}
+
+.vk-root .admin-modal-backdrop .admin-error-state > div {
+  flex: 1;
+}
+
+.vk-root .admin-modal-backdrop .admin-error-state strong {
+  display: block;
+  color: #7e3047;
+  font-size: 12.5px;
+}
+
+.vk-root .admin-modal-backdrop .admin-error-state p {
+  margin: 2px 0 0;
+  color: #9c5b6d;
+  font-size: 11px;
+  line-height: 1.85;
+}
+
+.vk-root .admin-modal-backdrop .admin-variant-row .admin-icon-button,
+.vk-root .admin-modal-backdrop .admin-image-row .admin-icon-button {
+  width: 30px;
+  height: 30px;
+}
+
+/* ---------- Admin animations ---------- */
+@keyframes vk-admin-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vk-admin-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---------- Responsive (kept aligned with the admin breakpoints) ---------- */
+@media (max-width: 1180px) {
+  .vk-root .admin-shell .admin-search-trigger {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .vk-root .admin-shell .admin-search-trigger span,
+  .vk-root .admin-shell .admin-search-trigger kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 1050px) {
+  .vk-root .admin-shell .admin-search-trigger {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .vk-root .admin-shell .admin-topbar {
+    min-height: 60px;
+    padding: 0 12px;
+    gap: 6px;
+  }
+
+  .vk-root .admin-shell .admin-breadcrumb {
+    font-size: 10.5px;
+  }
+
+  .vk-root .admin-shell .admin-stats-grid {
+    gap: 9px;
+  }
+
+  .vk-root .admin-shell .admin-mini-stats {
+    gap: 8px;
+  }
+
+  .vk-root .admin-shell .admin-mini-stats strong {
+    font-size: 16px;
+  }
+
+  .vk-root .admin-shell .admin-search-result .order-status {
+    display: none;
+  }
+
+  .vk-root .admin-image-row .admin-product-thumb {
+    width: 38px;
+    height: 44px;
+  }
+
+  .vk-root .admin-shell .admin-pending-panel {
+    padding: 14px;
+  }
+
+  .vk-root .admin-shell .admin-top-actions {
+    gap: 2px;
+  }
+
+  .vk-root .admin-shell .admin-top-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .vk-root .admin-shell .admin-profile-button {
+    height: 38px;
+    padding: 0 3px;
+  }
+
+  .vk-root .admin-shell .admin-mobile-menu {
+    border-radius: 50%;
+  }
+
+  .vk-root .admin-shell .admin-content {
+    padding: 18px 14px 40px;
+  }
+
+  .vk-root .admin-shell .admin-page-heading h1 {
+    font-size: 24px;
+  }
+
+  .vk-root .admin-shell .admin-panel {
+    padding: 14px;
+    border-radius: 22px;
+  }
+
+  .vk-root .admin-shell .admin-panel-head h2 {
+    font-size: 18px;
+  }
+
+  .vk-root .admin-shell .admin-search-field {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .vk-root .admin-shell .admin-quick-action {
+    border-radius: 18px;
+  }
+
+  .vk-root .admin-shell .admin-stat-card {
+    padding: 13px;
+    border-radius: 20px;
+  }
+
+  .vk-root .admin-shell .admin-stat-value {
+    font-size: 18px;
+  }
+
+  .vk-root .admin-shell .admin-order-link {
+    min-height: 26px;
+    padding-inline: 8px;
+  }
+
+  .vk-root .admin-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .vk-root .admin-modal {
+    width: 100%;
+    max-height: 94vh;
+    border-radius: 26px 26px 0 0;
+  }
+
+  .vk-root .admin-confirm {
+    width: 100%;
+    border-radius: 26px 26px 0 0;
+  }
+
+  .vk-root .admin-modal-head {
+    padding: 16px 16px 12px;
+  }
+
+  .vk-root .admin-modal-head h2 {
+    font-size: 20px;
+  }
+
+  .vk-root .admin-modal-body {
+    padding: 14px 16px;
+  }
+
+  .vk-root .admin-modal-foot {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .vk-root .admin-gate {
+    padding: 18px 14px;
+  }
+
+  .vk-root .admin-gate-card {
+    padding: 26px 20px;
+    border-radius: 26px;
+  }
+
+  .vk-root .admin-gate-card h1 {
+    font-size: 24px;
+  }
+
+  .vk-root .admin-modal .admin-form-section,
+  .vk-root .admin-shell .admin-form-section {
+    padding: 13px;
+    border-radius: 18px;
+  }
+
+  .vk-root .admin-search-backdrop {
+    padding: 7vh 10px 14px;
+  }
+
+  .vk-root .admin-search-modal {
+    max-height: 84vh;
+    border-radius: 24px;
+  }
+
+  .vk-root .admin-help-modal {
+    border-radius: 26px 26px 0 0;
+  }
+
+  .vk-root .admin-pending-table-wrap {
+    margin-inline: 0;
+  }
+
+  .vk-root .admin-expired-note {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 430px) {
+  .vk-root .admin-shell .admin-page-heading h1 {
+    font-size: 21px;
+  }
+
+  .vk-root .admin-shell .admin-quick-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+  }
+
+  .vk-root .admin-shell .admin-empty {
+    padding: 30px 12px;
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .vk-root .admin-shell *,
+  .vk-root .admin-gate *,
+  .vk-root .admin-boot *,
+  .vk-root .admin-modal-backdrop *,
+  .vk-root .admin-search-backdrop * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Stock alert requests (خبرم کن) ---------- */
+.vk-root .admin-shell .admin-notify-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 58px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--vk-pill);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.22s var(--vk-ease),
+    border-color 0.22s var(--vk-ease),
+    color 0.22s var(--vk-ease),
+    translate 0.35s var(--vk-spring),
+    scale 0.3s var(--vk-spring);
+}
+.vk-root .admin-shell .admin-notify-count.has-items {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.vk-root .admin-shell .admin-notify-count.has-pending {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.vk-root .admin-shell .admin-notify-count:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent-strong);
+  translate: 0 -2px;
+}
+.vk-root .admin-shell .admin-notify-count:active {
+  scale: 0.93;
+}
+
+.vk-root .admin-modal-backdrop .admin-alert-modal {
+  width: min(100%, 640px);
+}
+.vk-root .admin-modal-backdrop .admin-alert-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vk-root .admin-modal-backdrop .admin-alert-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-muted);
+  transition:
+    border-color 0.22s var(--vk-ease),
+    background-color 0.22s var(--vk-ease);
+}
+.vk-root .admin-modal-backdrop .admin-alert-item.is-notified {
+  background: var(--surface);
+  opacity: 0.82;
+}
+.vk-root .admin-modal-backdrop .admin-alert-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 190px;
+}
+.vk-root .admin-modal-backdrop .admin-alert-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.vk-root .admin-modal-backdrop .admin-alert-main strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 750;
+}
+.vk-root .admin-modal-backdrop .admin-alert-main a {
+  color: inherit;
+  text-decoration: none;
+}
+.vk-root .admin-modal-backdrop .admin-alert-main a:hover {
+  color: var(--accent-strong);
+}
+.vk-root .admin-modal-backdrop .admin-alert-main small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.8;
+}
+.vk-root .admin-modal-backdrop .admin-alert-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--vk-pill);
+  font-size: 9.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vk-root .admin-modal-backdrop .admin-alert-state.is-pending {
+  background: #f8e9c5;
+  color: #8c5d0c;
+}
+.vk-root .admin-modal-backdrop .admin-alert-state.is-notified {
+  background: #e7f5ee;
+  color: #1f7a56;
+}
+.vk-root .admin-modal-backdrop .admin-alert-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+/* ---------- Order tracking card ---------- */
+.vk-root .admin-modal .admin-tracking-card {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface-muted);
+}
+.vk-root .admin-modal .admin-tracking-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vk-root .admin-modal .admin-tracking-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.vk-root .admin-modal .admin-tracking-head strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.vk-root .admin-modal .admin-tracking-head small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.8;
+}
+.vk-root .admin-modal .admin-tracking-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.vk-root .admin-modal .admin-tracking-form label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+.vk-root .admin-modal .admin-tracking-form input {
+  width: 100%;
+}
+.vk-root .admin-modal .admin-tracking-save {
+  height: 42px;
+}
+.vk-root .admin-modal .admin-tracking-readonly {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.vk-root .admin-modal .admin-tracking-readonly strong {
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  .vk-root .admin-modal .admin-tracking-form {
+    grid-template-columns: 1fr;
+  }
+  .vk-root .admin-modal .admin-tracking-save {
+    width: 100%;
+  }
+}

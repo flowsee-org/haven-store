@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Heart, Search, ShoppingBag, X, ArrowLeft } from 'lucide-react';
+import { Heart, Search, ShoppingBag, X, ArrowLeft } from '@/components/ui/hugeicons';
 import Image from 'next/image';
 import { formatToman } from '@/lib/iranian/currency';
 

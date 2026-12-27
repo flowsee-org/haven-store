@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowDown01,
   ArrowLeft,
   CalendarDays,
   CheckCircle2,
@@ -17,9 +18,10 @@ import {
   Search,
   ShoppingCart,
   Tag,
+  Truck,
   UserRound,
   X,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import type {
   AdminOrderDetail,
   AdminOrderSummary,
@@ -38,6 +40,7 @@ import {
   CANONICAL_ORDER_STATUSES,
   ORDER_STATUS_LABELS,
   getStatusOptions,
+  normalizeOrderStatus,
   orderStatusLabel,
 } from '@/lib/admin/order-status';
 import { formatDateTime, formatMoney, formatNumber, formatToman } from '@/lib/admin/format';
@@ -70,10 +73,14 @@ export function OrdersTab({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [detailOrder, setDetailOrder] = useState<AdminOrderDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState('');
   const [detailOpen, setDetailOpen] = useState(false);
+  const [trackingNumber, setTrackingNumber] = useState('');
+  const [shippingCarrier, setShippingCarrier] = useState('');
+  const [trackingSaving, setTrackingSaving] = useState(false);
 
   const loadOrders = useCallback(
     async (signal?: AbortSignal) => {
@@ -175,7 +182,11 @@ export function OrdersTab({
         receiptReference: order.receiptReference ?? null,
         paymentExpiredAt: order.paymentExpiredAt ?? null,
         paymentVerifiedAt: order.paymentVerifiedAt ?? null,
+        trackingNumber: order.trackingNumber ?? null,
+        shippingCarrier: order.shippingCarrier ?? null,
       });
+      setTrackingNumber(order.trackingNumber ?? '');
+      setShippingCarrier(order.shippingCarrier ?? '');
     } catch (err) {
       setDetailError(err instanceof Error ? err.message : 'جزئیات سفارش دریافت نشد. روی سفارش دوباره بزن.');
     } finally {
@@ -242,6 +253,89 @@ export function OrdersTab({
     }
   };
 
+  const exportCsv = async () => {
+    if (!data || data.total === 0 || exporting) return;
+    setExporting(true);
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set('q', query.trim());
+      if (statusFilter !== 'ALL') params.set('status', statusFilter);
+
+      const response = await fetch(`/api/admin/orders/export?${params.toString()}`, {
+        cache: 'no-store',
+      });
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error ?? 'خروجی گرفتن از سفارش‌ها انجام نشد. دوباره تلاش کن.');
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const disposition = response.headers.get('content-disposition') ?? '';
+      const filename = /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+      link.href = url;
+      link.download = filename ?? `haven-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      notify(`فایل CSV ${formatNumber(data.total)} سفارش آماده شد و دانلود شد.`);
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : 'خروجی گرفتن از سفارش‌ها انجام نشد. دوباره تلاش کن.',
+        'error'
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const saveTracking = async () => {
+    if (!detailOrder || trackingSaving) return;
+    setTrackingSaving(true);
+    try {
+      const response = await fetch(`/api/admin/orders/${encodeURIComponent(detailOrder.orderNumber)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          trackingNumber: trackingNumber.trim(),
+          shippingCarrier: shippingCarrier.trim(),
+        }),
+      });
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error ?? 'ذخیره اطلاعات رهگیری انجام نشد. دوباره تلاش کن.');
+      setDetailOrder((current) =>
+        current
+          ? {
+              ...current,
+              trackingNumber: body.order?.trackingNumber ?? null,
+              shippingCarrier: body.order?.shippingCarrier ?? null,
+            }
+          : current
+      );
+      setTrackingNumber(body.order?.trackingNumber ?? '');
+      setShippingCarrier(body.order?.shippingCarrier ?? '');
+      notify('اطلاعات رهگیری سفارش ذخیره شد.');
+      void loadOrders();
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : 'ذخیره اطلاعات رهگیری انجام نشد. دوباره تلاش کن.',
+        'error'
+      );
+    } finally {
+      setTrackingSaving(false);
+    }
+  };
+
   const statusOptions = useMemo(
     () => [
       { value: 'ALL', label: 'همه وضعیت‌ها' },
@@ -253,6 +347,10 @@ export function OrdersTab({
     []
   );
 
+  const canEditTracking = detailOrder
+    ? ['PAID', 'PROCESSING'].includes(normalizeOrderStatus(detailOrder.status) ?? '')
+    : false;
+
   return (
     <div className="admin-orders-tab">
       <div className="admin-page-heading">
@@ -261,10 +359,22 @@ export function OrdersTab({
           <h1>سفارش‌ها</h1>
           <p>سفارش‌های فروشگاه را جستجو، بررسی و وضعیتشان را به‌روزرسانی کن.</p>
         </div>
-        <VibeButton variant="ghost" className="admin-button admin-button-ghost" onClick={() => void loadOrders()} disabled={loading}>
-          {loading ? <Spinner size={15} /> : <RefreshCw size={15} />}
-          به‌روزرسانی
-        </VibeButton>
+        <div className="admin-page-actions">
+          <VibeButton
+            variant="ghost"
+            className="admin-button admin-button-ghost"
+            onClick={() => void exportCsv()}
+            disabled={loading || exporting || !data || data.total === 0}
+            title={!loading && data && data.total === 0 ? 'برای خروجی، سفارشی مطابق فیلترها وجود ندارد.' : 'خروجی CSV سفارش‌های فیلترشده'}
+          >
+            {exporting ? <Spinner size={15} /> : <ArrowDown01 size={15} />}
+            {exporting ? 'در حال آماده‌سازی…' : 'خروجی CSV'}
+          </VibeButton>
+          <VibeButton variant="ghost" className="admin-button admin-button-ghost" onClick={() => void loadOrders()} disabled={loading}>
+            {loading ? <Spinner size={15} /> : <RefreshCw size={15} />}
+            به‌روزرسانی
+          </VibeButton>
+        </div>
       </div>
 
       {data && (
@@ -622,6 +732,65 @@ export function OrdersTab({
                       </div>
                     )}
                   </div>
+
+                  {canEditTracking || detailOrder.trackingNumber || detailOrder.shippingCarrier ? (
+                    <section className="admin-tracking-card" aria-label="اطلاعات ارسال و رهگیری">
+                      <div className="admin-tracking-head">
+                        <span className="admin-tracking-icon">
+                          <Truck size={16} aria-hidden="true" />
+                        </span>
+                        <div>
+                          <strong>ارسال و رهگیری</strong>
+                          <small>
+                            {canEditTracking
+                              ? 'کد رهگیری و شرکت پست را ثبت کن تا در خروجی سفارش‌ها هم بیاید.'
+                              : 'این سفارش در وضعیتی است که کد رهگیری آن دیگر قابل ویرایش نیست.'}
+                          </small>
+                        </div>
+                      </div>
+                      {canEditTracking ? (
+                        <div className="admin-tracking-form">
+                          <label>
+                            <span>شرکت پست</span>
+                            <Input
+                              value={shippingCarrier}
+                              onChange={(event) => setShippingCarrier(event.target.value)}
+                              placeholder="پست ایران، تیپاکس…"
+                              maxLength={80}
+                              aria-label="شرکت پست"
+                            />
+                          </label>
+                          <label>
+                            <span>کد رهگیری</span>
+                            <Input
+                              dir="ltr"
+                              value={trackingNumber}
+                              onChange={(event) => setTrackingNumber(event.target.value)}
+                              placeholder="مثلاً 1234567890"
+                              maxLength={100}
+                              aria-label="کد رهگیری"
+                            />
+                          </label>
+                          <VibeButton
+                            type="button"
+                            variant="default"
+                            className="admin-button admin-button-primary admin-tracking-save"
+                            onClick={() => void saveTracking()}
+                            disabled={trackingSaving}
+                            aria-busy={trackingSaving}
+                          >
+                            {trackingSaving ? <Spinner size={14} /> : <CheckCircle2 size={15} />}
+                            ذخیره رهگیری
+                          </VibeButton>
+                        </div>
+                      ) : (
+                        <div className="admin-tracking-readonly">
+                          <span>کد رهگیری: <strong dir="ltr">{detailOrder.trackingNumber || '—'}</strong></span>
+                          <span>شرکت پست: <strong>{detailOrder.shippingCarrier || '—'}</strong></span>
+                        </div>
+                      )}
+                    </section>
+                  ) : null}
 
                   <div className="admin-table-wrap admin-detail-items">
                     <table className="admin-orders-table">

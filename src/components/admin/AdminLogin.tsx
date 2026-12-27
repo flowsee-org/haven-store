@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from '@/components/ui/hugeicons';
 import { Spinner } from '@/components/admin/admin-primitives';
 import { Input } from '@/components/ui/input';
 import { Button as VibeButton } from '@/components/ui/button';

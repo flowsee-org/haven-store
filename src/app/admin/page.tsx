@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  CheckCircle2,
   CreditCard,
-  Info,
   Keyboard,
   Loader2,
   Package,
@@ -16,7 +14,7 @@ import {
   Sparkles,
   UserRound,
   X,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import { products as mockProducts } from '@/lib/mock-products';
 import type {
   AdminCustomer,
@@ -52,6 +50,7 @@ import {
 import { formatNumber, formatToman } from '@/lib/admin/format';
 import { Input } from '@/components/ui/input';
 import { Button as VibeButton } from '@/components/ui/button';
+import { toast } from '@/components/vibe/toast';
 
 const TAB_IDS: TabId[] = ['overview', 'orders', 'products', 'customers', 'payments', 'discounts'];
 const isTabId = (value: string): value is TabId => TAB_IDS.includes(value as TabId);
@@ -79,7 +78,7 @@ const MOCK_ADMIN_PRODUCTS: AdminProduct[] = mockProducts.map((product) => ({
   ),
 }));
 
-type Toast = { id: number; message: string; type: 'success' | 'error' | 'info' };
+type NotifyTone = 'success' | 'error' | 'info';
 type AuthState = 'checking' | 'authenticated' | 'anonymous' | 'error';
 
 export default function AdminPage() {
@@ -113,7 +112,6 @@ export default function AdminPage() {
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductFormData | null>(null);
 
-  const [toast, setToast] = useState<Toast | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchOrders, setSearchOrders] = useState<AdminOrderSummary[]>([]);
@@ -121,20 +119,10 @@ export default function AdminPage() {
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const hashReady = useRef(false);
-  const toastTimer = useRef<number | null>(null);
 
-  const notify = useCallback((message: string, type: Toast['type'] = 'success') => {
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    setToast({ id: Date.now(), message, type });
+  const notify = useCallback((message: string, type: NotifyTone = 'success') => {
+    toast({ tone: type, title: message });
   }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    toastTimer.current = window.setTimeout(() => setToast(null), 5000);
-    return () => {
-      if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    };
-  }, [toast]);
 
   const handleSessionExpired = useCallback(() => {
     setAuthState('anonymous');
@@ -333,7 +321,9 @@ export default function AdminPage() {
       void loadProducts();
       notify('خوش آمدی؛ به داشبورد مدیریت منتقل شدی.');
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : 'ورود به پنل انجام نشد. نام کاربری و رمز عبورت را بررسی کن و دوباره تلاش کن.');
+      const message = err instanceof Error ? err.message : 'ورود به پنل انجام نشد. نام کاربری و رمز عبورت را بررسی کن و دوباره تلاش کن.';
+      setLoginError(message);
+      toast({ tone: 'error', title: 'ورود به پنل انجام نشد', description: message });
     } finally {
       setLoginLoading(false);
     }
@@ -616,6 +606,8 @@ export default function AdminPage() {
               onEdit={(product) => openProductModal(product)}
               onDelete={handleDeleteProduct}
               onToggleActive={handleToggleActive}
+              notify={notify}
+              onUnauthorized={handleSessionExpired}
             />
           )}
 
@@ -893,20 +885,6 @@ export default function AdminPage() {
                 متوجه شدم
               </VibeButton>
             </footer>
-          </div>
-        </div>
-      )}
-
-      {toast && (
-        <div className="admin-toast-region" aria-live="polite" aria-atomic="true">
-          <div className={`admin-toast ${toast.type}`} key={toast.id}>
-            <span className="admin-toast-icon">
-              {toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <Info size={18} />}
-            </span>
-            <span>{toast.message}</span>
-            <VibeButton variant="ghost" size="icon" type="button" onClick={() => setToast(null)} aria-label="بستن پیام">
-              <X size={14} />
-            </VibeButton>
           </div>
         </div>
       )}

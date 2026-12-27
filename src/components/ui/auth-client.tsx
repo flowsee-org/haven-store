@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Check, Heart, LogOut, MapPin, Package, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowLeft, Check, Heart, LogOut, MapPin, Package, ShieldCheck, UserRound } from '@/components/ui/hugeicons';
 import Link from 'next/link';
 import { useSaved } from '@/components/ui/retail-client';
 import { AccountPageSkeleton } from '@/components/ui/skeletons';

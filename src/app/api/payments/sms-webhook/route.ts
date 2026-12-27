@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
 import { sendSms, otpSmsMessage } from '@/lib/sms';
 import { sendEmail, orderConfirmationEmail } from '@/lib/email';
+import { buildOrderStatusNotification } from '@/lib/notifications-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -112,6 +113,8 @@ async function autoVerifyFromSms(
           ...(fromPhone && { receiptReference: fromPhone }),
         },
       });
+      const notification = buildOrderStatusNotification(order, 'PAID');
+      if (notification) await prisma.notification.create({ data: notification });
 
       return { verified: true, orderNumber: reference, matchedBy: 'reference' };
     }
@@ -141,6 +144,8 @@ async function autoVerifyFromSms(
           paymentVerifiedAt: new Date(),
         },
       });
+      const notification = buildOrderStatusNotification(order, 'PAID');
+      if (notification) await prisma.notification.create({ data: notification });
 
       return { verified: true, orderNumber: order.orderNumber, matchedBy: 'receipt-reference' };
     }
@@ -168,6 +173,8 @@ async function autoVerifyFromSms(
           paymentVerifiedAt: new Date(),
         },
       });
+      const notification = buildOrderStatusNotification(order, 'PAID');
+      if (notification) await prisma.notification.create({ data: notification });
 
       return { verified: true, orderNumber: order.orderNumber, matchedBy: 'amount-phone' };
     }

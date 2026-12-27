@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import './storefront.css';
+import './vibe.css';
 import { StoreShell } from '@/components/ui/store-shell';
 import { ThemeProvider } from '@/components/ui/theme-provider';
 import { GlobalPageLoader } from '@/components/ui/global-page-loader';
@@ -84,7 +85,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fa" dir="rtl" className={`${iranSans.variable} ${rokh.variable}`}>
-      <body className="min-h-screen bg-haven-ivory font-sans text-haven-noir antialiased">
+      <body className="vk-root min-h-screen bg-haven-ivory font-sans text-haven-noir antialiased">
         <ThemeProvider>
           <StoreShell>{children}</StoreShell>
           <GlobalPageLoader />

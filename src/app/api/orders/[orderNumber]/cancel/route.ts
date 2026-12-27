@@ -5,6 +5,7 @@ import { SESSION_COOKIE, verifySessionToken } from '@/lib/auth/session';
 import { normalizeOrderStatus } from '@/lib/admin/order-status';
 import { restoreOrderStock } from '@/lib/orders/restock';
 import { releaseDiscountUse } from '@/lib/orders/discount-use';
+import { buildOrderStatusNotification } from '@/lib/notifications-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,6 +79,8 @@ export async function POST(
         where: { orderNumber: order.orderNumber },
         data: { status: 'CANCELLED' },
       });
+      const notification = buildOrderStatusNotification(order, 'CANCELLED');
+      if (notification) await tx.notification.create({ data: notification });
     });
 
     return NextResponse.json({

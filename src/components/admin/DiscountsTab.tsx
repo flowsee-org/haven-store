@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Trash2,
   X,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import type { AdminDiscount, DiscountFormData, DiscountStatus } from '@/components/admin/types';
 import {
   AdminErrorState,
@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Button as VibeButton } from '@/components/ui/button';
 import { discountCodeCreateSchema, discountCodeUpdateSchema } from '@/lib/validation/discount';
+import { toast } from '@/components/vibe/toast';
 
 const EMPTY_FORM: DiscountFormData = {
   code: '',
@@ -171,16 +172,26 @@ export function DiscountsTab({ onUnauthorized }: { onUnauthorized: () => void })
       }
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setFormError(body.error ?? 'ذخیرهٔ کد تخفیف انجام نشد. دوباره تلاش کن.');
+        const message = body.error ?? 'ذخیرهٔ کد تخفیف انجام نشد. دوباره تلاش کن.';
+        setFormError(message);
+        toast({ tone: 'error', title: 'ذخیرهٔ کد تخفیف انجام نشد', description: message });
         return;
       }
       const savedCode = body.discount?.code ?? form.code;
-      setNotice(editing ? `کد ${savedCode} ذخیره شد.` : `کد ${savedCode} ساخته شد.`);
+      const message = editing ? `کد ${savedCode} ذخیره شد.` : `کد ${savedCode} ساخته شد.`;
+      setNotice(message);
+      toast({
+        tone: 'success',
+        title: editing ? 'کد تخفیف ذخیره شد' : 'کد تخفیف ساخته شد',
+        description: message,
+      });
       setFormOpen(false);
       setEditing(null);
       await loadDiscounts();
     } catch {
-      setFormError('ارتباط با سرور برقرار نشد. دوباره تلاش کن.');
+      const message = 'ارتباط با سرور برقرار نشد. دوباره تلاش کن.';
+      setFormError(message);
+      toast({ tone: 'error', title: 'ذخیرهٔ کد تخفیف انجام نشد', description: message });
     } finally {
       setSaving(false);
     }
@@ -207,13 +218,23 @@ export function DiscountsTab({ onUnauthorized }: { onUnauthorized: () => void })
       }
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(body.error ?? 'تغییر وضعیت کد تخفیف انجام نشد. دوباره تلاش کن.');
+        const message = body.error ?? 'تغییر وضعیت کد تخفیف انجام نشد. دوباره تلاش کن.';
+        setError(message);
+        toast({ tone: 'error', title: 'تغییر وضعیت انجام نشد', description: message });
         return;
       }
-      setNotice(`کد ${discount.code} ${discount.isActive ? 'غیرفعال' : 'فعال'} شد.`);
+      const message = `کد ${discount.code} ${discount.isActive ? 'غیرفعال' : 'فعال'} شد.`;
+      setNotice(message);
+      toast({
+        tone: 'success',
+        title: discount.isActive ? 'کد تخفیف غیرفعال شد' : 'کد تخفیف فعال شد',
+        description: message,
+      });
       await loadDiscounts();
     } catch {
-      setError('ارتباط با سرور برقرار نشد. دوباره تلاش کن.');
+      const message = 'ارتباط با سرور برقرار نشد. دوباره تلاش کن.';
+      setError(message);
+      toast({ tone: 'error', title: 'تغییر وضعیت انجام نشد', description: message });
     } finally {
       setTogglingId(null);
     }
@@ -234,14 +255,20 @@ export function DiscountsTab({ onUnauthorized }: { onUnauthorized: () => void })
       }
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(body.error ?? 'حذف کد تخفیف انجام نشد. دوباره تلاش کن.');
+        const message = body.error ?? 'حذف کد تخفیف انجام نشد. دوباره تلاش کن.';
+        setError(message);
+        toast({ tone: 'error', title: 'حذف کد تخفیف انجام نشد', description: message });
         return;
       }
-      setNotice(`کد ${deleting.code} حذف شد.`);
+      const message = `کد ${deleting.code} حذف شد.`;
+      setNotice(message);
+      toast({ tone: 'success', title: 'کد تخفیف حذف شد', description: message });
       setDeleting(null);
       await loadDiscounts();
     } catch {
-      setError('ارتباط با سرور برقرار نشد. دوباره تلاش کن.');
+      const message = 'ارتباط با سرور برقرار نشد. دوباره تلاش کن.';
+      setError(message);
+      toast({ tone: 'error', title: 'حذف کد تخفیف انجام نشد', description: message });
     } finally {
       setDeleteBusy(false);
     }

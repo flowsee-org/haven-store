@@ -11,7 +11,7 @@ import {
   Sparkles,
   Trash2,
   X,
-} from 'lucide-react';
+} from '@/components/ui/hugeicons';
 import type { ProductFormData, VariantInput } from '@/components/admin/types';
 import { ProductThumb, Spinner } from '@/components/admin/admin-primitives';
 import { Input } from '@/components/ui/input';
