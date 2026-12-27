@@ -1,27 +1,17 @@
-#!/bin/bash
-# Deploy Haven Store to Cloudflare Pages
-# Usage: CLOUDFLARE_API_TOKEN="..." ./scripts/deploy.sh
+#!/usr/bin/env bash
+# Deploy Haven Store to Cloudflare Workers with OpenNext.
+# Requires CLOUDFLARE_API_TOKEN and the production DATABASE_URL in the shell.
 
 set -euo pipefail
 
-ACCOUNT_ID="df678adeedbfe6e9210f4c755792d57c"
-PROJECT_NAME="haven-store"
-API_TOKEN="${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}"
+: "${CLOUDFLARE_API_TOKEN:?CLOUDFLARE_API_TOKEN is required}"
+: "${DATABASE_URL:?DATABASE_URL is required to apply production migrations}"
 
-echo "=== Step 1: Prisma generate ==="
-npx prisma generate
+printf '%s\n' '=== Validate Prisma schema ==='
+npm run prisma:validate
 
-echo "=== Step 2: Next.js build ==="
-npx next build
+printf '%s\n' '=== Apply pending production migrations ==='
+npm run prisma:migrate:deploy
 
-echo "=== Step 3: OpenNext/Cloudflare Pages adapter ==="
-npx @opennextjs/cloudflare 2>/dev/null || npx @cloudflare/next-on-pages --skip-build --outdir .vercel/output
-
-echo "=== Step 4: Deploy to Cloudflare Pages ==="
-CLOUDFLARE_API_TOKEN="$API_TOKEN" npx wrangler pages deploy .vercel/output \
-  --project-name "$PROJECT_NAME" \
-  --branch main \
-  --commit-dirty=true
-
-echo "=== Deploy complete ==="
-echo "Project: https://$PROJECT_NAME.pages.dev"
+printf '%s\n' '=== Build and deploy Cloudflare Worker ==='
+npm run deploy:cloudflare

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -14,6 +15,7 @@ import Link from 'next/link';
 import { authClient } from '@/lib/auth/client';
 import { LoadingButton } from '@/components/ui/loading-button';
 import { Input } from '@/components/ui/input';
+import { CodeSlots } from '@/components/ui/code-slots';
 import { Button as VibeButton } from '@/components/ui/button';
 import { FieldError, FormAlert, focusFirstInvalid, useFieldErrors } from '@/components/ui/form-feedback';
 import { toAsciiDigits } from '@/lib/iranian/national-code';
@@ -108,7 +110,7 @@ interface OtpFlow {
   setPhone: (value: string) => void;
   setCode: (value: string) => void;
   send: (event: FormEvent<HTMLFormElement>) => Promise<void>;
-  verify: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  verify: (event?: FormEvent<HTMLFormElement>, completedCode?: string) => Promise<void>;
   backToPhone: () => void;
 }
 
@@ -120,6 +122,7 @@ function useOtpFlow(onSignedIn: () => void | Promise<void>): OtpFlow {
   const [devCode, setDevCode] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const verifyInFlight = useRef(false);
   const { errors, setError: setFieldError, clearError } = useFieldErrors<'phone' | 'code'>();
 
   const send = async (event: FormEvent<HTMLFormElement>) => {
@@ -161,28 +164,31 @@ function useOtpFlow(onSignedIn: () => void | Promise<void>): OtpFlow {
     }
   };
 
-  const verify = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
+  const verify = async (event?: FormEvent<HTMLFormElement>, completedCode?: string) => {
+    event?.preventDefault();
+    const form = event?.currentTarget;
     setError('');
 
-    if (!/^\d{6}$/.test(code)) {
+    const codeToVerify = toAsciiDigits(completedCode ?? code).replace(/\D/g, '').slice(0, 6);
+    if (!/^\d{6}$/.test(codeToVerify)) {
       setFieldError('code', 'کد تأیید باید ۶ رقم باشد.');
-      focusFirstInvalid(form);
+      if (form) focusFirstInvalid(form);
       return;
     }
+    if (verifyInFlight.current) return;
 
+    verifyInFlight.current = true;
     clearError('code');
     setBusy(true);
     try {
       const response = await fetch('/api/auth/otp/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone, code }),
+        body: JSON.stringify({ phone, code: codeToVerify }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(body.error ?? 'کد تأیید نشد. دوباره بررسی کن یا کد تازه بگیر.');
+        setFieldError('code', body.error ?? 'کد تأیید نشد. دوباره بررسی کن یا کد تازه بگیر.');
         return;
       }
       await refresh();
@@ -190,6 +196,7 @@ function useOtpFlow(onSignedIn: () => void | Promise<void>): OtpFlow {
     } catch {
       setError('ارتباط با سرور برقرار نشد. اتصالت را بررسی کن و دوباره تلاش کن.');
     } finally {
+      verifyInFlight.current = false;
       setBusy(false);
     }
   };
@@ -261,20 +268,22 @@ function OtpForm({ flow, idPrefix }: { flow: OtpFlow; idPrefix: string }) {
     <form className="auth-form" onSubmit={flow.verify} noValidate>
       <label>
         <span>کد تأیید</span>
-        <Input
-          id={`${idPrefix}-code`}
-          className="code-input"
+        <CodeSlots
+          inputId={`${idPrefix}-code`}
+          label="کد تأیید"
+          length={6}
           dir="ltr"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
           value={flow.code}
-          onChange={(event) => flow.setCode(event.target.value)}
-          placeholder="••••••"
-          aria-invalid={Boolean(flow.errors.code) || undefined}
-          aria-describedby={flow.errors.code ? `${idPrefix}-code-error` : undefined}
+          onChange={flow.setCode}
+          onComplete={(completedCode) => {
+            void flow.verify(undefined, completedCode);
+          }}
+          disabled={flow.busy}
+          autoFocus
+          status={flow.busy ? 'verifying' : flow.errors.code ? 'error' : 'idle'}
+          error={flow.errors.code}
+          hint="کد ۶ رقمی ارسال‌شده را وارد کن."
         />
-        <FieldError id={`${idPrefix}-code-error`}>{flow.errors.code}</FieldError>
       </label>
       <LoadingButton
         fullWidth

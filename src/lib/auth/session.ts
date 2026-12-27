@@ -25,12 +25,14 @@ let warnedAboutSecret = false;
 
 function getSecret(): string {
   const secret = process.env.JWT_ACCESS_SECRET || process.env.SESSION_SECRET;
-  if (secret) return secret;
-  // A deployment without env vars (FreeMilk preview) must still sign customers in,
-  // so fall back to the preview secret and warn once instead of failing the request.
+  const isProduction = process.env.NODE_ENV === 'production';
+  if (secret && (!isProduction || secret.length >= 32)) return secret;
+  if (isProduction) {
+    throw new Error('JWT_ACCESS_SECRET or SESSION_SECRET must be at least 32 characters in production.');
+  }
   if (!warnedAboutSecret) {
     warnedAboutSecret = true;
-    console.warn('JWT_ACCESS_SECRET is not set; using the preview session secret.');
+    console.warn('JWT_ACCESS_SECRET is not set; using the development-only session secret.');
   }
   return 'haven-preview-session-secret-change-me';
 }

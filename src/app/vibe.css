@@ -572,6 +572,33 @@
   font-weight: 650;
 }
 
+.vk-root .vk-search-shortcut.kc-root {
+  --kc-key-h: 26px;
+  --kc-radius: 8px;
+  flex: none;
+  gap: 0;
+  padding: 0;
+}
+.vk-root .vk-search-shortcut .kc-slot {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  width: max-content;
+  height: 48px;
+  transform: translateX(-50%);
+}
+.vk-root .vk-search-shortcut .kc-keys {
+  gap: 4px;
+  padding: 0;
+}
+.vk-root .vk-search-shortcut .kc-key {
+  border-radius: 8px;
+}
+.vk-root .vk-search-shortcut .kc-hint {
+  display: none;
+}
+
 @keyframes vk-drop-in {
   from {
     opacity: 0;
@@ -2069,6 +2096,9 @@
   .vk-root .mobile-store-search .vk-search-box {
     min-height: 42px;
     padding: 4px 14px 4px 5px;
+  }
+  .vk-root .mobile-store-search .vk-search-shortcut {
+    display: none !important;
   }
   .vk-root .mobile-store-search .vk-search-submit {
     display: none;

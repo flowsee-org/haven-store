@@ -5,8 +5,27 @@ import { sendSms, otpSmsMessage } from '@/lib/sms';
 
 export const dynamic = 'force-dynamic';
 
-/** Sends a one-time login code via SMS. Falls back to dev console logging. */
+/** Sends a one-time login code via SMS; development-only fallback is isolated from production. */
 export async function POST(req: NextRequest) {
+  if (process.env.NODE_ENV === 'production') {
+    const sessionSecret = process.env.JWT_ACCESS_SECRET || process.env.SESSION_SECRET || '';
+    const productionAuthReady = Boolean(
+      process.env.DATABASE_URL &&
+      sessionSecret.length >= 32 &&
+      process.env.OTP_HASH_SECRET &&
+      process.env.OTP_HASH_SECRET.length >= 32 &&
+      process.env.TWILIO_ACCOUNT_SID &&
+      process.env.TWILIO_AUTH_TOKEN &&
+      process.env.TWILIO_PHONE_NUMBER
+    );
+    if (!productionAuthReady) {
+      return NextResponse.json(
+        { error: 'ورود پیامکی فعلاً برای این فروشگاه پیکربندی نشده است.' },
+        { status: 503 }
+      );
+    }
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -36,15 +55,25 @@ export async function POST(req: NextRequest) {
     message: otpSmsMessage({ code: result.code, phone: parsed.data.phone }),
   });
 
-  const smsConfigured = Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN);
-  const devCode = smsConfigured ? undefined : result.code;
+  if (!smsResult.success) {
+    return NextResponse.json(
+      { error: 'ارسال پیامک انجام نشد. کمی بعد دوباره تلاش کن.' },
+      { status: process.env.NODE_ENV === 'production' ? 503 : 502 }
+    );
+  }
+
+  const smsConfigured = Boolean(
+    process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_PHONE_NUMBER
+  );
+  const devCode = process.env.NODE_ENV !== 'production' && !smsConfigured
+    ? (smsResult.devCode ?? result.code)
+    : undefined;
 
   return NextResponse.json({
     ok: true,
     phone: parsed.data.phone,
     expiresIn: OTP_TTL_SECONDS,
-    smsSent: smsResult.success,
-    smsError: smsConfigured && !smsResult.success ? smsResult.error : undefined,
+    smsSent: smsConfigured && smsResult.success,
     ...(devCode ? { devCode } : {}),
   });
 }

@@ -33,19 +33,21 @@ export async function sendSms(options: SmsOptions): Promise<{
 
   const accountSid = process.env.TWILIO_ACCOUNT_SID;
   const authToken = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_PHONE_NUMBER;
 
-  // Dev mode: log SMS instead of sending
-  if (!accountSid || !authToken) {
+  // Development-only fallback: never log or expose OTPs from production.
+  if (!accountSid || !authToken || !from) {
+    if (process.env.NODE_ENV === 'production') {
+      return { success: false, error: 'SMS provider is not configured.' };
+    }
     console.log(
       `[SMS DEV MODE] To: ${to} (${e164})\nMessage: ${message}\n---\n`
     );
-    // Extract 6-digit code from message for dev preview
     const codeMatch = message.match(/\b(\d{6})\b/);
     return { success: true, devCode: codeMatch ? codeMatch[1] : undefined };
   }
 
   try {
-    const from = process.env.TWILIO_PHONE_NUMBER || '+1234567890';
     const auth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
 
     const response = await fetch(

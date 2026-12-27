@@ -48,7 +48,13 @@ export type OtpIssueResult =
 export type OtpVerifyResult = { ok: true } | { ok: false; reason: OtpFailureReason };
 
 async function hashCode(code: string): Promise<string> {
-  return hmacSha256Base64urlAsync(process.env.OTP_HASH_SECRET || 'otp-hash-secret-change-me', code);
+  const secret = process.env.OTP_HASH_SECRET;
+  const isProduction = process.env.NODE_ENV === 'production';
+  if (secret && (!isProduction || secret.length >= 32)) return hmacSha256Base64urlAsync(secret, code);
+  if (isProduction) {
+    throw new Error('OTP_HASH_SECRET must be at least 32 characters in production.');
+  }
+  return hmacSha256Base64urlAsync('otp-hash-secret-change-me', code);
 }
 
 const globalForOtp = globalThis as unknown as { havenOtpStore?: Map<string, OtpMemoryRecord> };

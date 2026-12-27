@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, Search, X } from '@/components/ui/hugeicons';
+import { KeyChord } from '@/components/vibe/key-chord';
 import { formatToman } from '@/lib/iranian/currency';
 
 const DEBOUNCE_MS = 220;
@@ -23,10 +24,12 @@ export function VibeSearchBox({
   placeholder = 'نام محصول، رنگ یا طرح را جستجو کن…',
   autoFocus = false,
   id,
+  showShortcut = false,
 }: {
   placeholder?: string;
   autoFocus?: boolean;
   id?: string;
+  showShortcut?: boolean;
 }) {
   const router = useRouter();
   const autoId = useId();
@@ -163,6 +166,20 @@ export function VibeSearchBox({
           aria-controls={listId}
           aria-autocomplete="list"
         />
+        {showShortcut ? (
+          <KeyChord
+            className="vk-search-shortcut"
+            onChord={() => inputRef.current?.focus()}
+            pillLabel="جستجو"
+            labels={{
+              idle: '⌘ یا Ctrl + K برای جستجو',
+              pressK: 'حالا K را بزن',
+              pressMod: 'حالا ⌘ یا Ctrl را بزن',
+              mod: 'کلید فرمان یا Control',
+              k: 'کلید K',
+            }}
+          />
+        ) : null}
         {query.trim() ? (
           <button
             type="button"

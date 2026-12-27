@@ -22,10 +22,11 @@ function safeEqualStr(a: string, b: string): boolean {
 }
 
 export async function verifyAdminCredentials(username: string, password: string): Promise<boolean> {
-  const expectedUser = process.env.ADMIN_USERNAME || 'admin';
-  if (!safeEqualStr(username.trim(), expectedUser)) return false;
+  const expectedUser = process.env.ADMIN_USERNAME || (process.env.NODE_ENV === 'production' ? '' : 'admin');
+  if (!expectedUser || !safeEqualStr(username.trim(), expectedUser)) return false;
 
   const stored = process.env.ADMIN_PASSWORD_HASH;
+  if (process.env.NODE_ENV === 'production' && !stored) return false;
   if (stored) {
     const parts = stored.split('.');
     const scheme = parts.shift();

@@ -183,7 +183,7 @@ export function VibeSiteHeader() {
           </Link>
 
           <div className="header-search desktop-only">
-            <VibeSearchBox placeholder="نام محصول، رنگ یا طرح را جستجو کن…" />
+            <VibeSearchBox placeholder="نام محصول، رنگ یا طرح را جستجو کن…" showShortcut />
           </div>
 
           <div className="header-actions">
