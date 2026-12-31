@@ -1,6 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 
 export function Skeleton({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
   return (
@@ -31,21 +32,17 @@ export function Skeleton({ className = '', style }: { className?: string; style?
 
 export function ProductCardSkeleton({ style }: { style?: React.CSSProperties }) {
   return (
-    <article className="product-card skeleton-card" style={style}>
-      <div className="product-image">
-        <Skeleton className="aspect-[3/4] w-full" />
+    <article className="vk-product-card skeleton-card" style={style}>
+      <div className="vk-pcard-media">
+        <Skeleton className="aspect-[4/5] w-full" style={{ borderRadius: 0 }} />
       </div>
-      <div className="product-info p-2">
-        <Skeleton className="h-3 w-3/4 mb-2 rounded" />
-        <Skeleton className="h-4 w-5/6 mb-3 rounded" />
-        <Skeleton className="h-3 w-1/3 mb-3 rounded" />
-        <div className="product-bottom">
+      <div className="vk-pcard-body">
+        <Skeleton className="h-2.5 w-14 rounded" />
+        <Skeleton className="mt-2 h-3 w-5/6 rounded" />
+        <Skeleton className="mt-1.5 h-3 w-1/2 rounded" />
+        <div className="vk-pcard-foot">
           <Skeleton className="h-5 w-24 rounded" />
-          <div className="swatches">
-            <Skeleton className="w-3 h-3 rounded-full" />
-            <Skeleton className="w-3 h-3 rounded-full" />
-            <Skeleton className="w-3 h-3 rounded-full" />
-          </div>
+          <Skeleton className="h-10 w-10 rounded-full" />
         </div>
       </div>
       <style jsx>{`
@@ -73,56 +70,66 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
 
 export function ProductDetailSkeleton() {
   return (
-    <div className="detail-page">
-      <nav className="breadcrumb" aria-label="مسیر صفحه">
-        <Skeleton className="h-4 w-48 inline-block rounded" />
+    <main id="main" className="section-shell vk-pd-page">
+      <nav className="vk-crumb" aria-label="مسیر صفحه">
+        <Skeleton className="h-3.5 w-48 inline-block rounded" />
       </nav>
-      <div className="detail-layout">
-        <div className="gallery">
-          <div className="gallery-stage">
-            <Skeleton className="aspect-[3/4] w-full" />
+      <div className="vk-pd-layout">
+        <div className="vk-pd-gallery">
+          <div className="vk-pd-stage">
+            <Skeleton className="h-full w-full" style={{ borderRadius: 0 }} />
           </div>
-          <div className="gallery-thumbs">
+          <div className="vk-pd-thumbs">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="w-[66px] h-[82px] flex-shrink-0 rounded" />
+              <Skeleton key={i} className="w-[78px] h-[98px] shrink-0 rounded-2xl" />
             ))}
           </div>
         </div>
-        <div className="detail-copy">
-          <Skeleton className="h-8 w-3/4 mb-4 rounded" />
-          <Skeleton className="h-4 w-1/2 mb-6 rounded" />
-          <Skeleton className="h-20 w-full mb-6 rounded" />
-          <div className="purchase-row">
-            <div className="purchase-options">
-              <div className="option-group">
-                <Skeleton className="h-3 w-16 mb-2 rounded" />
-                <div className="color-options">
-                  {[1, 2, 3, 4].map((i) => (
-                    <Skeleton key={i} className="w-9 h-9 rounded-full" />
-                  ))}
-                </div>
-              </div>
-              <div className="option-group">
-                <Skeleton className="h-3 w-16 mb-2 rounded" />
-                <div className="size-options">
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <Skeleton key={i} className="w-12 h-10 rounded" />
-                  ))}
-                </div>
-              </div>
-              <div className="purchase-price">
-                <Skeleton className="h-10 w-32 rounded" />
-                <Skeleton className="h-6 w-24 rounded-full" />
-              </div>
-              <div className="purchase-actions">
-                <Skeleton className="h-12 flex-1 rounded-full" />
-                <Skeleton className="h-12 w-12 rounded-full" />
-              </div>
+
+        <section className="vk-pd-info">
+          <Skeleton className="h-8 w-28 rounded-full" />
+          <Skeleton className="h-10 w-4/5 rounded-2xl" />
+          <div className="vk-pd-meta">
+            <Skeleton className="h-8 w-24 rounded-full" />
+            <Skeleton className="h-8 w-28 rounded-full" />
+          </div>
+          <Skeleton className="h-16 w-full rounded-2xl" />
+          <div className="vk-option-group">
+            <Skeleton className="h-4 w-16 rounded" />
+            <div className="vk-color-row">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="w-11 h-11 rounded-full" />
+              ))}
             </div>
           </div>
-        </div>
+          <div className="vk-option-group">
+            <Skeleton className="h-4 w-16 rounded" />
+            <div className="vk-size-row">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="w-14 h-12 rounded-2xl" />
+              ))}
+            </div>
+          </div>
+          <div className="vk-pd-specs">
+            <Skeleton className="h-4 w-24 rounded" />
+            <div className="vk-pd-spec-grid">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-14 rounded-2xl" />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <aside className="vk-pd-buybox">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-4 w-full rounded" />
+          ))}
+          <Skeleton className="h-16 w-full rounded-2xl" />
+          <Skeleton className="h-14 w-full rounded-full" />
+          <Skeleton className="h-14 w-full rounded-full" />
+        </aside>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -353,49 +360,58 @@ export function AccountPageSkeleton() {
 
 export function AboutPageSkeleton() {
   return (
-    <main className="about-page">
-      <div className="about-hero">
-        <div className="about-copy">
-          <Skeleton className="h-10 w-3/4 mb-4 rounded" />
-          <Skeleton className="h-5 w-5/6 mb-6 rounded" />
-          <div className="about-actions">
-            <Skeleton className="h-12 w-36 rounded-full" />
-            <Skeleton className="h-12 w-32 rounded-full" />
+    <main id="main" className="section-shell vk-about-page">
+      <div className="vk-crumb" aria-hidden="true">
+        <Skeleton className="h-3 w-12 rounded" />
+        <span>/</span>
+        <Skeleton className="h-3 w-20 rounded" />
+      </div>
+      <div className="vk-about-hero">
+        <div className="vk-about-copy">
+          <Skeleton className="h-4 w-28 rounded-full" />
+          <Skeleton className="h-16 w-3/4 rounded" />
+          <Skeleton className="h-12 w-full rounded" />
+          <div className="vk-about-actions">
+            <Skeleton className="h-11 w-36 rounded-full" />
+            <Skeleton className="h-11 w-32 rounded-full" />
           </div>
-          <div className="about-stats">
+          <ul className="vk-about-stats" aria-hidden="true">
             {[1, 2, 3].map((i) => (
-              <div key={i}>
-                <Skeleton className="h-8 w-16 rounded" />
-                <Skeleton className="h-3 w-20 rounded" />
-              </div>
+              <li key={i}>
+                <Skeleton className="h-6 w-14 rounded" />
+                <Skeleton className="h-3 w-16 rounded" />
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
-        <div className="about-media">
-          <Skeleton className="aspect-[4/5] w-full" />
+        <div className="vk-about-media">
+          <Skeleton className="h-full w-full" />
         </div>
       </div>
-      <div className="about-values">
-        <div className="section-heading">
-          <Skeleton className="h-3 w-24 mb-2 rounded" />
-          <Skeleton className="h-7 w-1/3 rounded" />
+      <section className="vk-about-values" aria-hidden="true">
+        <div className="vk-section-head">
+          <div>
+            <Skeleton className="h-3 w-28 rounded" />
+            <Skeleton className="mt-3 h-7 w-56 rounded" />
+          </div>
         </div>
-        <div className="about-value-grid">
+        <div className="vk-about-values-grid">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="about-value-card">
-              <Skeleton className="w-12 h-12 rounded mx-auto mb-4" />
-              <Skeleton className="h-5 w-3/4 mx-auto text-center rounded" />
-              <Skeleton className="h-10 w-full mx-auto text-center rounded mt-2" />
+            <div key={i} className="vk-about-value-card">
+              <Skeleton className="h-12 w-12 rounded-2xl" />
+              <Skeleton className="mt-4 h-5 w-3/4 rounded" />
+              <Skeleton className="mt-2 h-10 w-full rounded" />
             </div>
           ))}
         </div>
-      </div>
-      <div className="about-cta">
+      </section>
+      <div className="vk-about-cta">
         <div>
-          <Skeleton className="h-7 w-2/3 rounded mb-2" />
-          <Skeleton className="h-4 w-full rounded" />
+          <Skeleton className="h-3 w-36 rounded" />
+          <Skeleton className="mt-3 h-8 w-2/3 rounded" />
+          <Skeleton className="mt-2 h-4 w-full rounded" />
         </div>
-        <Skeleton className="h-12 w-40 rounded-full" />
+        <Skeleton className="h-11 w-40 rounded-full" />
       </div>
     </main>
   );
@@ -432,5 +448,3 @@ export function FilterDrawerSkeleton() {
     </aside>
   );
 }
-
-import Link from 'next/link';

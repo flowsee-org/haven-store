@@ -281,43 +281,45 @@ export function QuickAddSheet({ product: p, onClose }: { product: HavenProduct; 
   if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div className="quick-sheet" role="dialog" aria-modal="true" aria-label={`خرید سریع ${p.name}`}>
-      <button type="button" className="quick-sheet-backdrop" aria-label="بستن پنجره" onClick={onClose} />
-      <div className="quick-sheet-panel">
-        <div className="quick-sheet-head">
-          <div className="quick-sheet-product">
-            <span className="quick-sheet-img">
+    <div className="vk-quick" role="dialog" aria-modal="true" aria-label={`خرید سریع ${p.name}`}>
+      <button type="button" className="vk-quick-backdrop" aria-label="بستن پنجره" onClick={onClose} />
+      <div className="vk-quick-panel">
+        <div className="vk-quick-head">
+          <div className="vk-quick-product">
+            <span className="vk-quick-img">
               {p.image ? <Image src={p.image} alt="" fill sizes="64px" /> : null}
             </span>
-            <span className="quick-sheet-copy">
+            <span className="vk-quick-copy">
               <small>{p.category}</small>
               <strong>{p.name}</strong>
             </span>
           </div>
-          <VibeButton variant="ghost" size="icon" className="icon-button quick-sheet-close" aria-label="بستن" onClick={onClose}>
-            <X size={18} />
-          </VibeButton>
+          <button type="button" className="vk-quick-close" aria-label="بستن" onClick={onClose}>
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="quick-sheet-body">
+        <div className="vk-quick-body">
           {colors.length > 0 && (
-            <div className="option-group">
-              <span className="option-label">رنگ{selectedColorName ? `: ${selectedColorName}` : ''}</span>
-              <div className="color-options">
+            <div className="vk-option-group" role="group" aria-label={`رنگ${selectedColorName ? `: ${selectedColorName}` : ''}`}>
+              <div className="vk-option-head">
+                <span className="vk-option-label">رنگ</span>
+                {selectedColorName ? <span className="vk-option-value">{selectedColorName}</span> : null}
+              </div>
+              <div className="vk-color-row">
                 {colors.map((color) => {
                   const colorName = variants.find((item) => item.colorHex === color)?.colorName;
                   return (
-                    <VibeButton
+                    <button
                       key={color}
-                      variant="ghost"
-                      size="icon"
-                      className={`color-option ${colorHex === color ? 'is-selected' : ''}`}
+                      type="button"
+                      className={`vk-color-btn${colorHex === color ? ' is-selected' : ''}`}
                       aria-label={colorName ? `انتخاب رنگ ${colorName}` : 'انتخاب رنگ'}
                       aria-pressed={colorHex === color}
                       onClick={() => selectColor(color)}
                     >
-                      <i style={{ background: color }} />
-                    </VibeButton>
+                      <i style={{ background: color }} aria-hidden="true" />
+                    </button>
                   );
                 })}
               </div>
@@ -325,9 +327,12 @@ export function QuickAddSheet({ product: p, onClose }: { product: HavenProduct; 
           )}
 
           {sizes.length > 0 && (
-            <div className="option-group">
-              <span className="option-label">سایز{size ? `: ${size}` : ''}</span>
-              <div className="size-options">
+            <div className="vk-option-group" role="group" aria-label={`سایز${size ? `: ${size}` : ''}`}>
+              <div className="vk-option-head">
+                <span className="vk-option-label">سایز</span>
+                <span className="vk-option-value">{size ?? 'انتخاب کن'}</span>
+              </div>
+              <div className="vk-size-row">
                 {sizes.map((item) => {
                   const sizeVariant = variants.find(
                     (variantItem) =>
@@ -335,18 +340,18 @@ export function QuickAddSheet({ product: p, onClose }: { product: HavenProduct; 
                   );
                   const outOfStock = (sizeVariant?.stock ?? 0) <= 0;
                   return (
-                    <VibeButton
+                    <button
                       key={item}
-                      variant="outline"
-                      size="sm"
-                      className={`size-option ${size === item ? 'is-selected' : ''} ${outOfStock ? 'is-disabled' : ''}`}
+                      type="button"
+                      className={`vk-size-btn${size === item ? ' is-selected' : ''}${outOfStock ? ' is-out' : ''}`}
                       aria-label={outOfStock ? `سایز ${item}، ناموجود` : `انتخاب سایز ${item}`}
                       aria-pressed={size === item}
                       disabled={outOfStock}
                       onClick={() => setSize(item)}
                     >
-                      {item}
-                    </VibeButton>
+                      <span>{item}</span>
+                      {outOfStock ? <small>ناموجود</small> : null}
+                    </button>
                   );
                 })}
               </div>
@@ -354,14 +359,14 @@ export function QuickAddSheet({ product: p, onClose }: { product: HavenProduct; 
           )}
         </div>
 
-        <div className="quick-sheet-foot">
-          <div className="quick-sheet-price">
+        <div className="vk-quick-foot">
+          <div className="vk-quick-price">
             <span>{canAdd ? 'قیمت' : 'وضعیت'}</span>
             <strong>{canAdd ? formatToman(price) : stock <= 0 ? 'این سایز ناموجود است' : 'قیمت به‌زودی'}</strong>
           </div>
-          <VibeButton variant="default" className="primary-button quick-sheet-add" disabled={!canAdd} onClick={add}>
+          <button type="button" className="vk-buy-add vk-quick-add" disabled={!canAdd} onClick={add}>
             افزودن به سبد خرید
-          </VibeButton>
+          </button>
         </div>
       </div>
     </div>,

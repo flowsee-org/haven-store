@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, BadgeCheck, RotateCcw, ShieldCheck, Truck } from '@/components/ui/hugeicons';
+import { ArrowLeft } from '@/components/ui/hugeicons';
 import { VibeProductCard } from '@/components/vibe/product-card';
 import { VibeProductGallery } from '@/components/vibe/product-gallery';
-import { VibeFavoriteButton, VibeCompareButton, VibeProductPurchase } from '@/components/vibe/product-buy';
-import { VibeProductReviews, VibeRatingBadge } from '@/components/vibe/product-reviews';
+import { VibeProductDetail } from '@/components/vibe/product-buy';
+import { VibeProductGuides } from '@/components/vibe/product-guides';
+import { VibeProductReviews } from '@/components/vibe/product-reviews';
 import { getProductBySlug, getRelatedProducts } from '@/lib/storefront';
 
 export const revalidate = 600; // ISR: regenerate every 10 minutes
@@ -92,139 +93,49 @@ export default async function ProductDetail({ params }: { params: Promise<{ slug
   };
 
   return (
-    <main id="main" className="vk-pd-page">
+    <main id="main" className="section-shell vk-pd-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
 
-      <div className="section-shell">
-        <nav className="vk-crumb" aria-label="مسیر صفحه">
-          <Link href="/">هاون</Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/products">فروشگاه</Link>
-          <span aria-hidden="true">/</span>
-          <Link href={`/products?category=${encodeURIComponent(product.categorySlug ?? product.category)}`}>
-            {product.category}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span>{product.name}</span>
-        </nav>
+      <nav className="vk-crumb" aria-label="مسیر صفحه">
+        <Link href="/">هاون</Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/products">فروشگاه</Link>
+        <span aria-hidden="true">/</span>
+        <Link href={`/products?category=${encodeURIComponent(product.categorySlug ?? product.category)}`}>
+          {product.category}
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span>{product.name}</span>
+      </nav>
 
-        <div className="vk-pd-layout">
-          <VibeProductGallery key={product.slug} product={product} />
-
-          <section className="vk-pd-info" aria-label="مشخصات و خرید محصول">
-            <span className="vk-pd-kicker">
-              <i aria-hidden="true" />
-              هاون · {badgeLabel}
-            </span>
-            <h1>{product.name}</h1>
-
-            <div className="vk-pd-meta">
-              <span className="vk-pd-category">{product.category} زنانه</span>
-              <VibeRatingBadge key={product.slug} productSlug={product.slug} />
-              <VibeFavoriteButton slug={product.slug} className="vk-pd-fav" />
-              <VibeCompareButton slug={product.slug} className="vk-pd-compare" />
-            </div>
-
-            <p className="vk-pd-desc">{product.description}</p>
-
-            <div className={`vk-pd-stock ${hasPrice && stockTotal > 0 ? 'is-in' : hasPrice ? 'is-out' : 'is-soon'}`}>
-              {hasPrice && stockTotal > 0 ? (
-                <>
-                  <strong>
-                    <BadgeCheck size={16} aria-hidden="true" /> موجود در انبار
-                  </strong>
-                  <p>
-                    {stockTotal <= 5
-                      ? 'تعداد محدود؛ ممکن است زود تمام شود.'
-                      : 'آماده ارسال در ۲۴ ساعت کاری.'}
-                  </p>
-                </>
-              ) : hasPrice ? (
-                <>
-                  <strong>این محصول فعلاً ناموجود است</strong>
-                  <p>مدل‌های مشابه را پایین‌تر ببین یا بعداً دوباره برگرد.</p>
-                </>
-              ) : (
-                <>
-                  <strong>به‌زودی قابل سفارش</strong>
-                  <p>قیمت و موجودی‌اش هنوز مشخص نیست؛ بعداً دوباره سر بزن.</p>
-                </>
-              )}
-            </div>
-
-            <div className="vk-pd-buy">
-              <VibeProductPurchase key={product.slug} product={product} />
-            </div>
-
-            <ul className="vk-pd-trust" aria-label="خدمات هاون">
-              <li>
-                <Truck size={18} aria-hidden="true" />
-                <span>
-                  <strong>ارسال سریع</strong>
-                  ۲۴ ساعت کاری
-                </span>
-              </li>
-              <li>
-                <RotateCcw size={18} aria-hidden="true" />
-                <span>
-                  <strong>تعویض آسان</strong>
-                  تا ۷ روز
-                </span>
-              </li>
-              <li>
-                <ShieldCheck size={18} aria-hidden="true" />
-                <span>
-                  <strong>خرید امن</strong>
-                  پرداخت مطمئن
-                </span>
-              </li>
-            </ul>
-
-            <div className="vk-pd-accordions">
-              <details open>
-                <summary>راهنمای انتخاب سایز</summary>
-                <p>{sizeAdvice}</p>
-              </details>
-              <details>
-                <summary>جنس و نگهداری</summary>
-                <p>
-                  پارچه‌های نرم و سبک برای استفاده روزمره. شستشو با آب سرد و خشک کردن در سایه، عمر لباس را
-                  بیشتر می‌کند.
-                </p>
-              </details>
-              <details>
-                <summary>ارسال و مرجوعی</summary>
-                <p>
-                  سفارش‌ها در ۲۴ ساعت کاری ارسال می‌شوند. تا ۷ روز بعد از دریافت، اگر لباس استفاده نشده باشد،
-                  می‌توانی سایز را عوض کنی.
-                </p>
-              </details>
-            </div>
-          </section>
-        </div>
-
-        {related.length > 0 ? (
-          <section className="vk-pd-related" aria-labelledby="related-title">
-            <header className="vk-section-head">
-              <div>
-                <span className="vk-kicker">ادامه کالکشن</span>
-                <h2 id="related-title">این مدل‌ها را هم ببین</h2>
-              </div>
-              <Link href="/products" className="vk-more">
-                دیدن همه محصولات <ArrowLeft size={15} aria-hidden="true" />
-              </Link>
-            </header>
-            <div className="vk-grid vk-pd-related-grid">
-              {related.map((item) => (
-                <VibeProductCard key={item.slug} product={item} />
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        <VibeProductReviews key={product.slug} productSlug={product.slug} />
+      <div className="vk-pd-layout">
+        <VibeProductGallery key={product.slug} product={product} />
+        <VibeProductDetail key={`detail-${product.slug}`} product={product} badgeLabel={badgeLabel} />
       </div>
+
+      <VibeProductGuides sizeAdvice={sizeAdvice} />
+
+      {related.length > 0 ? (
+        <section className="vk-pd-related" aria-labelledby="related-title">
+          <header className="vk-section-head">
+            <div>
+              <span className="vk-kicker">ادامه کالکشن</span>
+              <h2 id="related-title">این مدل‌ها را هم ببین</h2>
+            </div>
+            <Link href="/products" className="vk-more">
+              دیدن همه محصولات <ArrowLeft size={15} aria-hidden="true" />
+            </Link>
+          </header>
+          <div className="vk-grid vk-pd-related-grid">
+            {related.map((item) => (
+              <VibeProductCard key={item.slug} product={item} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <VibeProductReviews key={product.slug} productSlug={product.slug} />
     </main>
   );
 }

@@ -28,54 +28,54 @@ const values = [
 
 export default function About() {
   return (
-    <main id="main" className="section-shell about-page">
-      <nav className="breadcrumb" aria-label="مسیر صفحه">
+    <main id="main" className="section-shell vk-about-page">
+      <nav className="vk-crumb" aria-label="مسیر صفحه">
         <Link href="/">هاون</Link>
-        <span>/</span>
+        <span aria-hidden="true">/</span>
         <span>درباره هاون</span>
       </nav>
 
-      <section className="about-hero">
-        <div className="about-copy">
-          <span className="eyebrow"><Sparkles size={14} /> HELLO, HAVEN</span>
-          <h1 className="font-rokh">به سبک خودت،<br />به راحتی هر روز.</h1>
+      <section className="vk-about-hero" aria-labelledby="about-title">
+        <div className="vk-about-copy">
+          <span className="vk-kicker" dir="ltr"><Sparkles size={14} aria-hidden="true" /> HELLO, HAVEN</span>
+          <h1 id="about-title">به سبک خودت،<br />به راحتی هر روز.</h1>
           <p>
             هاون از یک ایده ساده شروع شد: لباس‌هایی که هم راحت باشند و هم حال‌وهوای خودت را داشته باشند.
             میان شلوارهای طرح‌دار، تیشرت‌های ساده و بلوزهای روزمره گشت بزن، عکس‌های نزدیک را ببین و
             ترکیب دلخواهت را پیدا کن.
           </p>
-          <div className="about-actions">
-            <Link href="/products" className="primary-button">
+          <div className="vk-about-actions">
+            <Link href="/products" className="vk-pill vk-pill--solid">
               دیدن مجموعه هاون
-              <ArrowLeft size={16} />
+              <ArrowLeft size={16} aria-hidden="true" />
             </Link>
-            <Link href="/products?saved=1" className="ghost-button">علاقه‌مندی‌های من</Link>
+            <Link href="/products?saved=1" className="vk-pill vk-pill--glass">علاقه‌مندی‌های من</Link>
           </div>
 
-          <div className="about-stats">
-            <div><strong>۸+</strong><span>مدل منتخب</span></div>
-            <div><strong>۷ روز</strong><span>مهلت تعویض</span></div>
-            <div><strong>۲۴ ساعت</strong><span>آماده ارسال</span></div>
-          </div>
+          <ul className="vk-about-stats" aria-label="هاون در یک نگاه">
+            <li><strong>۸+</strong><span>مدل منتخب</span></li>
+            <li><strong>۷ روز</strong><span>مهلت تعویض</span></li>
+            <li><strong>۲۴ ساعت</strong><span>آماده ارسال</span></li>
+          </ul>
         </div>
 
-        <div className="about-media">
-          <Image src="/images/products/pink-edited.webp" alt="لباس‌های روزمره هاون" width={600} height={450} />
-          <span className="about-media-note"><PackageCheck size={16} /> دوخت تمیز، پارچه دست‌چین</span>
-        </div>
+        <figure className="vk-about-media">
+          <Image src="/images/products/pink-edited.webp" alt="لباس‌های روزمره هاون" width={940} height={1674} />
+          <figcaption className="vk-about-media-note"><PackageCheck size={16} aria-hidden="true" /> دوخت تمیز، پارچه دست‌چین</figcaption>
+        </figure>
       </section>
 
-      <section className="about-values" aria-labelledby="values-title">
-        <div className="section-heading compact">
+      <section className="vk-about-values" aria-labelledby="values-title">
+        <div className="vk-section-head">
           <div>
-            <span className="eyebrow">WHAT WE CARE ABOUT</span>
+            <span className="vk-kicker" dir="ltr">WHAT WE CARE ABOUT</span>
             <h2 id="values-title">سه چیزی که برایمان مهم است</h2>
           </div>
         </div>
-        <div className="about-value-grid">
+        <div className="vk-about-values-grid">
           {values.map(({ icon: Icon, title, text }) => (
-            <article key={title} className="about-value-card">
-              <span className="value-icon"><Icon size={20} /></span>
+            <article key={title} className="vk-about-value-card">
+              <span className="vk-about-value-icon"><Icon size={20} aria-hidden="true" /></span>
               <h3>{title}</h3>
               <p>{text}</p>
             </article>
@@ -83,15 +83,15 @@ export default function About() {
         </div>
       </section>
 
-      <section className="about-cta">
+      <section className="vk-about-cta" aria-labelledby="about-cta-title">
         <div>
-          <span className="eyebrow" dir="ltr">READY TO FIND YOURS?</span>
-          <h2>لباسی که با تو جور باشد</h2>
+          <span className="vk-kicker vk-kicker--light" dir="ltr">READY TO FIND YOURS?</span>
+          <h2 id="about-cta-title">لباسی که با تو جور باشد</h2>
           <p>کالکشن روزمره هاون را ببین و انتخاب خودت را بساز.</p>
         </div>
-        <Link href="/products" className="primary-button">
+        <Link href="/products" className="vk-pill vk-pill--light">
           گشت‌وگذار در فروشگاه
-          <ArrowLeft size={16} />
+          <ArrowLeft size={16} aria-hidden="true" />
         </Link>
       </section>
     </main>
