@@ -12,8 +12,14 @@
   ],
   "redirects": [
     {
-      "source": "www.havenwear.ir/(.*)",
-      "destination": "https://havenwear.ir/$1",
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.havenwear.ir"
+        }
+      ],
+      "destination": "https://havenwear.ir/:path*",
       "permanent": true
     }
   ],

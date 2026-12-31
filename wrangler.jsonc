@@ -5,6 +5,10 @@
   "compatibility_date": "2026-12-08",
   "compatibility_flags": ["nodejs_compat"],
   "main": ".open-next/worker.js",
+  "vars": {
+    "APP_URL": "https://havenwear.ir",
+    "API_BASE_URL": "https://havenwear.ir/api"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
