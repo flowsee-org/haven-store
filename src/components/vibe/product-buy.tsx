@@ -387,12 +387,13 @@ export function VibeProductDetail({
             <span
               key={`${variant.id}-${availableStock}`}
               className={`vk-stock-pill ${availableStock > 0 ? 'has-stock' : 'no-stock'}${lowStock ? ' is-low' : ''}`}
+              role="status"
             >
               {availableStock > 0
                 ? lowStock
                   ? `تنها ${toPersianDigits(availableStock)} عدد مانده`
                   : `موجود · ${toPersianDigits(availableStock)} عدد`
-                : 'ناموجود'}
+                : 'این ترکیب ناموجود است'}
             </span>
           ) : null}
         </div>

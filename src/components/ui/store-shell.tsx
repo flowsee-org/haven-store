@@ -27,7 +27,7 @@ const trustPoints = [
   { icon: Headset, title: 'پشتیبانی از طریق ایمیل', href: `mailto:${supportEmail}` },
   { icon: CreditCard, title: 'پرداخت کارت‌به‌کارت', href: '/cart' },
   { icon: ShoppingBag, title: 'مشاهده محصولات', href: '/products' },
-  { icon: UserRound, title: 'پیگیری سفارش', href: '/account' },
+  { icon: UserRound, title: 'سفارش‌های من', href: '/account' },
 ];
 
 const fallbackCategories = serverCategories;
@@ -67,7 +67,7 @@ function FooterNewsletter() {
   const { openAuth } = useAuthModal();
   return (
     <div className="site-footer-newsletter">
-      <p>با ساخت حساب کاربری، خرید و پیگیری سفارش‌ها ساده‌تر می‌شود.</p>
+      <p>سفارش‌هایت را ببین و وضعیت هر سفارش را پیگیری کن.</p>
       {user ? (
         <Link className="site-footer-account-link" href="/account">حساب کاربری من <ArrowLeft size={15} aria-hidden="true" /></Link>
       ) : (
@@ -171,8 +171,8 @@ function SiteFooter() {
         <FooterGroup id="footer-guide" title="راهنمای خرید">
           <FooterAuthLink mode="signup" label="ثبت‌نام" />
           <FooterAuthLink mode="login" label="ورود به حساب" />
-          <Link href="/account">پیگیری سفارش</Link>
-          <Link href="/about">ارسال و تحویل</Link>
+          <Link href="/account">سفارش‌های من</Link>
+          <Link href="/about#shipping">ارسال، پرداخت و تعویض</Link>
         </FooterGroup>
 
         <FooterGroup id="footer-newsletter" title="حساب کاربری">

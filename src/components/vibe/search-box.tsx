@@ -37,6 +37,7 @@ export function VibeSearchBox({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
+  const [searchNotice, setSearchNotice] = useState('');
   const [highlighted, setHighlighted] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -55,9 +56,11 @@ export function VibeSearchBox({
 
     const term = query.trim();
     if (!term) {
+      setSearchNotice('');
       closeResults();
       return;
     }
+    setSearchNotice('');
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -71,11 +74,13 @@ export function VibeSearchBox({
         const next: SearchResult[] = Array.isArray(body.results) ? body.results.slice(0, MAX_RESULTS) : [];
         setResults(next);
         setOpen(next.length > 0);
+        setSearchNotice(next.length === 0 ? `نتیجه‌ای برای «${term}» پیدا نشد؛ جستجو را ادامه بده تا همه نتایج را ببینی.` : '');
         setHighlighted(-1);
       } catch {
         if (controller.signal.aborted) return;
         setResults([]);
         setOpen(false);
+        setSearchNotice('جستجوی زنده در دسترس نیست؛ با زدن دکمه جستجو، صفحه نتایج را باز کن.');
       }
     }, DEBOUNCE_MS);
 
@@ -243,6 +248,10 @@ export function VibeSearchBox({
             <ArrowLeft size={14} aria-hidden="true" />
           </Link>
         </div>
+      ) : null}
+
+      {searchNotice ? (
+        <p className="vk-search-notice" role="status">{searchNotice}</p>
       ) : null}
     </div>
   );

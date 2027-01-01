@@ -78,6 +78,16 @@ export async function POST(req: NextRequest) {
   const items = mergeOrderItems(parsed.data.items);
   const orderNumber = `HVN-${Date.now().toString(36).toUpperCase()}-${randomBytesHex(2)}`;
 
+  // Never create a success-shaped local order in production: without a database,
+  // it cannot be persisted and the shopper would be sent into a payment flow
+  // that cannot complete. The browser-local order path is only for previews/dev.
+  if (!isDatabaseConfigured() && process.env.NODE_ENV === 'production') {
+    return NextResponse.json(
+      { error: 'ثبت سفارش فعلاً در دسترس نیست. فروشگاه هنوز به پایگاه‌داده سفارش‌ها متصل نشده؛ کمی بعد دوباره تلاش کن یا با پشتیبانی تماس بگیر.' },
+      { status: 503 }
+    );
+  }
+
   // Preview mode: the deployment has no database, so the order is priced from
   // the bundled catalog and returned to the browser, which keeps it locally
   // until payment. This keeps the preview checkout usable end to end.

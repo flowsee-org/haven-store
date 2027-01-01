@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Metadata } from 'next';
-import { ArrowLeft, Heart, Leaf, PackageCheck, Ruler, Sparkles } from '@/components/ui/hugeicons';
+import { ArrowLeft, CreditCard, Heart, Leaf, PackageCheck, RotateCcw, Ruler, Sparkles, Truck } from '@/components/ui/hugeicons';
 
 export const metadata: Metadata = {
   title: 'درباره هاون',
@@ -81,6 +81,29 @@ export default function About() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="vk-about-shipping" id="shipping" aria-labelledby="shipping-title">
+        <div className="vk-section-head">
+          <div>
+            <span className="vk-kicker" dir="ltr">SHIPPING & RETURNS</span>
+            <h2 id="shipping-title">ارسال، پرداخت و تعویض</h2>
+          </div>
+        </div>
+        <dl className="vk-about-policy">
+          <div>
+            <dt><Truck size={17} aria-hidden="true" /> ارسال</dt>
+            <dd>سفارش‌ها در ۲۴ ساعت کاری آماده و ارسال می‌شوند؛ بازهٔ تحویل را هنگام ثبت سفارش انتخاب می‌کنی.</dd>
+          </div>
+          <div>
+            <dt><CreditCard size={17} aria-hidden="true" /> پرداخت</dt>
+            <dd>پرداخت کارت‌به‌کارت است: شماره کارت مقصد و مهلت پرداخت بعد از ثبت سفارش نشان داده می‌شود و عکس فیش را همان‌جا بارگذاری می‌کنی.</dd>
+          </div>
+          <div>
+            <dt><RotateCcw size={17} aria-hidden="true" /> تعویض و مرجوعی</dt>
+            <dd>تا ۷ روز بعد از تحویل، اگر لباس استفاده نشده باشد، سایز را تعویض می‌کنیم. کافی است شمارهٔ سفارش را با ایمیل پشتیبانی بفرستی.</dd>
+          </div>
+        </dl>
       </section>
 
       <section className="vk-about-cta" aria-labelledby="about-cta-title">

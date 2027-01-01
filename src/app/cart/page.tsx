@@ -115,6 +115,12 @@ export default function CartView() {
       ? Math.max(0, shippingConfig.freeShippingThresholdToman - itemsSubtotalToman)
       : 0;
 
+  /** Delivery details a shopper must pick before the order can be placed. */
+  const missingSteps: string[] = [
+    ...(selectedAddress ? [] : ['نشانی تحویل']),
+    ...(deliverySlot ? [] : ['زمان تحویل']),
+  ];
+
   const financials = calculateOrderFinancials(
     items.map((item) => ({ unitPriceToman: item.unitPrice, quantity: item.quantity })),
     BigInt(appliedCoupon?.discountAmount ?? 0),
@@ -226,11 +232,15 @@ export default function CartView() {
       if (!response.ok) {
         if (response.status === 401) {
           setPendingCheckout(true);
-          setCheckoutError('برای نهایـی‌کردن سفارش، وارد حساب شو یا ثبت‌نام کن.');
+          setCheckoutError('برای نهایی‌کردن سفارش، وارد حساب شو یا ثبت‌نام کن.');
           openAuth('login');
           return;
         }
-        const message = body.error ?? 'نتوانستیم سفارشت را ثبت کنیم. دوباره تلاش کن.';
+        const message = body.error ?? (
+          response.status === 503
+            ? 'ثبت سفارش فعلاً در دسترس نیست. کمی بعد دوباره تلاش کن یا با پشتیبانی تماس بگیر.'
+            : 'نتوانستیم سفارشت را ثبت کنیم. دوباره تلاش کن.'
+        );
         setCheckoutError(message);
         toast({ tone: 'error', title: 'ثبت سفارش انجام نشد', description: message });
         return;
@@ -271,10 +281,36 @@ export default function CartView() {
 
   const handleSubmit = () => {
     setCheckoutError('');
-    if (sessionLoading) return;
+    if (submitting) return;
+    // Ask for the delivery details before the account gate: a guest who signs in
+    // first would otherwise come back to a failed order with an empty address.
+    if (!selectedAddress) {
+      const message = 'برای ادامه، یک نشانی تحویل انتخاب یا اضافه کن.';
+      setCheckoutError(message);
+      setOpenCards((current) => ({ ...current, address: true }));
+      window.setTimeout(() => {
+        document.getElementById('address-step')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 70);
+      toast({ tone: 'info', title: 'نشانی تحویل لازم است', description: message });
+      return;
+    }
+    if (!deliverySlot) {
+      const message = 'برای ادامه، زمان پیشنهادی تحویل را انتخاب کن.';
+      setCheckoutError(message);
+      setOpenCards((current) => ({ ...current, delivery: true }));
+      window.setTimeout(() => {
+        document.getElementById('delivery-step')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 70);
+      toast({ tone: 'info', title: 'زمان تحویل لازم است', description: message });
+      return;
+    }
+    if (sessionLoading) {
+      setCheckoutError('در حال بررسی حساب کاربری هستیم؛ یک لحظه صبر کن و دوباره بزن.');
+      return;
+    }
     if (!user) {
       setPendingCheckout(true);
-      setCheckoutError('برای نهایـی‌کردن سفارش، وارد حساب شو یا ثبت‌نام کن.');
+      setCheckoutError('برای نهایی‌کردن سفارش، وارد حساب شو یا ثبت‌نام کن.');
       openAuth('login');
       return;
     }
@@ -430,11 +466,18 @@ export default function CartView() {
         </div>
       ) : null}
 
+      {missingSteps.length > 0 ? (
+        <p className="vk-summary-pending" id="checkout-pending" role="status">
+          برای ادامه این را کامل کن: {missingSteps.join(' و ')}.
+        </p>
+      ) : null}
+
       <button
         type="button"
         className="vk-primary-action vk-summary-submit"
-        disabled={sessionLoading || submitting}
+        disabled={submitting}
         aria-busy={submitting}
+        aria-describedby={missingSteps.length > 0 ? 'checkout-pending' : undefined}
         onClick={() => void handleSubmit()}
       >
         {submitting ? (
@@ -442,7 +485,15 @@ export default function CartView() {
         ) : (
           <CreditCard size={17} aria-hidden="true" />
         )}
-        <span>{submitting ? 'در حال ثبت سفارش…' : user ? 'ثبت سفارش با کارت‌به‌کارت' : 'ورود یا ثبت‌نام و ادامه'}</span>
+        <span>
+          {submitting
+            ? 'در حال ثبت سفارش…'
+            : missingSteps.length > 0
+              ? 'ادامه: کامل‌کردن اطلاعات تحویل'
+              : user
+                ? 'ثبت سفارش با کارت‌به‌کارت'
+                : 'ورود یا ثبت‌نام و ادامه'}
+        </span>
         {!submitting && <ArrowLeft size={16} aria-hidden="true" />}
       </button>
 
@@ -670,7 +721,7 @@ export default function CartView() {
         <button
           type="button"
           className="vk-primary-action"
-          disabled={sessionLoading || submitting}
+          disabled={submitting}
           aria-busy={submitting}
           onClick={() => void handleSubmit()}
         >
@@ -679,7 +730,15 @@ export default function CartView() {
           ) : (
             <CreditCard size={16} aria-hidden="true" />
           )}
-          <span>{submitting ? 'در حال ثبت…' : user ? 'ثبت سفارش' : 'ورود یا ثبت‌نام'}</span>
+          <span>
+            {submitting
+              ? 'در حال ثبت…'
+              : missingSteps.length > 0
+                ? 'کامل‌کردن اطلاعات'
+                : user
+                  ? 'ثبت سفارش'
+                  : 'ورود یا ثبت‌نام'}
+          </span>
         </button>
       </div>
 

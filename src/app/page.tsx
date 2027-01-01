@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 /** What Haven promises on every order — shown under the hero to build trust. */
 const promises = [
   { icon: Truck, title: 'ارسال سریع', text: 'آماده ارسال در ۲۴ ساعت کاری' },
-  { icon: CreditCard, title: 'پرداخت کارت‌به‌کارت', text: 'بدون درگاه، امن و ساده' },
+  { icon: CreditCard, title: 'پرداخت کارت‌به‌کارت', text: 'پرداخت مستقیم به کارت مقصد' },
   { icon: RotateCcw, title: 'تعویض آسان', text: 'تا ۷ روز بعد از تحویل' },
   { icon: Headset, title: 'پشتیبانی هاون', text: 'پاسخ از طریق ایمیل' },
 ];

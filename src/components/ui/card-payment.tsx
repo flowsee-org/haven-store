@@ -252,6 +252,13 @@ export function CardPaymentSection({
         </form>
       )}
 
+      {paymentStatus === 'PENDING_PAYMENT' && !merchantCardPan ? (
+        <div className="vk-alert is-error" role="alert">
+          <AlertCircle size={16} aria-hidden="true" />
+          <span>شماره کارت مقصد تنظیم نشده است؛ واریز نکن. با پشتیبانی هاون تماس بگیر.</span>
+        </div>
+      ) : null}
+
       {paymentStatus === 'PENDING_PAYMENT' ? (
         <>
           {merchantCardPan ? (

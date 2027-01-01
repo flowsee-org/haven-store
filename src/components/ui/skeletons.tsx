@@ -1,7 +1,6 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import Link from 'next/link';
 
 export function Skeleton({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
   return (
@@ -201,14 +200,14 @@ export function CategoryCardsSkeleton({ count = 5 }: { count?: number }) {
   return (
     <div className="category-cards">
       {Array.from({ length: count }, (_, i) => (
-        <Link key={i} href="#" className="category-card">
+        <div key={i} className="category-card" aria-hidden="true">
           <Skeleton className="aspect-[4/5] w-full" />
           <div className="category-card-overlay" />
           <div className="category-card-copy">
             <Skeleton className="h-5 w-3/4 rounded" />
             <Skeleton className="h-3 w-1/2 rounded" />
           </div>
-        </Link>
+        </div>
       ))}
     </div>
   );

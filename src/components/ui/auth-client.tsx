@@ -82,7 +82,7 @@ export function LoginForm() {
           <li><Heart size={18} /><span><strong>علاقه‌مندی‌ها</strong>انتخاب‌هایت را ذخیره کن و بعداً برگرد.</span></li>
           <li><Package size={18} /><span><strong>پیگیری سفارش</strong>همه سفارش‌هایت را یک‌جا ببین.</span></li>
           <li><MapPin size={18} /><span><strong>آدرس‌های ذخیره‌شده</strong>موقع خرید فقط آدرست را انتخاب کن.</span></li>
-          <li><ShieldCheck size={18} /><span><strong>پرداخت امن</strong>خرید مطمئن با ضمانت اصالت کالا.</span></li>
+          <li><ShieldCheck size={18} /><span><strong>پرداخت مطمئن</strong>وضعیت پرداخت و سفارش را از حساب پیگیری کن.</span></li>
         </ul>
       </aside>
     </main>

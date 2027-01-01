@@ -135,6 +135,13 @@ export async function POST(req: NextRequest) {
   const isSimulation = process.env.NODE_ENV !== 'production';
   const merchantCards = loadMerchantCards();
 
+  if (!isDatabaseConfigured() && process.env.NODE_ENV === 'production') {
+    return NextResponse.json(
+      { error: 'پرداخت فعلاً در دسترس نیست؛ سفارش در پایگاه‌داده ثبت نشده است. کمی بعد تلاش کن یا با پشتیبانی تماس بگیر.' },
+      { status: 503 }
+    );
+  }
+
   // Preview mode: orders are kept in the browser when no database is set, so the
   // card is validated and the payment is confirmed straight away.
   if (!isDatabaseConfigured()) {
